@@ -151,9 +151,16 @@ static void __fastcall Cps2PlusObjectWriteWord(UINT32 a, UINT16 d)
 	Cps2PlusObjectWrite(a);
 }
 
+static const UINT32 PROGRAM_SIZE_12M = 0xc00000; // adds CPU windows E and F
+
 static void Cps2PlusMapMemory()
 {
 	SekMapMemory(CpsRom + 0x400000, 0xa00000, 0xdfffff, MAP_ROM);
+	if (nCpsRomLen == PROGRAM_SIZE_12M) {
+		// 12 MiB program: plaintext read-only windows E (program 0x800000) and F (program 0xa00000).
+		SekMapMemory(CpsRom + 0x800000, 0xe00000, 0xfeffff, MAP_ROM);
+		SekMapMemory(CpsRom + 0xa00000, 0x500000, 0x5fffff, MAP_ROM);
+	}
 	// Both banks and their mirrors use the same handlers; the register selects physical RAM.
 	SekMapHandler(4, 0x700000, 0x70ffff, MAP_RAM);
 	SekSetReadByteHandler(4, Cps2PlusObjectReadByte);
@@ -248,7 +255,7 @@ static INT32 Cps2PlusCheckROMs(UINT32 nSampleMask)
 		if ((nGfxLane & 3) && nType != CPS2_GFX) return 1;
 		UINT32 nLimit;
 		switch (nType) {
-			case CPS2_PRG_68K:        nLimit = 0x800000; break;
+			case CPS2_PRG_68K:        nLimit = PROGRAM_SIZE_12M; break;
 			case CPS2_GFX:            nLimit = 0x4000000; break;
 			case CPS2_PRG_Z80:        nLimit = 0x80000; break;
 			case CPS2_QSND:           nLimit = 0x2000000; break;
@@ -270,7 +277,7 @@ static INT32 Cps2PlusCheckROMs(UINT32 nSampleMask)
 		nSize[nType] += ri.nLen;
 	}
 
-	if (nSize[CPS2_PRG_68K] != 0x800000 || nSize[CPS2_GFX] < 0x2000000 ||
+	if ((nSize[CPS2_PRG_68K] != 0x800000 && nSize[CPS2_PRG_68K] != PROGRAM_SIZE_12M) || nSize[CPS2_GFX] < 0x2000000 ||
 		(nSize[CPS2_PRG_Z80] != 0x40000 && nSize[CPS2_PRG_Z80] != 0x80000) ||
 		nSize[CPS2_ENCRYPTION_KEY] != 0x14 || (nGfxLane & 3)) return 1;
 	UINT32 nSamples = nSize[CPS2_QSND];

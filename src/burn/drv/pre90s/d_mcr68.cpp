@@ -115,8 +115,8 @@ static struct BurnInputInfo Spyhunt2InputList[] = {
 	{"P1 R Button",		BIT_DIGITAL,	DrvJoy2 + 15,	"p1 fire 3"	},
 	{"P1 L Trigger",	BIT_DIGITAL,	DrvJoy2 + 12,	"p1 fire 4"	},
 	{"P1 L Button",		BIT_DIGITAL,	DrvJoy2 + 13,	"p1 fire 5"	},
-	{"P1 Gear Down",	BIT_DIGITAL,	DrvJoyF + 0,	"p1 fire 6"	},
-	{"P1 Gear Up",		BIT_DIGITAL,	DrvJoyF + 1,	"p1 fire 7"	},
+	{"P1 Shift Down",	BIT_DIGITAL,	DrvJoyF + 0,	"p1 fire 6"	},
+	{"P1 Shift Up",		BIT_DIGITAL,	DrvJoyF + 1,	"p1 fire 7"	},
 
 	{"P2 Coin",			BIT_DIGITAL,	DrvJoy1 + 1,	"p2 coin"	},
 	{"P2 Start",		BIT_DIGITAL,	DrvJoy1 + 3,	"p2 start"	},
@@ -126,8 +126,8 @@ static struct BurnInputInfo Spyhunt2InputList[] = {
 	{"P2 R Button",		BIT_DIGITAL,	DrvJoy2 + 11,	"p2 fire 3"	},
 	{"P2 L Trigger",	BIT_DIGITAL,	DrvJoy2 + 8,	"p2 fire 4"	},
 	{"P2 L Button",		BIT_DIGITAL,	DrvJoy2 + 9,	"p2 fire 5"	},
-	{"P2 Gear Down",	BIT_DIGITAL,	DrvJoyF + 2,	"p2 fire 6"	},
-	{"P2 Gear Up",		BIT_DIGITAL,	DrvJoyF + 3,	"p2 fire 7"	},
+	{"P2 Shift Down",	BIT_DIGITAL,	DrvJoyF + 2,	"p2 fire 6"	},
+	{"P2 Shift Up",		BIT_DIGITAL,	DrvJoyF + 3,	"p2 fire 7"	},
 
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",			BIT_DIGITAL,	DrvJoy1 + 6,	"service"	},

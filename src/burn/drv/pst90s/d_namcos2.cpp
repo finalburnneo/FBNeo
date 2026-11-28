@@ -328,8 +328,8 @@ static struct BurnInputInfo DirtfoxInputList[] = {
 	A("Brake",			BIT_ANALOG_REL, &DrvAnalogPort1, "p1 fire 5"),
 	A("Accelerator",	BIT_ANALOG_REL, &DrvAnalogPort2, "p1 fire 6"),
 
-	{"Gear Up",			BIT_DIGITAL,	DrvJoy1 + 7,	"p1 fire 1"	},
-	{"Gear Down",		BIT_DIGITAL,	DrvJoy1 + 5,	"p1 fire 2"	},
+	{"Shift Up",		BIT_DIGITAL,	DrvJoy1 + 7,	"p1 fire 1"	},
+	{"Shift Down",		BIT_DIGITAL,	DrvJoy1 + 5,	"p1 fire 2"	},
 
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",			BIT_DIGITAL,	DrvJoy2 + 7,	"service"	},

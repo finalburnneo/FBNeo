@@ -913,8 +913,8 @@ STDINPUTINFO(Harddunk)
 static struct BurnInputInfo OrunnersInputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	DrvJoy5 + 2,	"p1 coin"	},
 	{"P1 Start",		BIT_DIGITAL,	DrvJoy5 + 4,	"p1 start"	},
-	{"P1 Gear Up",		BIT_DIGITAL,	DrvJoy1 + 0,	"p1 fire 1"	},
-	{"P1 Gear Down",	BIT_DIGITAL,	DrvJoy1 + 1,	"p1 fire 2"	},
+	{"P1 Shift Up",		BIT_DIGITAL,	DrvJoy1 + 0,	"p1 fire 1"	},
+	{"P1 Shift Down",	BIT_DIGITAL,	DrvJoy1 + 1,	"p1 fire 2"	},
 	{"P1 Music",		BIT_DIGITAL,	DrvJoy2 + 0,	"p1 fire 3"	},
 	{"P1 Music -",		BIT_DIGITAL,	DrvJoy2 + 1,	"p1 fire 4"	},
 	{"P1 Music +",		BIT_DIGITAL,	DrvJoy2 + 2,	"p1 fire 5"	},
@@ -924,8 +924,8 @@ static struct BurnInputInfo OrunnersInputList[] = {
 
 	{"P2 Coin",			BIT_DIGITAL,	DrvJoy13 + 2,	"p2 coin"	},
 	{"P2 Start",		BIT_DIGITAL,	DrvJoy13 + 4,	"p2 start"	},
-	{"P2 Gear Up",		BIT_DIGITAL,	DrvJoy9 + 0,	"p2 fire 1"	},
-	{"P2 Gear Down",	BIT_DIGITAL,	DrvJoy9 + 1,	"p2 fire 2"	},
+	{"P2 Shift Up",		BIT_DIGITAL,	DrvJoy9 + 0,	"p2 fire 1"	},
+	{"P2 Shift Down",	BIT_DIGITAL,	DrvJoy9 + 1,	"p2 fire 2"	},
 	{"P2 Music",		BIT_DIGITAL,	DrvJoy10 + 0,	"p2 fire 3"	},
 	{"P2 Music -",		BIT_DIGITAL,	DrvJoy10 + 1,	"p2 fire 4"	},
 	{"P2 Music +",		BIT_DIGITAL,	DrvJoy10 + 2,	"p2 fire 5"	},

@@ -154,8 +154,20 @@ INT32 BurnHDDGetPath(INT32 nIndex, const TCHAR* pszExt, TCHAR* pszPath)
 	char* szName = NULL;
 	if (BurnDrvGetHDDName(&szName, nIndex, 0) || szName == NULL) return 1;
 
-	FILE* fp = OpenInDir(BurnDrvGetText(DRV_NAME), szName, pszExt, pszPath);
+	FILE* fp = NULL;
+	// rom managers are using zip names, not driver names (they don't even know about them)
+	for (INT32 i = 0; i < 2 && fp == NULL; i++) {
+		char *szZipName;
+		if (BurnDrvGetZipName(&szZipName, i))
+			continue;
+		fp = OpenInDir(szZipName, szName, pszExt, pszPath);
+	}
+	// fallback to driver name
+	if (fp == NULL) fp = OpenInDir(BurnDrvGetText(DRV_NAME), szName, pszExt, pszPath);
+	// fallback to parent name
 	if (fp == NULL) fp = OpenInDir(BurnDrvGetText(DRV_PARENT), szName, pszExt, pszPath);
+	// a single disk may also be named after the romset (<romset>/<romset>.chd)
+	if (fp == NULL) fp = OpenInDir(BurnDrvGetText(DRV_NAME), BurnDrvGetTextA(DRV_NAME), pszExt, pszPath);
 	if (fp == NULL) return 1;
 
 	fclose(fp);
@@ -171,6 +183,16 @@ BurnHDD* BurnHDDOpen(INT32 nIndex)
 
 	TCHAR szPath[MAX_PATH];
 	FILE* fp = NULL;
+	// rom managers are using zip names, not driver names (they don't even know about them)
+	for (INT32 i = 0; i < 2 && fp == NULL; i++) {
+		for (INT32 j = 0; j < 2 && fp == NULL; j++) {
+			char *szZipName;
+			if (BurnDrvGetZipName(&szZipName, i))
+				continue;
+			fp = OpenInDir(szZipName, szName, szExts[j], szPath);
+		}
+	}
+	// fallback to driver name and parent name
 	for (INT32 i = 0; i < 2 && fp == NULL; i++) {
 		fp = OpenInDir(BurnDrvGetText(DRV_NAME), szName, szExts[i], szPath);
 		if (fp == NULL) fp = OpenInDir(BurnDrvGetText(DRV_PARENT), szName, szExts[i], szPath);

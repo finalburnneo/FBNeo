@@ -1789,3 +1789,46 @@ struct BurnDriver BurnDrvBuckyaab = {
 	BuckyInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x1000,
 	384, 224, 4, 3
 };
+
+
+// ----------------------
+// Hacks and Translations
+// ----------------------
+
+// Bucky O'Hare (Hack, Portuguese v1.0)
+// https://www.romhacking.net.br/index.php?topic=3540.0
+
+static struct BurnRomInfo buckytpRomDesc[] = {
+	{ "173eab01tp.q5",	0x040000, 0xf22048bb, 1 | BRF_PRG | BRF_ESS }, //  0 68K Code
+	{ "173eab02tp.q6",	0x040000, 0xfa155115, 1 | BRF_PRG | BRF_ESS }, //  1
+	{ "173a03.t5",		0x020000, 0xcd724026, 1 | BRF_PRG | BRF_ESS }, //  2
+	{ "173a04.t6",		0x020000, 0x7dd54d6f, 1 | BRF_PRG | BRF_ESS }, //  3
+
+	{ "173a07.f5",		0x040000, 0x4cdaee71, 2 | BRF_PRG | BRF_ESS }, //  4 Z80 Code
+
+	{ "173a05tp.t8",	0x100000, 0x9bd9dea3, 3 | BRF_GRA },           //  5 K056832 Characters
+	{ "173a06tp.t10",	0x100000, 0x830cd538, 3 | BRF_GRA },           //  6
+
+	{ "173a10tp.b8",	0x200000, 0xc31bf436, 4 | BRF_GRA },           //  7 K053247 Sprites
+	{ "173a11tp.a8",	0x200000, 0x11cb82b0, 4 | BRF_GRA },           //  8
+	{ "173a12tp.b10",	0x200000, 0x78277907, 4 | BRF_GRA },           //  9
+	{ "173a13tp.a10",	0x200000, 0xc1f30657, 4 | BRF_GRA },           // 10
+
+	{ "173a08.b6",		0x200000, 0xdcdded95, 5 | BRF_SND },           // 11 K054539 Samples
+	{ "173a09.a6",		0x200000, 0xc93697c4, 5 | BRF_SND },           // 12
+
+	{ "bucky.nv",		0x000080, 0x6a5986f3, 6 | BRF_OPT },           // 13 eeprom data
+};
+
+STD_ROM_PICK(buckytp)
+STD_ROM_FN(buckytp)
+
+struct BurnDriver BurnDrvBuckytp = {
+	"buckytp", "bucky", NULL, NULL, "2026",
+	"Bucky O'Hare (Hack, Portuguese v1.0)\0", NULL, "hack (anondaniel)", "GX173",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 4, HARDWARE_PREFIX_KONAMI, GBF_RUNGUN, 0,
+	NULL, buckytpRomInfo, buckytpRomName, NULL, NULL, NULL, NULL, BuckyInputInfo, BuckyDIPInfo,
+	BuckyInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x1000,
+	384, 224, 4, 3
+};

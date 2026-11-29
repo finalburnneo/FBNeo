@@ -18,6 +18,7 @@ HMENU hMenuPopup = NULL;
 HWND hMenubar = NULL;			  			// Handle to the Toolbar control comprising the menu
 static HMENU hBlitterMenu[8] = {NULL, };	// Handles to the blitter-specific sub-menus
 static HMENU hD3D11RecentMenu = NULL;		// "Recent shaders" sub-menu of the Direct3D 11 blitter
+static HMENU hArtworkMenu = NULL;			// "Video > Artwork" sub-menu
 
 // Find the (sub) menu that contains the item nID
 static HMENU MenuFindItemParent(HMENU hParent, UINT nID)
@@ -35,6 +36,113 @@ static HMENU MenuFindItemParent(HMENU hParent, UINT nID)
 		}
 	}
 	return NULL;
+}
+
+// "Artwork" sub-menu item text from a layout name ('_' shown as ' ')
+static void MenuArtworkName(TCHAR* szItem, const char* szName)
+{
+	_sntprintf(szItem, 127, _T("%s"), ANSIToTCHAR(szName, NULL, 0));
+	szItem[127] = 0;
+	for (TCHAR* p = szItem; *p; p++) if (*p == _T('_')) *p = _T(' ');
+}
+
+static const int nArtworkMaxHeights[5] = { 720, 1080, 1440, 2160, 4320 };
+
+// Rebuild the "Artwork" sub-menu: on/off, the running game's views and parts
+// (MAME layout collections: overlay, backdrop, bezel, marquee, control panel...),
+// the defaults for games that haven't been set up yet, and the size options
+static void MenuUpdateArtwork()
+{
+	if (hArtworkMenu == NULL) {
+		return;
+	}
+
+	while (GetMenuItemCount(hArtworkMenu) > 0) {
+		DeleteMenu(hArtworkMenu, 0, MF_BYPOSITION);		// also destroys the sub-menus
+	}
+
+	TCHAR szItem[128];
+
+	AppendMenu(hArtworkMenu, MF_STRING | (bBurnArtworkEnable ? MF_CHECKED : MF_UNCHECKED), MENU_ARTWORK_ENABLE, _T("&Use artwork"));
+	AppendMenu(hArtworkMenu, MF_SEPARATOR, 0, NULL);
+
+	// the running game
+	if (!bDrvOkay || !BurnArtworkActive()) {
+		AppendMenu(hArtworkMenu, MF_STRING | MF_GRAYED, MENU_ARTWORK_NONE, (bDrvOkay && bBurnArtworkEnable) ? _T("(no artwork for this game)") : _T("(no artwork loaded)"));
+	} else {
+		int nViews = BurnArtworkGetViewCount();
+		if (nViews > 1) {
+			for (int i = 0; i < nViews && i < 32; i++) {
+				MenuArtworkName(szItem, BurnArtworkGetViewName(i));
+				AppendMenu(hArtworkMenu, MF_STRING, MENU_ARTWORK_VIEW + i, szItem);
+			}
+			CheckMenuRadioItem(hArtworkMenu, MENU_ARTWORK_VIEW, MENU_ARTWORK_VIEW + ((nViews < 32) ? nViews : 32) - 1, MENU_ARTWORK_VIEW + BurnArtworkGetView(), MF_BYCOMMAND);
+			AppendMenu(hArtworkMenu, MF_SEPARATOR, 0, NULL);
+		}
+
+		int nToggles = BurnArtworkGetToggleCount();
+		for (int i = 0; i < nToggles && i < 32; i++) {
+			MenuArtworkName(szItem, BurnArtworkGetToggleName(i));
+			AppendMenu(hArtworkMenu, MF_STRING | (BurnArtworkGetToggle(i) ? MF_CHECKED : MF_UNCHECKED), MENU_ARTWORK_TOGGLE + i, szItem);
+		}
+		if (nToggles == 0) {
+			AppendMenu(hArtworkMenu, MF_STRING | MF_GRAYED, MENU_ARTWORK_NONE, _T("(nothing to switch in this view)"));
+		}
+
+		AppendMenu(hArtworkMenu, MF_STRING, MENU_ARTWORK_RESET, _T("&Reset this game to the defaults"));
+	}
+	AppendMenu(hArtworkMenu, MF_SEPARATOR, 0, NULL);
+
+	// defaults, for games without their own config/games/<game>_art.ini
+	HMENU hDefaults = CreatePopupMenu();
+	const TCHAR* szParts[5] = { _T("&Marquee"), _T("&Overlay"), _T("&Backdrop"), _T("B&ezel"), _T("&Control panel") };
+	for (int i = 0; i < 5; i++) {
+		AppendMenu(hDefaults, MF_STRING | ((nBurnArtworkDefaults & (1 << i)) ? MF_CHECKED : MF_UNCHECKED), MENU_ARTWORK_DEF + i, szParts[i]);
+	}
+	AppendMenu(hDefaults, MF_SEPARATOR, 0, NULL);
+
+	HMENU hDefView = CreatePopupMenu();
+	for (int i = 0; i < 8; i++) {
+		_sntprintf(szItem, 127, (i == 0) ? _T("View &%d (the layout's first)") : _T("View &%d"), i + 1);
+		szItem[127] = 0;
+		AppendMenu(hDefView, MF_STRING, MENU_ARTWORK_DEFVIEW + i, szItem);
+	}
+	CheckMenuRadioItem(hDefView, MENU_ARTWORK_DEFVIEW, MENU_ARTWORK_DEFVIEW + 7, MENU_ARTWORK_DEFVIEW + ((nBurnArtworkView >= 0 && nBurnArtworkView < 8) ? nBurnArtworkView : 0), MF_BYCOMMAND);
+	AppendMenu(hDefaults, MF_POPUP, (UINT_PTR)hDefView, _T("Default &view"));
+
+	AppendMenu(hArtworkMenu, MF_POPUP, (UINT_PTR)hDefaults, _T("&Defaults (games not set up yet)"));
+
+	// size
+	HMENU hSize = CreatePopupMenu();
+	AppendMenu(hSize, MF_STRING, MENU_ARTWORK_SCALE + 0, _T("&Match the window / fullscreen (sharpest)"));
+	for (int i = 1; i <= 4; i++) {
+		_sntprintf(szItem, 127, _T("Game screen at &%dx"), i);
+		szItem[127] = 0;
+		AppendMenu(hSize, MF_STRING, MENU_ARTWORK_SCALE + i, szItem);
+	}
+	AppendMenu(hSize, MF_STRING, MENU_ARTWORK_SCALE + 5, _T("&Largest whole size that fits the max. height"));
+	int nScaleItem = (nBurnArtworkScale < 0) ? 0 : ((nBurnArtworkScale == 0) ? 5 : ((nBurnArtworkScale > 4) ? 4 : nBurnArtworkScale));
+	CheckMenuRadioItem(hSize, MENU_ARTWORK_SCALE, MENU_ARTWORK_SCALE + 5, MENU_ARTWORK_SCALE + nScaleItem, MF_BYCOMMAND);
+	AppendMenu(hSize, MF_SEPARATOR, 0, NULL);
+
+	HMENU hMaxHeight = CreatePopupMenu();
+	int nMaxItem = -1;
+	for (int i = 0; i < 5; i++) {
+		_sntprintf(szItem, 127, _T("%d"), nArtworkMaxHeights[i]);
+		szItem[127] = 0;
+		AppendMenu(hMaxHeight, MF_STRING, MENU_ARTWORK_MAXH + i, szItem);
+		if (nBurnArtworkMaxHeight == nArtworkMaxHeights[i]) nMaxItem = i;
+	}
+	if (nMaxItem >= 0) {
+		CheckMenuRadioItem(hMaxHeight, MENU_ARTWORK_MAXH, MENU_ARTWORK_MAXH + 4, MENU_ARTWORK_MAXH + nMaxItem, MF_BYCOMMAND);
+	} else {
+		_sntprintf(szItem, 127, _T("Other (%d, set in the .ini)"), nBurnArtworkMaxHeight);
+		szItem[127] = 0;
+		AppendMenu(hMaxHeight, MF_STRING | MF_GRAYED | MF_CHECKED, MENU_ARTWORK_NONE, szItem);
+	}
+	AppendMenu(hSize, MF_POPUP, (UINT_PTR)hMaxHeight, _T("Maximum &height (lower = faster)"));
+
+	AppendMenu(hArtworkMenu, MF_POPUP, (UINT_PTR)hSize, _T("&Size"));
 }
 
 // Rebuild the list of recently used Direct3D 11 shaders
@@ -138,6 +246,36 @@ static INT32 GetCurrentMonitorHigh() {
 	if (!GetMonitorInfo(hMonitor, &monitorInfo)) return -1;
 
 	return monitorInfo.rcMonitor.bottom;
+}
+
+//In order to properly clean up the currentMenuInfo structs created to handle owner Drawn components it is necessary to iterate over all the menus and clean 
+//the mii.dwItemData variable
+void CleanUpMenuInfos(HMENU hMenu)
+{
+	MENUINFO mi = { sizeof(MENUINFO) };
+	int count = GetMenuItemCount(hMenu);
+	for (int i = 0; i < count; i++) {
+		HMENU hSub = GetSubMenu(hMenu, i);
+		if(hSub)
+		{
+			CleanUpMenuInfos(hSub);
+		}
+
+		MENUITEMINFO mii = { sizeof(MENUITEMINFO) };
+
+        mii.fMask = MIIM_FTYPE | MIIM_DATA;
+        if (!GetMenuItemInfo(hMenu, i, TRUE, &mii))
+            continue;
+
+		if ((mii.fType & MFT_OWNERDRAW) && mii.dwItemData != 0)
+		{
+			delete (CurrentItemInfo*)mii.dwItemData;
+			mii.fMask = MIIM_DATA;  
+            mii.dwItemData = 0;
+            SetMenuItemInfo(hMenu, i, TRUE, &mii);
+		}
+
+	}
 }
 
 void ApplyMenuBackground(HMENU hMenu, HBRUSH hbr)
@@ -438,6 +576,11 @@ void DisplayPopupMenu(int nMenu)
 		if (!bModelessMenu) {
 			UnhookWindowsHookEx(hMenuHook);
 		}
+
+		if (uiOwnerDrawActive) {
+			CleanUpMenuInfos(hPopupMenu);
+		}
+
 	}
 }
 
@@ -690,9 +833,11 @@ int MenuCreate()
 		hBlitterMenu[4] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_5));	// DirectX 9 Alt
 		hBlitterMenu[5] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_6));	// Direct3D 11
 		hD3D11RecentMenu = MenuFindItemParent(hBlitterMenu[5], MENU_D3D11_SHADER_MRU);
+		hArtworkMenu = MenuFindItemParent(hMenu, MENU_ARTWORK_NONE);		// NULL with an older translated menu
 
 		hAudioPluginMenu[0] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_AUD_PLUGIN_1));
 		hAudioPluginMenu[1] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_AUD_PLUGIN_2));
+		hAudioPluginMenu[2] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_AUD_PLUGIN_3));
 	}
 
 	if (hMenuPopup == NULL) {
@@ -1007,6 +1152,7 @@ void MenuUpdate()
 //	}
 
 	CreateStateslotItems();
+	MenuUpdateArtwork();
 
 	CheckMenuItem(hMenu, MENU_PAUSE, bAltPause ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hMenu, MENU_ALLRAM, bDrvSaveAll ? MF_CHECKED : MF_UNCHECKED);
@@ -1036,6 +1182,7 @@ void MenuUpdate()
 	CheckMenuItem(hMenu, MENU_WINFS, bVidDX9WinFullscreen ? MF_CHECKED : MF_UNCHECKED);
 
 	CheckMenuItem(hMenu, MENU_DWMFIX, bVidDWMSync ? MF_CHECKED : MF_UNCHECKED);
+	CheckMenuItem(hMenu, MENU_VRR, bVidVRR ? MF_CHECKED : MF_UNCHECKED);
 
 	var = nVidSelect + MENU_BLITTER_1;
 	CheckMenuRadioItem(hMenu, MENU_BLITTER_1, MENU_BLITTER_8, var, MF_BYCOMMAND);
@@ -1336,6 +1483,8 @@ void MenuUpdate()
 	CheckMenuItem(hMenu, MENU_AUTOFRAMESKIP, !bAlwaysDrawFrames ? MF_CHECKED : MF_UNCHECKED);
 	CheckMenuItem(hMenu, MENU_RUNAHEAD, bRunAhead ? MF_CHECKED : MF_UNCHECKED);
 
+	CheckMenuItem(hMenu, MENU_INPUT_RUMBLE, bInputRumble ? MF_CHECKED : MF_UNCHECKED);
+
 	var = nInputSelect + MENU_INP_PLUGIN_1;
 	CheckMenuRadioItem(hMenu, MENU_INP_PLUGIN_1, MENU_INP_PLUGIN_8, var, MF_BYCOMMAND);
 
@@ -1378,6 +1527,25 @@ void MenuUpdate()
 			CheckMenuItem(hMenu, MENU_XAUDIO_BASS, (nAudDSPModule[1] & 1) ? MF_CHECKED : MF_UNCHECKED);
 			CheckMenuItem(hMenu, MENU_XAUDIO_REVERB, (nAudDSPModule[1] & 2) ? MF_CHECKED : MF_UNCHECKED);
 			// XAudio2 is able to amp volume above 0db, enable:
+			EnableMenuItem(hMenu, MENU_AUDIO_VOLUME_150,			MF_ENABLED  | MF_BYCOMMAND);
+			EnableMenuItem(hMenu, MENU_AUDIO_VOLUME_200,			MF_ENABLED  | MF_BYCOMMAND);
+			break;
+		}
+
+		case 2: {
+			var = MENU_WASAPI_NOSOUND;
+			if (nAudSampleRate[2] > 0) {
+				if (nAudSampleRate[2] <= 44100) {
+					var = MENU_WASAPI_44100;
+					nAudSampleRate[2] = 44100; // sanity
+				} else {
+					var = MENU_WASAPI_48000;
+					nAudSampleRate[2] = 48000;
+				}
+			}
+			CheckMenuRadioItem(hMenu, MENU_WASAPI_NOSOUND, MENU_WASAPI_48000, var, MF_BYCOMMAND);
+			CheckMenuItem(hMenu, MENU_WASAPI_BASS, (nAudDSPModule[2] & 1) ? MF_CHECKED : MF_UNCHECKED);
+			// WASAPI is able to amp volume above 0db, enable:
 			EnableMenuItem(hMenu, MENU_AUDIO_VOLUME_150,			MF_ENABLED  | MF_BYCOMMAND);
 			EnableMenuItem(hMenu, MENU_AUDIO_VOLUME_200,			MF_ENABLED  | MF_BYCOMMAND);
 			break;
@@ -1579,53 +1747,6 @@ void MenuUpdate()
 		}
 	}
 
-#if !defined BUILD_X86_ASM
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_2XPM_LQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_2XPM_HQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_EAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPEREAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPER2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPEREAGLE_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPER2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPERSCALE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_SUPERSCALE75, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_HQ2X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_HQ3X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_ENHANCED_SOFT_HQ4X, MF_GRAYED  | MF_BYCOMMAND);
-
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_2XPM_LQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_2XPM_HQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_EAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPEREAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPER2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPEREAGLE_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPER2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPERSCALE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_SUPERSCALE75, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_HQ2X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_HQ3X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_SOFTFX_SOFT_HQ4X, MF_GRAYED  | MF_BYCOMMAND);
-
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_2XPM_LQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_2XPM_HQ, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_EAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPEREAGLE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPER2XSAI, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPEREAGLE_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPER2XSAI_VBA, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPERSCALE, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_SUPERSCALE75, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_HQ2X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_HQ3X, MF_GRAYED  | MF_BYCOMMAND);
-	EnableMenuItem(hMenu, MENU_DX9_ALT_SOFT_HQ4X, MF_GRAYED  | MF_BYCOMMAND);
-#endif
-
 #if defined BUILD_X64_EXE
 	EnableMenuItem(hMenu, MENU_BLITTER_2, MF_GRAYED  | MF_BYCOMMAND);
 #endif
@@ -1654,7 +1775,7 @@ void MenuEnableItems()
 		SetMenuItemInfo(GetSubMenu(hMenu, 1), 1, TRUE, &myMenuItemInfo);
 	}
 
-	if (hBlitterMenu[nAudSelect]) {
+	if (hAudioPluginMenu[nAudSelect]) {
 		MENUITEMINFO myMenuItemInfo;
 		myMenuItemInfo.cbSize = sizeof(MENUITEMINFO);
 		myMenuItemInfo.fMask = MIIM_SUBMENU | MIIM_STATE;
@@ -1714,12 +1835,10 @@ void MenuEnableItems()
 	EnableMenuItem(hMenu, MENU_MODELESS,				MF_ENABLED | MF_BYCOMMAND);
 	EnableMenuItem(hMenu, MENU_ADAPTIVEPOPUP,			MF_ENABLED | MF_BYCOMMAND);
 
-#if defined BUILD_X86_ASM
 	EnableMenuItem(hBlitterMenu[1], MENU_ENHANCED_SOFT_HQ3XS_VBA,	MF_ENABLED | MF_BYCOMMAND);
 	EnableMenuItem(hBlitterMenu[2], MENU_SOFTFX_SOFT_HQ3XS_VBA,		MF_ENABLED | MF_BYCOMMAND);
 	EnableMenuItem(hBlitterMenu[4], MENU_DX9_ALT_SOFT_HQ3XS_VBA,	MF_ENABLED | MF_BYCOMMAND);
 	EnableMenuItem(hBlitterMenu[5], MENU_DX9_ALT_SOFT_HQ3XS_VBA,	MF_ENABLED | MF_BYCOMMAND);
-#endif
 
 	if (bDrvOkay) {
 		EnableMenuItem(hMenu, MENU_QUIT,				MF_ENABLED | MF_BYCOMMAND);
@@ -1731,6 +1850,9 @@ void MenuEnableItems()
 		EnableMenuItem(hMenu, MENU_XAUDIO_NOSOUND,		MF_GRAYED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_XAUDIO_44100,		MF_GRAYED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_XAUDIO_48000,		MF_GRAYED  | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_NOSOUND,		MF_GRAYED  | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_44100,		MF_GRAYED  | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_48000,		MF_GRAYED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_INTERPOLATE_FM_0,	MF_GRAYED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_INTERPOLATE_FM_3,	MF_GRAYED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_FRAMES,				MF_GRAYED  | MF_BYCOMMAND);
@@ -1745,9 +1867,11 @@ void MenuEnableItems()
 		EnableMenuItem(hMenu, MENU_USEBLEND,			MF_GRAYED   | MF_BYCOMMAND);
 
 		EnableMenuItem(hMenu, MENU_CDIMAGE,				MF_GRAYED   | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_CD_CHANGE_DISC,		(CDEmuIsTraySupported() ? MF_ENABLED : MF_GRAYED) | MF_BYCOMMAND);
 
 		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_1,		MF_GRAYED   | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_2,		MF_GRAYED   | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_3,		MF_GRAYED   | MF_BYCOMMAND);
 
 		EnableMenuItem(hMenu, MENU_INP_PLUGIN_1,		MF_GRAYED   | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_INP_PLUGIN_2,		MF_GRAYED   | MF_BYCOMMAND);
@@ -2045,6 +2169,9 @@ void MenuEnableItems()
 		EnableMenuItem(hMenu, MENU_XAUDIO_NOSOUND,				MF_ENABLED | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_XAUDIO_44100,				MF_ENABLED | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_XAUDIO_48000,				MF_ENABLED | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_NOSOUND,				MF_ENABLED | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_44100,				MF_ENABLED | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_WASAPI_48000,				MF_ENABLED | MF_BYCOMMAND);
 //		EnableMenuItem(hMenu, MENU_INTERPOLATE_1,		MF_ENABLED | MF_BYCOMMAND);
 //		EnableMenuItem(hMenu, MENU_INTERPOLATE_3,		MF_ENABLED | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_WLOGSTART,			MF_GRAYED  | MF_BYCOMMAND);
@@ -2062,9 +2189,11 @@ void MenuEnableItems()
 		EnableMenuItem(hMenu, MENU_AVISTOP,		        MF_GRAYED | MF_BYCOMMAND);
 #endif
 		EnableMenuItem(hMenu, MENU_CDIMAGE,				MF_ENABLED | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_CD_CHANGE_DISC,		MF_GRAYED  | MF_BYCOMMAND);
 
 		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_1, 		MF_ENABLED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_2,		 MF_ENABLED  | MF_BYCOMMAND);
+		EnableMenuItem(hMenu, MENU_AUD_PLUGIN_3,		 MF_ENABLED  | MF_BYCOMMAND);
 
 		EnableMenuItem(hMenu, MENU_INP_PLUGIN_1,		MF_ENABLED  | MF_BYCOMMAND);
 		EnableMenuItem(hMenu, MENU_INP_PLUGIN_2,		MF_ENABLED  | MF_BYCOMMAND);

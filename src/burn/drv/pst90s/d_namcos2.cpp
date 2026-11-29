@@ -20,15 +20,13 @@
 // dirtfoxj
 // finehour
 // luckywld
+// bubbletr	- needs artwork: support/artwork/bubbletr.zip homebrew https://github.com/Widge-5/bubbletr-mame-artwork
+// gollygho	- needs artwork: support/artwork/gollygho.zip
 
 // near-good:
 // fourtrax	- better now -dink 2021
 // finallap*
 // suzuka8*
-
-//wip:
-// bubbletr	- ok, missing artwork (flipped)
-// gollygho	- ok, missing artwork (flipped)
 
 //-timing notes- 240+16 fixes both
 //vbl@240 sgunner after coin up, add more coins and coins# flickers
@@ -158,6 +156,8 @@ static INT32 is_dirtfoxj = 0;
 static INT32 is_luckywld = 0;
 static INT32 is_metlhawk = 0;
 static INT32 is_phelios = 0;
+static INT32 is_gollygho = 0; // golly ghost, bubble trouble: guns on an0-3, lamp/7seg outputs
+static void gollygho_outputs(INT32 offset, UINT8 data); // forward
 
 static INT32 weird_vbl = 0;
 
@@ -300,6 +300,27 @@ static struct BurnInputInfo SgunnerInputList[] = {
 
 STDINPUTINFO(Sgunner)
 
+static struct BurnInputInfo GollyghoInputList[] = {
+	{"P1 Coin",			BIT_DIGITAL,	DrvJoy2 + 5,	"p1 coin"	},
+	{"P1 Start",		BIT_DIGITAL,	DrvJoy1 + 7,	"p1 start"	},
+	A("P1 Gun X",    	BIT_ANALOG_REL, &DrvGun0,    	"mouse x-axis"),
+	A("P1 Gun Y",    	BIT_ANALOG_REL, &DrvGun1,    	"mouse y-axis"),
+	{"P1 Button 1",		BIT_DIGITAL,	DrvJoy1 + 5,	"mouse button 1"},
+
+	{"P2 Coin",			BIT_DIGITAL,	DrvJoy2 + 4,	"p2 coin"	},
+	{"P2 Start",		BIT_DIGITAL,	DrvJoy1 + 6,	"p2 start"	},
+	A("P2 Gun X",    	BIT_ANALOG_REL, &DrvGun2,    	"p2 x-axis"	),
+	A("P2 Gun Y",    	BIT_ANALOG_REL, &DrvGun3,    	"p2 y-axis"	),
+	{"P2 Button 1",		BIT_DIGITAL,	DrvJoy1 + 4,	"p2 fire 1"	},
+
+	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
+	{"Service",			BIT_DIGITAL,	DrvJoy2 + 7,	"service"	},
+	{"Dip A",			BIT_DIPSWITCH,	DrvDips + 0,	"dip"		},
+	{"Debug",			BIT_DIPSWITCH,  DrvDips + 1,    "dip"       },
+};
+
+STDINPUTINFO(Gollygho)
+
 static struct BurnInputInfo DirtfoxInputList[] = {
 	{"Coin",			BIT_DIGITAL,	DrvJoy2 + 5,	"p1 coin"	},
 
@@ -307,8 +328,8 @@ static struct BurnInputInfo DirtfoxInputList[] = {
 	A("Brake",			BIT_ANALOG_REL, &DrvAnalogPort1, "p1 fire 5"),
 	A("Accelerator",	BIT_ANALOG_REL, &DrvAnalogPort2, "p1 fire 6"),
 
-	{"Gear Up",			BIT_DIGITAL,	DrvJoy1 + 7,	"p1 fire 1"	},
-	{"Gear Down",		BIT_DIGITAL,	DrvJoy1 + 5,	"p1 fire 2"	},
+	{"Shift Up",		BIT_DIGITAL,	DrvJoy1 + 7,	"p1 fire 1"	},
+	{"Shift Down",		BIT_DIGITAL,	DrvJoy1 + 5,	"p1 fire 2"	},
 
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",			BIT_DIGITAL,	DrvJoy2 + 7,	"service"	},
@@ -324,7 +345,7 @@ static struct BurnInputInfo FourtraxInputList[] = {
 	A("Steering",		BIT_ANALOG_REL, &DrvAnalogPort0, "p1 x-axis"),
 	A("Brake",			BIT_ANALOG_REL, &DrvAnalogPort1, "p1 fire 1"),
 	A("Accelerator",	BIT_ANALOG_REL, &DrvAnalogPort2, "p1 fire 2"),
-	{"P1 Gear",			BIT_DIGITAL,	DrvJoy3 + 5,	"p1 fire 3"	},
+	{"P1 Gear Shift",	BIT_DIGITAL,	DrvJoy3 + 5,	"p1 fire 3"	},
 
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",			BIT_DIGITAL,	DrvJoy2 + 7,	"service"	},
@@ -341,7 +362,7 @@ static struct BurnInputInfo FinallapInputList[] = {
 	A("Steering",		BIT_ANALOG_REL, &DrvAnalogPort0, "p1 x-axis"),
 	A("Brake",			BIT_ANALOG_REL, &DrvAnalogPort1, "p1 fire 1"),
 	A("Accelerator",	BIT_ANALOG_REL, &DrvAnalogPort2, "p1 fire 2"),
-	{"P1 Gear",			BIT_DIGITAL,	DrvJoy3 + 5,	"p1 fire 3"	},
+	{"P1 Gear Shift",	BIT_DIGITAL,	DrvJoy3 + 5,	"p1 fire 3"	},
 
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",			BIT_DIGITAL,	DrvJoy2 + 7,	"service"	},
@@ -369,6 +390,30 @@ static struct BurnDIPInfo DefaultDIPList[]=
 };
 
 STDDIPINFO(Default)
+
+// Golly! Ghost! / Bubble Trouble (MAME: NAMCOS2_MCU_DIPSW_DEFAULT + PORT_C)
+// test mode is DSW bit 7; MCU port C bit 6 is the "Service Button" (MAME key 9),
+// hold it while entering test mode for the gun calibration
+static struct BurnDIPInfo GollyghoDIPList[]=
+{
+	DIP_OFFSET(0x0c)
+	{0x00, 0xff, 0xff, 0xff, NULL				},
+	{0x01, 0xff, 0xff, 0xff, NULL				},
+
+	{0   , 0xfe, 0   ,    2, "Video Display"	},
+	{0x00, 0x01, 0x01, 0x01, "Normal"			},
+	{0x00, 0x01, 0x01, 0x00, "Frozen"			},
+
+	{0   , 0xfe, 0   ,    2, "Service Mode"		},
+	{0x00, 0x01, 0x80, 0x80, "Off"				},
+	{0x00, 0x01, 0x80, 0x00, "On"				},
+
+	{0   , 0xfe, 0   ,    2, "Service Button (hold)"	},
+	{0x01, 0x01, 0x40, 0x40, "Off"				},
+	{0x01, 0x01, 0x40, 0x00, "On"				},
+};
+
+STDDIPINFO(Gollygho)
 
 static struct BurnDIPInfo FinallapDIPList[]= // finallap 1-3
 {
@@ -733,6 +778,7 @@ static void __fastcall namcos2_68k_write_word(UINT32 address, UINT16 data)
 
 	if ((address & 0xff0000) == 0x460000) {
 		DrvDPRAM[(address & 0xffe)/2] = data & 0xff;
+		if (is_gollygho) gollygho_outputs((address & 0xffe)/2, data & 0xff);
 		return;
 	}
 
@@ -791,6 +837,7 @@ static void __fastcall namcos2_68k_write_byte(UINT32 address, UINT8 data)
 
 	if ((address & 0xff0000) == 0x460000) {
 		DrvDPRAM[(address & 0xffe)/2] = data;
+		if (is_gollygho && (address & 1)) gollygho_outputs((address & 0xffe)/2, data);
 		return;
 	}
 
@@ -1096,7 +1143,16 @@ static void mcu_analog_ctrl_write(UINT8 data)
 	{
 		mcu_analog_complete = 2;
 
-		if (uses_gun && !is_luckywld) {
+		if (is_gollygho) {
+			switch ((data >> 2) & 7)
+			{
+				case 0: mcu_analog_data = 0xff - BurnGunReturnX(0); break; // an0
+				case 1: mcu_analog_data = 0xff - BurnGunReturnY(0); break; // an1
+				case 2: mcu_analog_data = 0xff - BurnGunReturnX(1); break; // an2
+				case 3: mcu_analog_data = 0xff - BurnGunReturnY(1); break; // an3
+				default: mcu_analog_data = 0xff; break; // an4-7 unused
+			}
+		} else if (uses_gun && !is_luckywld) {
 			switch ((data >> 2) & 7)
 			{
 				case 0: mcu_analog_data = 0; break; // an0
@@ -1153,6 +1209,50 @@ static void mcu_analog_ctrl_write(UINT8 data)
 		hd63705SetIrqLine(7, CPU_IRQSTATUS_ACK);
 		m6805Run(1);
 		hd63705SetIrqLine(7, CPU_IRQSTATUS_NONE);
+	}
+}
+
+// golly ghost / bubble trouble: lamps (dioramas), gun recoil and 7-segment
+// score displays for the artwork.  like MAME, this snoops the dpram writes
+static void gollygho_outputs(INT32 offset, UINT8 data)
+{
+	switch (offset)
+	{
+		case 0xc0/2: {
+			// golly ghost: 0 toybox, 1 bathroom, 2 bureau, 3 refrigerator, 4 porch, 5 backlight
+			// bubble trouble: 0 shell, 1 trapdoor, 2 ship, 3 chest, 4 unused?, 5 backlight
+			INT32 on = (data >> 7) & 1;
+			for (INT32 i = 0; i < 5; i++)
+				BurnOutputSetIndexed("diorama", i, on & (data >> i));
+			BurnOutputSetIndexed("diorama", 5, on);
+			BurnOutputSetIndexed("gun_recoil", 0, on & (data >> 5));
+			BurnOutputSetIndexed("gun_recoil", 1, on & (data >> 6));
+
+			// older artwork packs (e.g. Mr. Do's gollygho.zip) use MAME 0.2xx's names
+			BurnOutputSet("dollhouse",    on);
+			BurnOutputSet("toybox",       on & (data >> 0));
+			BurnOutputSet("bathroom",     on & (data >> 1));
+			BurnOutputSet("bureau",       on & (data >> 2));
+			BurnOutputSet("refrigerator", on & (data >> 3));
+			BurnOutputSet("porch",        on & (data >> 4));
+			BurnOutputSet("Player1_Gun_Recoil", on & (data >> 5));
+			BurnOutputSet("Player2_Gun_Recoil", on & (data >> 6));
+		}
+		break;
+
+		case 0xc4/2: case 0xc6/2: case 0xc8/2: case 0xca/2: {
+			// 6/9 have no roof/tail, so presume 7448
+			static const UINT8 ls48_map[0x10] = { 0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7c,0x07,0x7f,0x67,0x58,0x4c,0x62,0x69,0x78,0x00 };
+			INT32 group = (offset << 1) - 0xc4;
+			BurnOutputSetIndexed("digit", group | 0, ls48_map[(data >> 4) & 0xf]);
+			BurnOutputSetIndexed("digit", group | 1, ls48_map[data & 0xf]);
+
+			// older artwork packs: raw bcd digits by name
+			static const char *old_names[8] = { "zip100", "zip10", "zip1", "time10", "time1", "zap100", "zap10", "zap1" };
+			BurnOutputSet(old_names[group | 0], (data >> 4) & 0xf);
+			BurnOutputSet(old_names[group | 1], data & 0xf);
+		}
+		break;
 	}
 }
 
@@ -2299,6 +2399,7 @@ static INT32 Namcos2Exit()
 	is_luckywld = 0;
 	is_metlhawk = 0;
 	is_phelios = 0;
+	is_gollygho = 0;
 
 	weird_vbl = 0;
 
@@ -2465,8 +2566,9 @@ static void draw_layer_with_masking(INT32 layer, INT32 color, INT32 priority)
 	INT32 scrolly = ((BURN_ENDIAN_SWAP_INT16(ctrl[3 + layer * 4]) + y_offset) ^ flipscreen) % sizey_full;
 
 	if (flipscreen) {
-		scrolly += 256 + 16;
-		scrollx += 256;
+		// matches MAME's c123 (scroll = -(data & 0x1ff), flipped about the 288x224 visible area)
+		scrolly += 289;
+		scrollx += 225;
 
 		scrollx %= sizex_full;
 		scrolly %= sizey_full;
@@ -3609,8 +3711,13 @@ static INT32 DrvFrame()
 		}
 
 		if (uses_gun) {
-			BurnGunMakeInputs(0, (INT16)DrvGun0, (INT16)DrvGun1);
-			BurnGunMakeInputs(1, (INT16)DrvGun2, (INT16)DrvGun3);
+			if (is_gollygho) { // ROT180: reverse so the reticle follows the mouse on screen
+				BurnGunMakeInputs(0, -(INT16)DrvGun0, -(INT16)DrvGun1);
+				BurnGunMakeInputs(1, -(INT16)DrvGun2, -(INT16)DrvGun3);
+			} else {
+				BurnGunMakeInputs(0, (INT16)DrvGun0, (INT16)DrvGun1);
+				BurnGunMakeInputs(1, (INT16)DrvGun2, (INT16)DrvGun3);
+			}
 		}
 
 	}
@@ -3752,6 +3859,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ba.nAddress	= 0x460000;
 		ba.szName	= "Shared (DP) RAM";
 		BurnAcb(&ba);
+
+		if ((nAction & ACB_WRITE) && is_gollygho) {
+			// artwork outputs aren't in savestates, rebuild them from the dpram
+			gollygho_outputs(0xc0/2, DrvDPRAM[0xc0/2]);
+			for (INT32 i = 0xc4/2; i <= 0xca/2; i++) gollygho_outputs(i, DrvDPRAM[i]);
+		}
 
 		ba.Data		= DrvC139RAM;
 		ba.nLen		= 0x0004000;
@@ -3917,6 +4030,8 @@ static struct BurnRomInfo assaultRomDesc[] = {
 	{ "at1dat1.13p",	0x20000, 0x21715313, 0x09 | BRF_PRG | BRF_ESS }, // 27
 
 	{ "atvoi1.bin",		0x80000, 0xd36a649e, 0x0a | BRF_SND },           // 28 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(assault)
@@ -3981,6 +4096,8 @@ static struct BurnRomInfo assaultjRomDesc[] = {
 	{ "at1dat1.13p",	0x20000, 0x21715313, 0x09 | BRF_PRG | BRF_ESS }, // 27
 
 	{ "atvoi1.bin",		0x80000, 0xd36a649e, 0x0a | BRF_SND },           // 28 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(assaultj)
@@ -4040,6 +4157,8 @@ static struct BurnRomInfo assaultpRomDesc[] = {
 	{ "at1dat1.13p",	0x20000, 0x21715313, 0x09 | BRF_PRG | BRF_ESS }, // 27
 
 	{ "atvoi1.bin",		0x80000, 0xd36a649e, 0x0a | BRF_SND },           // 28 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(assaultp)
@@ -4352,6 +4471,57 @@ struct BurnDriver BurnDrvCosmogng = {
 };
 
 
+static struct BurnRomInfo cosmogngjRomDesc[] = {
+	{ "co1mpr0.bin",	0x20000, 0xd1b4c8db, 0x01 | BRF_PRG | BRF_ESS }, //  0 Main 68K Code
+	{ "co1mpr1.bin",	0x20000, 0x2f391906, 0x01 | BRF_PRG | BRF_ESS }, //  1
+
+	{ "co1spr0.bin",	0x20000, 0xbba2c28f, 0x02 | BRF_PRG | BRF_ESS }, //  2 Sub 68K Code
+	{ "co1spr1.bin",	0x20000, 0xc029b459, 0x02 | BRF_PRG | BRF_ESS }, //  3
+
+	{ "co1snd0.bin",	0x20000, 0x6bfa619f, 0x03 | BRF_PRG | BRF_ESS }, //  4 M6809 Code
+
+#if !defined ROM_VERIFY
+	{ "sys2mcpu.bin",	0x02000, 0xa342a97e, 0x04 | BRF_PRG | BRF_ESS }, //  5 HD68705 Code
+#endif
+	{ "sys2c65c.bin",	0x08000, 0xa5b2a4ff, 0x04 | BRF_PRG | BRF_ESS }, //  6
+
+	{ "co1obj0.bin",	0x80000, 0x5df8ce0c, 0x05 | BRF_GRA },           //  7 Sprites
+	{ "co1obj1.bin",	0x80000, 0x3d152497, 0x05 | BRF_GRA },           //  8
+	{ "co1obj2.bin",	0x80000, 0x4e50b6ee, 0x05 | BRF_GRA },           //  9
+	{ "co1obj3.bin",	0x80000, 0x7beed669, 0x05 | BRF_GRA },           // 10
+
+	{ "co1chr0.bin",	0x80000, 0xee375b3e, 0x06 | BRF_GRA },           // 11 Layer Tiles
+	{ "co1chr1.bin",	0x80000, 0x0149de65, 0x06 | BRF_GRA },           // 12
+	{ "co1chr2.bin",	0x80000, 0x93d565a0, 0x06 | BRF_GRA },           // 13
+	{ "co1chr3.bin",	0x80000, 0x4d971364, 0x06 | BRF_GRA },           // 14
+
+	{ "co1roz0.bin",	0x80000, 0x2bea6951, 0x07 | BRF_GRA },           // 15 Roz Layer Tiles
+
+	{ "co1sha0.bin",	0x80000, 0x063a70cc, 0x08 | BRF_GRA },           // 16 Layer Tiles Mask Data
+
+	{ "co1dat0.13s",	0x20000, 0xb53da2ae, 0x09 | BRF_PRG | BRF_ESS }, // 17 Shared 68K Data
+	{ "co1dat1.13p",	0x20000, 0xd21ad10b, 0x09 | BRF_PRG | BRF_ESS }, // 18
+
+	{ "co1voi1.bin",	0x80000, 0xb5ba8f15, 0x0a | BRF_SND },           // 19 C140 Samples
+	{ "co1voi2.bin",	0x80000, 0xb566b105, 0x0a | BRF_SND },           // 20
+
+	{ "04544191.6n",	0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // 21 Zoom table
+};
+
+STD_ROM_PICK(cosmogngj)
+STD_ROM_FN(cosmogngj)
+
+struct BurnDriver BurnDrvCosmogngj = {
+	"cosmogngj", "cosmogng", NULL, NULL, "1991",
+	"Cosmo Gang the Video (Japan)\0", NULL, "Namco", "System 2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	NULL, cosmogngjRomInfo, cosmogngjRomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo,
+	CosmogngInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
+	224, 288, 3, 4
+};
+
+
 // Mirai Ninja (Japan, set 1)
 
 static struct BurnRomInfo mirninjaRomDesc[] = {
@@ -4396,6 +4566,8 @@ static struct BurnRomInfo mirninjaRomDesc[] = {
 
 	{ "mn_voi1.bin",	0x80000, 0x2ca3573c, 0x0a | BRF_SND },           // 28 C140 Samples
 	{ "mn_voi2.bin",	0x80000, 0x466c3b47, 0x0a | BRF_SND },           // 29
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(mirninja)
@@ -4468,6 +4640,8 @@ static struct BurnRomInfo mirninjaaRomDesc[] = {
 
 	{ "mn_voi1.bin",	0x80000, 0x2ca3573c, 0x0a | BRF_SND },           // 28 C140 Samples
 	{ "mn_voi2.bin",	0x80000, 0x466c3b47, 0x0a | BRF_SND },           // 29
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(mirninjaa)
@@ -4531,6 +4705,8 @@ static struct BurnRomInfo pheliosRomDesc[] = {
 	{ "ps2_dat1.13p",	0x20000, 0x5b22d714, 0x09 | BRF_PRG | BRF_ESS }, // 31
 
 	{ "ps_voi-1.voice1",	0x80000, 0xf67376ed, 0x0a | BRF_SND },           // 32 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(phelios)
@@ -4617,6 +4793,8 @@ static struct BurnRomInfo pheliosjRomDesc[] = {
 	{ "ps1_dat1.13p",	0x20000, 0x5b22d714, 0x09 | BRF_PRG | BRF_ESS }, // 31
 
 	{ "ps_voi-1.voice1",	0x80000, 0xf67376ed, 0x0a | BRF_SND },           // 32 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(pheliosj)
@@ -4673,7 +4851,9 @@ static struct BurnRomInfo marvlandupRomDesc[] = {
 	{ "mv2_dat2.13r",	0x20000, 0xf5c6408c, 0x09 | BRF_PRG | BRF_ESS }, // 23
 	{ "mv2_dat3.13n",	0x20000, 0x6df76955, 0x09 | BRF_PRG | BRF_ESS }, // 24
 
-	{ "mv1-voi1.bin",	0x80000, 0xde5cac09, 0x0a | BRF_SND },           // 25 C140 Samples Samples
+	{ "mv1-voi1.bin",	0x80000, 0xde5cac09, 0x0a | BRF_SND },           // 25 C140 Samples (bad dump: either undumped, or JP samples rom on this PCB)
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(marvlandup)
@@ -4754,6 +4934,8 @@ static struct BurnRomInfo marvlandRomDesc[] = {
 	{ "mv1-dat1.13p",	0x20000, 0x73e1545a, 0x09 | BRF_PRG | BRF_ESS }, // 22
 
 	{ "mv1-voi1.bin",	0x80000, 0xde5cac09, 0x0a | BRF_SND },           // 23 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(marvland)
@@ -4816,6 +4998,8 @@ static struct BurnRomInfo valkyrieRomDesc[] = {
 	{ "wd1voi2.bin",	0x20000, 0xe95c5cf3, 0x0a | BRF_SND },           // 29
 
 	{ "valkyrie.nv",	0x02000, 0xd5ce4069, 0x0b | BRF_PRG | BRF_ESS},  // 30 nvram
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(valkyrie)
@@ -4843,6 +5027,69 @@ struct BurnDriver BurnDrvValkyrie = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_SCRFIGHT, 0,
 	NULL, valkyrieRomInfo, valkyrieRomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo,
+	ValkyrieInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
+	224, 288, 3, 4
+};
+
+
+// Valkyrie no Densetsu (Hack, English Translation from Namco Museum Vol. 5)
+// https://github.com/SpiralBrad/valkyrie-no-densetsu-english
+
+static struct BurnRomInfo valkyrienmv5RomDesc[] = {
+	{ "wd1mpr0.bin",	0x20000, 0xf6e93a8c, 0x01 | BRF_PRG | BRF_ESS }, //  0 Main 68K Code
+	{ "wd1mpr1.bin",	0x20000, 0x0f496013, 0x01 | BRF_PRG | BRF_ESS }, //  1
+
+	{ "wd1spr0.bin",	0x10000, 0xb2398321, 0x02 | BRF_PRG | BRF_ESS }, //  2 Sub 68K Code
+	{ "wd1spr1.bin",	0x10000, 0x38dba897, 0x02 | BRF_PRG | BRF_ESS }, //  3
+
+	{ "wd1snd0.bin",	0x20000, 0xd0fbf58b, 0x03 | BRF_PRG | BRF_ESS }, //  4 M6809 Code
+
+#if !defined ROM_VERIFY
+	{ "sys2mcpu.bin",	0x02000, 0xa342a97e, 0x04 | BRF_PRG | BRF_ESS }, //  5 HD68705 Code
+#endif
+	{ "sys2c65c.bin",	0x08000, 0xa5b2a4ff, 0x04 | BRF_PRG | BRF_ESS }, //  6
+
+	{ "wdobj0.bin",		0x40000, 0xe8089451, 0x05 | BRF_GRA },           //  7 Sprites
+	{ "wdobj1.bin",		0x40000, 0x7ca65666, 0x05 | BRF_GRA },           //  8
+	{ "wdobj2.bin",		0x40000, 0x7c159407, 0x05 | BRF_GRA },           //  9
+	{ "wdobj3.bin",		0x40000, 0x649f8760, 0x05 | BRF_GRA },           // 10
+	{ "wdobj4.bin",		0x40000, 0x7ca39ae7, 0x05 | BRF_GRA },           // 11
+	{ "wdobj5.bin",		0x40000, 0x9ead2444, 0x05 | BRF_GRA },           // 12
+	{ "wdobj6.bin",		0x40000, 0x9fa2ea21, 0x05 | BRF_GRA },           // 13
+	{ "wdobj7.bin",		0x40000, 0x66e07a36, 0x05 | BRF_GRA },           // 14
+
+	{ "wdchr0.bin",		0x20000, 0xdebb0116, 0x06 | BRF_GRA },           // 15 Layer Tiles
+	{ "wdchr1.bin",		0x20000, 0x8a1431e8, 0x06 | BRF_GRA },           // 16
+	{ "wdchr2.bin",		0x20000, 0x62f75f69, 0x06 | BRF_GRA },           // 17
+	{ "wdchr3.bin",		0x20000, 0xcc43bbe7, 0x06 | BRF_GRA },           // 18
+	{ "wdchr4.bin",		0x20000, 0x2f73d05e, 0x06 | BRF_GRA },           // 19
+	{ "wdchr5.bin",		0x20000, 0xb632b2ec, 0x06 | BRF_GRA },           // 20
+
+	{ "wdroz0.bin",		0x20000, 0xf776bf66, 0x07 | BRF_GRA },           // 21 Roz Layer Tiles
+	{ "wdroz1.bin",		0x20000, 0xc1a345c3, 0x07 | BRF_GRA },           // 22
+	{ "wdroz2.bin",		0x20000, 0x28ffb44a, 0x07 | BRF_GRA },           // 23
+	{ "wdroz3.bin",		0x20000, 0x7e77b46d, 0x07 | BRF_GRA },           // 24
+
+	{ "wdshape.bin",	0x20000, 0x3b5e0249, 0x08 | BRF_GRA },           // 25 Layer Tiles Mask Data
+
+	{ "wd1dat0.13s",	0x20000, 0xea209f48, 0x09 | BRF_PRG | BRF_ESS }, // 26 Shared 68K Data
+	{ "wd1dat1.13p",	0x20000, 0x04b48ada, 0x09 | BRF_PRG | BRF_ESS }, // 27
+
+	{ "wd1voi1.bin",	0x40000, 0xf1ace193, 0x0a | BRF_SND },           // 28 C140 Samples Samples
+	{ "wd1voi2.bin",	0x20000, 0xe95c5cf3, 0x0a | BRF_SND },           // 29
+
+	{ "valkyrie.nv",	0x02000, 0xd5ce4069, 0x0b | BRF_PRG | BRF_ESS},  // 30 nvram
+};
+
+STD_ROM_PICK(valkyrienmv5)
+STD_ROM_FN(valkyrienmv5)
+
+struct BurnDriver BurnDrvValkyrienmv5 = {
+	"valkyrienmv5", "valkyrie", NULL, NULL, "2026",
+	"Valkyrie no Densetsu (Hack, English Translation from Namco Museum Vol. 5)\0", NULL, "hack (SpiralBrad)", "System 2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_SCRFIGHT, 0,
+	NULL, valkyrienmv5RomInfo, valkyrienmv5RomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo,
 	ValkyrieInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
 	224, 288, 3, 4
 };
@@ -4883,6 +5130,8 @@ static struct BurnRomInfo rthun2RomDesc[] = {
 
 	{ "rts_voi1.3m",		0x80000, 0xe42027cd, 0x0a | BRF_SND },           // 19 C140 Samples Samples
 	{ "rts_voi2.3l",		0x80000, 0x0c4c2b66, 0x0a | BRF_SND },           // 20
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 STD_ROM_PICK(rthun2)
 STD_ROM_FN(rthun2)
@@ -4969,6 +5218,8 @@ static struct BurnRomInfo rthun2jRomDesc[] = {
 	{ "plhs18p8a.4g",		0x00149, 0x1932dd5e, 0x00 | BRF_OPT },
 	{ "plhs18p8a.5f",		0x00149, 0xab2fd9c2, 0x00 | BRF_OPT },
 	{ "pal16l8.9d",			0x00104, 0x00000000, 0x00 | BRF_OPT | BRF_NODUMP},
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(rthun2j)
@@ -5023,6 +5274,8 @@ static struct BurnRomInfo dsaberRomDesc[] = {
 	{ "pal16l8a.4g",	0x00104, 0x660e1655, 0x00 | BRF_OPT },           // 20 plds
 	{ "pal16l8a.5f",	0x00104, 0x18f43c22, 0x00 | BRF_OPT },           // 21
 	{ "pal12l10.8d",	0x00040, 0xe2379249, 0x00 | BRF_OPT },           // 22
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(dsaber)
@@ -5096,6 +5349,8 @@ static struct BurnRomInfo dsaberaRomDesc[] = {
 	{ "pal16l8a.4g",	0x00104, 0x660e1655, 0x00 | BRF_OPT },              // 20 plds
 	{ "pal16l8a.5f",	0x00104, 0x18f43c22, 0x00 | BRF_OPT },           // 21
 	{ "pal12l10.8d",	0x00040, 0xe2379249, 0x00 | BRF_OPT },           // 22
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(dsabera)
@@ -5150,6 +5405,8 @@ static struct BurnRomInfo dsaberjRomDesc[] = {
 	{ "pal16l8a.4g",	0x00104, 0x660e1655, 0x00 | BRF_OPT },           // 20 plds
 	{ "pal16l8a.5f",	0x00104, 0x18f43c22, 0x00 | BRF_OPT },           // 21
 	{ "pal12l10.8d",	0x00040, 0xe2379249, 0x00 | BRF_OPT },           // 22
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(dsaberj)
@@ -5208,6 +5465,8 @@ static struct BurnRomInfo burnforcRomDesc[] = {
 	{ "bu1_dat1.13p",	0x20000, 0x5fe54b73, 0x09 | BRF_PRG | BRF_ESS }, // 26
 
 	{ "bu_voi-1.bin",	0x80000, 0x99d8a239, 0x0a | BRF_SND },           // 27 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(burnforc)
@@ -5284,6 +5543,8 @@ static struct BurnRomInfo burnforcoRomDesc[] = {
 	{ "bu1_dat1.13p",	0x20000, 0x5fe54b73, 0x09 | BRF_PRG | BRF_ESS }, // 26
 
 	{ "bu_voi-1.bin",	0x80000, 0x99d8a239, 0x0a | BRF_SND },           // 27 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(burnforco)
@@ -5344,6 +5605,8 @@ static struct BurnRomInfo finehourRomDesc[] = {
 	{ "fh1_dt3.13n",	0x20000, 0x50bab9da, 0x09 | BRF_PRG | BRF_ESS }, // 27
 
 	{ "fh1_vo1.bin",	0x80000, 0x07560fc7, 0x0a | BRF_SND },           // 28 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finehour)
@@ -5414,6 +5677,8 @@ static struct BurnRomInfo swsRomDesc[] = {
 	{ "ss1_dat1.13p",	0x40000, 0xab1e487d, 0x09 | BRF_PRG | BRF_ESS }, // 17
 
 	{ "ss_voi1.bin",	0x80000, 0x503e51b7, 0x0a | BRF_SND },           // 18 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(sws)
@@ -5477,6 +5742,8 @@ static struct BurnRomInfo sws92RomDesc[] = {
 	{ "sss1dat1.13p",	0x40000, 0x463b5ba8, 0x09 | BRF_PRG | BRF_ESS }, // 19
 
 	{ "ss_voi1.bin",	0x80000, 0x503e51b7, 0x0a | BRF_SND },           // 20 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(sws92)
@@ -5542,6 +5809,8 @@ static struct BurnRomInfo sws92gRomDesc[] = {
 	{ "ssg1dat3.13n",	0x40000, 0xcb3fed01, 0x09 | BRF_PRG | BRF_ESS }, // 21
 
 	{ "ss_voi1.bin",	0x80000, 0x503e51b7, 0x0a | BRF_SND },           // 22 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(sws92g)
@@ -5605,6 +5874,8 @@ static struct BurnRomInfo sws93RomDesc[] = {
 	{ "sst1dat1.13p",	0x80000, 0x60cf6281, 0x09 | BRF_PRG | BRF_ESS }, // 19
 
 	{ "ss_voi1.bin",	0x80000, 0x503e51b7, 0x0a | BRF_SND },           // 20 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(sws93)
@@ -5672,6 +5943,8 @@ static struct BurnRomInfo kyukaidkRomDesc[] = {
 	{ "ky1_d3.13n",		0x20000, 0x95674701, 0x09 | BRF_PRG | BRF_ESS }, // 23
 
 	{ "ky1_v1.bin",		0x80000, 0x5ff81aec, 0x0a | BRF_SND },           // 24 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(kyukaidk)
@@ -5732,6 +6005,8 @@ static struct BurnRomInfo kyukaidkoRomDesc[] = {
 	{ "ky1_d3.13n",		0x20000, 0x95674701, 0x09 | BRF_PRG | BRF_ESS }, // 23
 
 	{ "ky1_v1.bin",		0x80000, 0x5ff81aec, 0x0a | BRF_SND },           // 24 C140 Samples Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(kyukaidko)
@@ -6032,6 +6307,8 @@ static struct BurnRomInfo dirtfoxjRomDesc[] = {
 	{ "df1_voi1.bin",	0x80000, 0x15053904, 0x0a | BRF_SND },           // 26 C140 Samples Samples
 	
 	{ "nvram",			0x02000, 0x4b9f7b06, 0x00 | BRF_OPT },
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(dirtfoxj)
@@ -6119,17 +6396,30 @@ static UINT16 gollygho_key_read(UINT8 offset)
 	return BurnRandom();
 }
 
+static INT32 GollyghoCommonInit(UINT16 (*key_read)(UINT8))
+{
+	INT32 nRet = Namcos2Init(NULL, key_read);
+
+	if (nRet == 0) {
+		is_gollygho = 1;
+		uses_gun = 1;
+		BurnGunInit(2, false);
+	}
+
+	return nRet;
+}
+
 static INT32 GollyghoInit()
 {
-	return Namcos2Init(NULL, gollygho_key_read);
+	return GollyghoCommonInit(gollygho_key_read);
 }
 
 struct BurnDriver BurnDrvGollygho = {
 	"gollygho", NULL, NULL, NULL, "1990",
-	"Golly! Ghost!\0", NULL, "Namco", "System 2",
+	"Golly! Ghost!\0", "Requires artwork", "Namco", "System 2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_NOT_WORKING | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
-	NULL, gollyghoRomInfo, gollyghoRomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo, //GollyghoInputInfo, GollyghoDIPInfo,
+	BDF_GAME_WORKING | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	NULL, gollyghoRomInfo, gollyghoRomName, NULL, NULL, NULL, NULL, GollyghoInputInfo, GollyghoDIPInfo,
 	GollyghoInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
 	288, 224, 4, 3
 };
@@ -6158,7 +6448,7 @@ static struct BurnRomInfo bubbletrRomDesc[] = {
 
 	{ "bt1-chr0.11n",	0x80000, 0x11574c30, 0x06 | BRF_GRA },           // 11 Layer Tiles
 
-	{ "bt1-sha0.7n",	0x80000, 0xdc4664df, 0x07 | BRF_GRA },           // 12 Layer Tiles Mask Data
+	{ "bt1-sha0.7n",	0x80000, 0xdc4664df, 0x08 | BRF_GRA },           // 12 Layer Tiles Mask Data
 
 	{ "bt1_dat0.13s",	0x20000, 0x1001a14e, 0x09 | BRF_PRG | BRF_ESS }, // 13 Shared 68K Data
 	{ "bt1_dat1.13p",	0x20000, 0x7de6a839, 0x09 | BRF_PRG | BRF_ESS }, // 14
@@ -6188,15 +6478,15 @@ static UINT16 bubbletr_key_read(UINT8 offset)
 
 static INT32 BubbletrInit()
 {
-	return Namcos2Init(NULL, bubbletr_key_read);
+	return GollyghoCommonInit(bubbletr_key_read);
 }
 
 struct BurnDriver BurnDrvBubbletr = {
 	"bubbletr", NULL, NULL, NULL, "1992",
-	"Bubble Trouble - Golly! Ghost! 2 (World, Rev B)\0", NULL, "Namco", "System 2",
+	"Bubble Trouble - Golly! Ghost! 2 (World, Rev B)\0", "Requires artwork", "Namco", "System 2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_NOT_WORKING | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
-	NULL, bubbletrRomInfo, bubbletrRomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo, //BubbletrInputInfo, BubbletrDIPInfo,
+	BDF_GAME_WORKING | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	NULL, bubbletrRomInfo, bubbletrRomName, NULL, NULL, NULL, NULL, GollyghoInputInfo, GollyghoDIPInfo,
 	BubbletrInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
 	288, 224, 4, 3
 };
@@ -6242,10 +6532,10 @@ STD_ROM_FN(bubbletrj)
 
 struct BurnDriver BurnDrvBubbletrj = {
 	"bubbletrj", "bubbletr", NULL, NULL, "1992",
-	"Bubble Trouble - Golly! Ghost! 2 (Japan, Rev C)\0", NULL, "Namco", "System 2",
+	"Bubble Trouble - Golly! Ghost! 2 (Japan, Rev C)\0", "Requires artwork", "Namco", "System 2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_NOT_WORKING | BDF_CLONE | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
-	NULL, bubbletrjRomInfo, bubbletrjRomName, NULL, NULL, NULL, NULL, DefaultInputInfo, DefaultDIPInfo, //BubbletrInputInfo, BubbletrDIPInfo,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	NULL, bubbletrjRomInfo, bubbletrjRomName, NULL, NULL, NULL, NULL, GollyghoInputInfo, GollyghoDIPInfo,
 	BubbletrInit, Namcos2Exit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x4000,
 	288, 224, 4, 3
 };
@@ -6823,6 +7113,8 @@ static struct BurnRomInfo finallapRomDesc[] = {
 
 	{ "fl1-v1",		0x20000, 0x86b21996, 0x0a | BRF_SND },           // 20 C140 Samples
 	{ "fl1-v2",		0x20000, 0x6a164647, 0x0a | BRF_SND },           // 21
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finallap)
@@ -6874,6 +7166,8 @@ static struct BurnRomInfo finallapdRomDesc[] = {
 
 	{ "fl1-v1",		0x20000, 0x86b21996, 0x0a | BRF_SND },           // 20 C140 Samples
 	{ "fl1-v2",		0x20000, 0x6a164647, 0x0a | BRF_SND },           // 21
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finallapd)
@@ -6925,6 +7219,8 @@ static struct BurnRomInfo finallapcRomDesc[] = {
 
 	{ "fl1-v1",		0x20000, 0x86b21996, 0x0a | BRF_SND },           // 20 C140 Samples
 	{ "fl1-v2",		0x20000, 0x6a164647, 0x0a | BRF_SND },           // 21
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finallapc)
@@ -6976,6 +7272,8 @@ static struct BurnRomInfo finallapjcRomDesc[] = {
 
 	{ "fl1-v1",		0x20000, 0x86b21996, 0x0a | BRF_SND },           // 20 C140 Samples
 	{ "fl1-v2",		0x20000, 0x6a164647, 0x0a | BRF_SND },           // 21
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finallapjc)
@@ -7027,6 +7325,8 @@ static struct BurnRomInfo finallapjbRomDesc[] = {
 
 	{ "fl1-v1",		0x20000, 0x86b21996, 0x0a | BRF_SND },           // 20 C140 Samples
 	{ "fl1-v2",		0x20000, 0x6a164647, 0x0a | BRF_SND },           // 21
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finallapjb)
@@ -7046,48 +7346,50 @@ struct BurnDriver BurnDrvFinallapjb = {
 // Final Lap 2
 
 static struct BurnRomInfo finalap2RomDesc[] = {
-	{ "fls2mp0b",		0x20000, 0x97b48aae, 0x01 | BRF_PRG | BRF_ESS }, //  0 Main 68K Code
-	{ "fls2mp1b",		0x20000, 0xc9f3e0e7, 0x01 | BRF_PRG | BRF_ESS }, //  1
+	{ "fls2_mp0b.11d",	0x20000, 0x97b48aae, 0x01 | BRF_PRG | BRF_ESS }, //  0 Main 68K Code
+	{ "fls2_mp1b.13d",	0x20000, 0xc9f3e0e7, 0x01 | BRF_PRG | BRF_ESS }, //  1
 
-	{ "fls1sp0b",		0x20000, 0x8bf15d9c, 0x02 | BRF_PRG | BRF_ESS }, //  2 Sub 68K Code
-	{ "fls1sp1b",		0x20000, 0xc1a31086, 0x02 | BRF_PRG | BRF_ESS }, //  3
+	{ "fls1_sp0b.11k",	0x20000, 0x8bf15d9c, 0x02 | BRF_PRG | BRF_ESS }, //  2 Sub 68K Code
+	{ "fls1_sp1b.13k",	0x20000, 0xc1a31086, 0x02 | BRF_PRG | BRF_ESS }, //  3
 
-	{ "flss0",		0x20000, 0xc07cc10a, 0x03 | BRF_PRG | BRF_ESS }, //  4 M6809 Code
+	{ "fls1_s0.7j",	0x20000, 0xc07cc10a, 0x03 | BRF_PRG | BRF_ESS }, //  4 M6809 Code
 
 #if !defined ROM_VERIFY
 	{ "sys2mcpu.bin",	0x02000, 0xa342a97e, 0x04 | BRF_PRG | BRF_ESS }, //  5 HD68705 Code
 #endif
 	{ "sys2c65c.bin",	0x08000, 0xa5b2a4ff, 0x04 | BRF_PRG | BRF_ESS }, //  6
 
-	{ "fl2obj0",		0x80000, 0x3657dd7a, 0x05 | BRF_GRA },           //  7 Sprites
-	{ "fl2obj2",		0x80000, 0x8ac933fd, 0x05 | BRF_GRA },           //  8
-	{ "fl2obj4",		0x80000, 0xe7b989e6, 0x05 | BRF_GRA },           //  9
-	{ "fl2obj6",		0x80000, 0x4936583d, 0x05 | BRF_GRA },           // 10
-	{ "fl2obj1",		0x80000, 0x3cebf419, 0x05 | BRF_GRA },           // 11
-	{ "fl2obj3",		0x80000, 0x0959ed55, 0x05 | BRF_GRA },           // 12
-	{ "fl2obj5",		0x80000, 0xd74ae0d3, 0x05 | BRF_GRA },           // 13
-	{ "fl2obj7",		0x80000, 0x5ca68c93, 0x05 | BRF_GRA },           // 14
+	{ "fls_obj-0.4c",	0x80000, 0x3657dd7a, 0x05 | BRF_GRA },           //  7 Sprites
+	{ "fls_obj-2.4a",	0x80000, 0x8ac933fd, 0x05 | BRF_GRA },           //  8
+	{ "fls_obj-4.8c",	0x80000, 0xe7b989e6, 0x05 | BRF_GRA },           //  9
+	{ "fls_obj-6.8a",	0x80000, 0x4936583d, 0x05 | BRF_GRA },           // 10
+	{ "fls_obj-1.2c",	0x80000, 0x3cebf419, 0x05 | BRF_GRA },           // 11
+	{ "fls_obj-3.2a",	0x80000, 0x0959ed55, 0x05 | BRF_GRA },           // 12
+	{ "fls_obj-5.5c",	0x80000, 0xd74ae0d3, 0x05 | BRF_GRA },           // 13
+	{ "fls_obj-7.6a",	0x80000, 0x5ca68c93, 0x05 | BRF_GRA },           // 14
 
-	{ "fls2chr0",		0x40000, 0x7bbda499, 0x16 | BRF_GRA },           // 15 Layer Tiles
-	{ "fls2chr1",		0x40000, 0xac8940e5, 0x16 | BRF_GRA },           // 16
-	{ "fls2chr2",		0x40000, 0x1756173d, 0x16 | BRF_GRA },           // 17
-	{ "fls2chr3",		0x40000, 0x69032785, 0x16 | BRF_GRA },           // 18
-	{ "fls2chr4",		0x40000, 0x8216cf42, 0x16 | BRF_GRA },           // 19
-	{ "fls2chr5",		0x40000, 0xdc3e8e1c, 0x16 | BRF_GRA },           // 20
-	{ "fls2chr6",		0x40000, 0x1ef4bdde, 0x16 | BRF_GRA },           // 21
-	{ "fls2chr7",		0x40000, 0x53dafcde, 0x16 | BRF_GRA },           // 22
+	{ "fls2_chr-0.11n",	0x40000, 0x7bbda499, 0x16 | BRF_GRA },           // 15 Layer Tiles
+	{ "fls2_chr-1.11p",	0x40000, 0xac8940e5, 0x16 | BRF_GRA },           // 16
+	{ "fls_chr-2.11r",	0x40000, 0x1756173d, 0x16 | BRF_GRA },           // 17
+	{ "fls_chr-3.11s",	0x40000, 0x69032785, 0x16 | BRF_GRA },           // 18
+	{ "fls_chr-4.9n",	0x40000, 0x8216cf42, 0x16 | BRF_GRA },           // 19
+	{ "fls2_chr-5.9p",	0x40000, 0xdc3e8e1c, 0x16 | BRF_GRA },           // 20
+	{ "fls2_chr-6.9r",	0x40000, 0x1ef4bdde, 0x16 | BRF_GRA },           // 21
+	{ "fls2_chr-7.9s",	0x40000, 0x53dafcde, 0x16 | BRF_GRA },           // 22
 
-	{ "fls2sha",		0x40000, 0xf7b40a85, 0x08 | BRF_GRA },           // 23 Layer Tiles Mask Data
+	{ "fls2_sha.7n",	0x40000, 0xf7b40a85, 0x08 | BRF_GRA },           // 23 Layer Tiles Mask Data
 
 	{ "fls2dat0.13s",	0x40000, 0xf1af432c, 0x09 | BRF_PRG | BRF_ESS }, // 24 Shared 68K Data
 	{ "fls2dat1.13p",	0x40000, 0x8719533e, 0x09 | BRF_PRG | BRF_ESS }, // 25
 
 	{ "fl1-3.5b",		0x00100, 0xd179d99a, 0x0c | BRF_GRA },           // 26 C45 Color Look-up
 
-	{ "flsvoi1",		0x80000, 0x590be52f, 0x0a | BRF_SND },           // 27 C140 Samples
-	{ "flsvoi2",		0x80000, 0x204b3c27, 0x0a | BRF_SND },           // 28
+	{ "fls_voi-1.3m",	0x80000, 0x590be52f, 0x0a | BRF_SND },           // 27 C140 Samples
+	{ "fls_voi-2.3l",	0x80000, 0x204b3c27, 0x0a | BRF_SND },           // 28
 
 	{ "finalap2.nv",	0x02000, 0xc7ae5d0a, 0x0b | BRF_PRG | BRF_ESS},  // 29 nvram
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finalap2)
@@ -7095,7 +7397,7 @@ STD_ROM_FN(finalap2)
 
 struct BurnDriver BurnDrvFinalap2 = {
 	"finalap2", NULL, NULL, NULL, "1990",
-	"Final Lap 2\0", "Imperfect graphics", "Namco", "System 2",
+	"Final Lap 2 (World, Rev B)\0", "Imperfect graphics", "Namco", "System 2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_POST90S, GBF_RACING, 0,
 	NULL, finalap2RomInfo, finalap2RomName, NULL, NULL, NULL, NULL, FinallapInputInfo, FinallapDIPInfo,
@@ -7149,6 +7451,8 @@ static struct BurnRomInfo finalap2jRomDesc[] = {
 	{ "fls_voi-2.3l",	0x80000, 0x204b3c27, 0x0a | BRF_SND },           // 28
 
 	{ "finalap2.nv",	0x02000, 0xc7ae5d0a, 0x0b | BRF_PRG | BRF_ESS},  // 29 nvram
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finalap2j)
@@ -7210,6 +7514,8 @@ static struct BurnRomInfo finalap2jbRomDesc[] = {
 	{ "fls_voi-2.3l",	0x80000, 0x204b3c27, 0x0a | BRF_SND },           // 28
 
 	{ "finalap2.nv",	0x02000, 0xc7ae5d0a, 0x0b | BRF_PRG | BRF_ESS},  // 29 nvram
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(finalap2jb)
@@ -7345,7 +7651,7 @@ STD_ROM_FN(finalap3a)
 
 struct BurnDriver BurnDrvFinalap3a = {
 	"finalap3a", "finalap3", NULL, NULL, "1992",
-	"Final Lap 3 (World, set 2)\0", "Imperfect graphics", "Namco", "System 2",
+	"Final Lap 3 (World)\0", "Imperfect graphics", "Namco", "System 2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_RACING, 0,
 	NULL, finalap3aRomInfo, finalap3aRomName, NULL, NULL, NULL, NULL, FinallapInputInfo, FinallapDIPInfo,
@@ -7534,7 +7840,7 @@ STD_ROM_FN(finalap3bl)
 
 struct BurnDriver BurnDrvFinalap3bl = {
 	"finalap3bl", "finalap3", NULL, NULL, "1992",
-	"Final Lap 3 (bootleg)\0", "Imperfect graphics", "Namco", "System 2",
+	"Final Lap 3 (bootleg)\0", "Imperfect graphics", "bootleg", "System 2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_BOOTLEG, 2, HARDWARE_MISC_POST90S, GBF_RACING, 0,
 	NULL, finalap3blRomInfo, finalap3blRomName, NULL, NULL, NULL, NULL, FinallapInputInfo, FinallapDIPInfo,
@@ -7595,6 +7901,8 @@ static struct BurnRomInfo fourtraxRomDesc[] = {
 	{ "fx1_1.5b",		0x00100, 0x85ffd753, 0x0c | BRF_GRA },           // 36 C45 Color Look-up
 
 	{ "fx_voi-1.3m",	0x80000, 0x6173364f, 0x0a | BRF_SND },           // 37 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(fourtrax)
@@ -7663,6 +7971,8 @@ static struct BurnRomInfo fourtraxjRomDesc[] = {
 	{ "fx1_1.5b",		0x00100, 0x85ffd753, 0x0c | BRF_GRA },           // 36 C45 Color Look-up
 
 	{ "fx_voi-1.3m",	0x80000, 0x6173364f, 0x0a | BRF_SND },           // 37 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(fourtraxj)
@@ -7731,6 +8041,8 @@ static struct BurnRomInfo fourtraxaRomDesc[] = {
 	{ "fx1_1.5b",		0x00100, 0x85ffd753, 0x0c | BRF_GRA },           // 36 C45 Color Look-up
 
 	{ "fx_voi-1.3m",	0x80000, 0x6173364f, 0x0a | BRF_SND },           // 37 C140 Samples
+
+	{ "lh5762.6n",		0x02000, 0x90db1bf6, 0x00 | BRF_OPT },           // Sprite zoom table (bad dump, not used)
 };
 
 STD_ROM_PICK(fourtraxa)

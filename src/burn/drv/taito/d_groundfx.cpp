@@ -18,8 +18,8 @@ static INT32 coin_word;
 static struct BurnInputInfo GroundfxInputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	TaitoInputPort1 + 2,	"p1 coin"	},
 	{"P1 Brake",		BIT_DIGITAL,	TaitoInputPort0 + 1,	"p1 fire 1"	},
-	{"P1 Shift Lo",		BIT_DIGITAL,	TaitoInputPort0 + 4,	"p1 fire 2"	},
-	{"P1 Shift Hi",		BIT_DIGITAL,	TaitoInputPort0 + 0,	"p1 fire 3"	},
+	{"P1 Shift Down",	BIT_DIGITAL,	TaitoInputPort0 + 4,	"p1 fire 2"	},
+	{"P1 Shift Up",		BIT_DIGITAL,	TaitoInputPort0 + 0,	"p1 fire 3"	},
 	A("P1 Steering",    BIT_ANALOG_REL, &TaitoAnalogPort0,      "p1 x-axis" ),
 	A("P1 Accelerator", BIT_ANALOG_REL, &TaitoAnalogPort1,      "p1 fire 1" ),
 

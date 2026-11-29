@@ -4203,9 +4203,9 @@ static struct BurnRomInfo vrextps2RomDesc[] = {
 	{ "vrextps2-14891.27",   0x200000, 0xcc39668f, M1_POLY | BRF_GRA          },	// 17
 	{ "vrextps2-14892.28",   0x200000, 0x671edcf9, M1_POLY | BRF_GRA          },	// 18
 	{ "vrextps2-14893.29",   0x200000, 0x49396415, M1_POLY | BRF_GRA          },	// 19
-	{ "vrextps2-14894.30",   0x200000, 0xf3ee334c, M1_POLY | BRF_GRA          },	// 20
+	{ "vrextps2-14894.30",   0x200000, 0x156f5dbd, M1_POLY | BRF_GRA          },	// 20
 	{ "vrextps2-14895.31",   0x200000, 0xb14cb281, M1_POLY | BRF_GRA          },	// 21
-	{ "vrextps2-14896.32",   0x200000, 0x177308a9, M1_POLY | BRF_GRA          },	// 22
+	{ "vrextps2-14896.32",   0x200000, 0x8a1e8e56, M1_POLY | BRF_GRA          },	// 22
 	{ "vrextps2-14897.33",   0x200000, 0x91aedee2, M1_POLY | BRF_GRA          },	// 23
 	{ "vrextps2-14898.39",   0x080000, 0xfdb7fcd8, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 24 TGP Data
 	{ "vrextps2-14899.40",   0x080000, 0x1870e637, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 25

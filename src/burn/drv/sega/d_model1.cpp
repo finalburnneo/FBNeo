@@ -127,7 +127,7 @@ static INT32 bHasR360;
 static INT32 bHasHMD;			// netmerc head tracker
 static INT32 bHasDriveBoard;	// force feedback wheel, turned into rumble
 static INT32 bHasWideMonitor;	// virtua racing has a 16:9 monitor setting
-static INT32 bHasMenuWheel;		// virtua racing: stepped course select with the stick (1: vr, 2: vrext)
+static INT32 bHasMenuWheel;		// virtua racing: stepped course select with the stick (1: vr, 2: vrext, 3: vrextps2)
 static void hmd_pose_write();
 static INT32 nAnalogType;		// 0 = driving, 1 = none, 2 = flight sticks + throttle, 3 = wing war, 4 = wing war r360, 5 = netmerc
 
@@ -998,26 +998,30 @@ static void drive_board_command(UINT8 data)
 // The course select (game mode 0x10) reads the wheel's absolute position: picking a course that way
 // needs a precision a self-centering stick doesn't have (vrext: ten bands of about 15 steps). There,
 // each push of the stick moves to the next / previous course and the wheel stays on it.
-// vrext's direction and weather screens (its phase byte 0x502295 != 0) only need left / right.
+// The direction and weather screens of vrext / vrextps2 (phase byte 0x502295 != 0) only need left / right.
 static void menu_wheel_update()
 {
 	static const UINT8 vr_wheel[3] = { 128, 168, 196 };	// vr: course 1 from about 151, 2 from about 186
 	static const UINT8 vrext_wheel[10] = { 61, 76, 91, 106, 120, 135, 150, 165, 180, 195 };	// vrext's band centres
+	static const UINT8 vrextps2_wheel[6] = { 78, 100, 115, 135, 155, 177 };	// bands: -92, 93-107, 108-122, 123-148, 149-162, 163-
+	static const UINT8 *wheels[3] = { vr_wheel, vrext_wheel, vrextps2_wheel };
+	static const INT32 counts[3] = { 3, 10, 6 };
+	static const INT32 centres[3] = { 0, 5, 3 };
 
 	if ((DrvDips[3] & 0x10) || DrvMainRAM[0x1139] != 0x10 || DrvMainRAM[0x2295] != 0) {
 		menu_wheel_on = 0;
 		return;
 	}
 
-	const UINT8 *wheel = (bHasMenuWheel == 2) ? vrext_wheel : vr_wheel;
-	INT32 count = (bHasMenuWheel == 2) ? 10 : 3;
+	const UINT8 *wheel = wheels[bHasMenuWheel - 1];
+	INT32 count = counts[bHasMenuWheel - 1];
 
 	INT32 d = analog_values[0] - 0x80;
 	INT32 dir = (d > 0x40) ? 1 : ((d < -0x40) ? -1 : 0);
 
 	if (!menu_wheel_on) {
 		menu_wheel_on = 1;
-		menu_band = (bHasMenuWheel == 2) ? 5 : 0;	// the course of a centred wheel
+		menu_band = centres[bHasMenuWheel - 1];	// the course of a centred wheel
 		menu_dir = dir;		// a stick still held from before doesn't step
 		menu_repeat = 0;
 	}
@@ -4165,13 +4169,14 @@ static INT32 VrextInit()
 
 struct BurnDriver BurnDrvVrext = {
 	"vrext", "vr", "model1io", NULL, "2026",
-	"Virtua Racing Extended - Saturn Tracks (v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
+	"Virtua Racing Extended (Hack, Saturn, v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MISC, GBF_RACING, 0,
 	NULL, vrextRomInfo, vrextRomName, NULL, NULL, NULL, NULL, VrInputInfo, VrDIPInfo,
 	VrextInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x10000,
 	496, 384, 4, 3
 };
+
 
 // Virtua Racing Extended: courses converted from the Play Station 2 port, reverse courses, weather
 // (https://github.com/ppeltriaux/virtua-racing-extended), built from the vr set and the
@@ -4224,20 +4229,21 @@ STD_ROM_FN(vrextps2)
 static INT32 Vrextps2Init()
 {
 	INT32 rc = VrInit();
-	bHasMenuWheel = 2;
+	bHasMenuWheel = 3;
 
 	return rc;
 }
 
 struct BurnDriver BurnDrvVrextps2 = {
 	"vrextps2", "vr", "model1io", NULL, "2026",
-	"Virtua Racing Extended - Play Station 2 Tracks (v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
+	"Virtua Racing Extended (Hack, PS2, v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MISC, GBF_RACING, 0,
 	NULL, vrextps2RomInfo, vrextps2RomName, NULL, NULL, NULL, NULL, VrInputInfo, VrDIPInfo,
 	Vrextps2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x10000,
 	496, 384, 4, 3
 };
+
 
 // Virtua Formula
 

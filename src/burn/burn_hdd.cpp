@@ -157,7 +157,7 @@ INT32 BurnHDDGetPath(INT32 nIndex, const TCHAR* pszExt, TCHAR* pszPath)
 	FILE* fp = NULL;
 	// rom managers are using zip names, not driver names (they don't even know about them)
 	for (INT32 i = 0; i < 2 && fp == NULL; i++) {
-		char *szZipName;
+		TCHAR *szZipName;
 		if (BurnDrvGetZipName(&szZipName, i))
 			continue;
 		fp = OpenInDir(szZipName, szName, pszExt, pszPath);
@@ -186,7 +186,7 @@ BurnHDD* BurnHDDOpen(INT32 nIndex)
 	// rom managers are using zip names, not driver names (they don't even know about them)
 	for (INT32 i = 0; i < 2 && fp == NULL; i++) {
 		for (INT32 j = 0; j < 2 && fp == NULL; j++) {
-			char *szZipName;
+			TCHAR *szZipName;
 			if (BurnDrvGetZipName(&szZipName, i))
 				continue;
 			fp = OpenInDir(szZipName, szName, szExts[j], szPath);

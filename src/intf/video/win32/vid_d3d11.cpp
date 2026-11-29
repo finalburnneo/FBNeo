@@ -53,6 +53,7 @@
 static const GUID FBNEO_IID_IDXGIDevice		= { 0x54ec77fa, 0x1377, 0x44e6, { 0x8c, 0x32, 0x88, 0xfd, 0x5f, 0x44, 0xc8, 0x4c } };
 static const GUID FBNEO_IID_IDXGIDevice1	= { 0x77db970f, 0x6276, 0x48ba, { 0xba, 0x28, 0x07, 0x01, 0x43, 0xb4, 0x39, 0x2c } };
 static const GUID FBNEO_IID_IDXGIFactory	= { 0x7b7166ec, 0x21c7, 0x44ae, { 0xb2, 0x1a, 0xc9, 0xae, 0x32, 0x1a, 0xe3, 0x69 } };
+static const GUID FBNEO_IID_IDXGIFactory5	= { 0x7632e1f5, 0xee65, 0x4dca, { 0x87, 0xfd, 0x84, 0xcd, 0x75, 0xf8, 0x83, 0x8d } };
 static const GUID FBNEO_IID_ID3D11Texture2D	= { 0x6f15aaf2, 0xd208, 0x4e89, { 0x9a, 0xb4, 0x48, 0x95, 0x35, 0xd3, 0x4f, 0x9c } };
 // ID3D11ShaderReflection changed IID between d3dcompiler versions
 static const GUID FBNEO_IID_ID3D11ShaderReflection_47 = { 0x8d536ca1, 0x0cca, 0x4956, { 0xa8, 0x37, 0x78, 0x69, 0x63, 0x75, 0x55, 0x84 } };
@@ -61,6 +62,9 @@ static const GUID FBNEO_IID_ID3D11ShaderReflection_43 = { 0x0a233719, 0x3960, 0x
 // DXGI values that older headers may not have
 #define FBNEO_DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL	((DXGI_SWAP_EFFECT)3)
 #define FBNEO_DXGI_SWAP_EFFECT_FLIP_DISCARD		((DXGI_SWAP_EFFECT)4)
+#define FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING	0x800
+#define FBNEO_DXGI_PRESENT_ALLOW_TEARING		0x200
+#define FBNEO_DXGI_FEATURE_PRESENT_ALLOW_TEARING	0
 
 // ----------------------------------------------------------------------------
 // Runtime-loaded DLLs
@@ -165,6 +169,7 @@ static ID3D11RenderTargetView* pRenderTarget = NULL;
 static D3D_FEATURE_LEVEL nFeatureLevel = D3D_FEATURE_LEVEL_9_1;
 static bool bWarpDevice = false;
 static DXGI_SWAP_EFFECT nSwapEffect = DXGI_SWAP_EFFECT_DISCARD;
+static UINT nSwapChainFlags = 0;
 static UINT nSwapChainWidth = 0, nSwapChainHeight = 0;
 static UINT nDeviceGeneration = 0;					// bumped every time a device is created (OSD textures follow it)
 static bool bDeviceLost = false;
@@ -209,11 +214,22 @@ static int nTextureWidth = 0, nTextureHeight = 0;
 static int nImageWidth = 0, nImageHeight = 0;		// size of the image on screen (in game orientation)
 static int nPreScaleZoom = 1;
 static int nPreScaleEffect = 0;
-static unsigned char* pConvBuffer = NULL;			// for SoftFX filters that only output 16-bit
+static unsigned char* pConvBuffer = NULL;			// SoftFX output (system memory), copied / converted into the texture
 static int nConvPitch = 0;
 
 static RECT Dest = { 0, 0, 0, 0 };					// game image, client coordinates of hVidWnd
 static RECT Render = { 0, 0, 0, 0 };				// game image, render target coordinates
+
+// Artwork, composited here so the effects / shaders only touch the game image (see
+// BurnArtworkGetLayers): Dest / Render are the whole artwork, the game goes in ArtScreen
+static bool bArtLayered = false;
+static ID3D11Texture2D* pArtTexture[3] = { NULL, };		// under, multiply, add
+static ID3D11ShaderResourceView* pArtSRV[3] = { NULL, };
+static int nArtWidth = 0, nArtHeight = 0, nArtSerial = -1;
+static ID3D11Buffer* pArtVB = NULL;
+static ID3D11BlendState* pBlendAdd = NULL;
+static ID3D11BlendState* pBlendMul = NULL;
+static RECT ArtScreen = { 0, 0, 0, 0 };				// game image inside the artwork, render target coordinates
 
 // ----------------------------------------------------------------------------
 // Built-in shaders
@@ -2579,7 +2595,7 @@ static int d3d11ResizeSwapChain(UINT nWidth, UINT nHeight)
 	pContext->OMSetRenderTargets(0, NULL, NULL);
 	D3D11_RELEASE(pRenderTarget);
 
-	if (FAILED(pSwapChain->ResizeBuffers(0, nWidth, nHeight, DXGI_FORMAT_UNKNOWN, 0))) {
+	if (FAILED(pSwapChain->ResizeBuffers(0, nWidth, nHeight, DXGI_FORMAT_UNKNOWN, nSwapChainFlags))) {
 		return 1;
 	}
 
@@ -2587,6 +2603,27 @@ static int d3d11ResizeSwapChain(UINT nWidth, UINT nHeight)
 	nSwapChainHeight = nHeight;
 
 	return d3d11CreateRenderTarget();
+}
+
+// IDXGIFactory5::CheckFeatureSupport() is called through the vtable, so no DXGI 1.5 headers are needed
+static bool d3d11TearingSupported(IDXGIFactory* pFactory)
+{
+	typedef HRESULT (STDMETHODCALLTYPE* pfnCheckFeatureSupport)(void*, UINT, void*, UINT);
+	void* pFactory5 = NULL;
+	BOOL bAllowTearing = FALSE;
+
+	if (FAILED(pFactory->QueryInterface(FBNEO_IID_IDXGIFactory5, &pFactory5))) {
+		return false;
+	}
+
+	pfnCheckFeatureSupport pCheckFeatureSupport = (pfnCheckFeatureSupport)((*(void***)pFactory5)[28]);
+	if (FAILED(pCheckFeatureSupport(pFactory5, FBNEO_DXGI_FEATURE_PRESENT_ALLOW_TEARING, &bAllowTearing, sizeof(bAllowTearing)))) {
+		bAllowTearing = FALSE;
+	}
+
+	((IUnknown*)pFactory5)->Release();
+
+	return bAllowTearing != FALSE;
 }
 
 static int d3d11CreateSwapChain()
@@ -2613,6 +2650,9 @@ static int d3d11CreateSwapChain()
 	nSwapChainWidth = (rect.right > 0) ? rect.right : 1;
 	nSwapChainHeight = (rect.bottom > 0) ? rect.bottom : 1;
 
+	bool bTearing = bVidVRR && d3d11TearingSupported(pFactory);
+	nSwapChainFlags = 0;
+
 	// Prefer the flip model (Win10: FLIP_DISCARD, Win8: FLIP_SEQUENTIAL), fall back to the blt model (Win7)
 	static const DXGI_SWAP_EFFECT SwapEffects[] = { FBNEO_DXGI_SWAP_EFFECT_FLIP_DISCARD, FBNEO_DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SWAP_EFFECT_DISCARD };
 
@@ -2630,9 +2670,11 @@ static int d3d11CreateSwapChain()
 		scd.OutputWindow = hD3D11View;
 		scd.Windowed = TRUE;
 		scd.SwapEffect = SwapEffects[i];
+		scd.Flags = (bFlip && bTearing) ? FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
 
 		if (SUCCEEDED(pFactory->CreateSwapChain(pDevice, &scd, &pSwapChain))) {
 			nSwapEffect = SwapEffects[i];
+			nSwapChainFlags = scd.Flags;
 		} else {
 			pSwapChain = NULL;
 		}
@@ -2779,6 +2821,85 @@ static int d3d11CreateResources()
 		return 1;
 	}
 
+	// artwork layers: dst + src, dst * src
+	bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+	bd.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
+	if (FAILED(pDevice->CreateBlendState(&bd, &pBlendAdd))) {
+		return 1;
+	}
+	bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ZERO;
+	bd.RenderTarget[0].DestBlend = D3D11_BLEND_SRC_COLOR;
+	if (FAILED(pDevice->CreateBlendState(&bd, &pBlendMul))) {
+		return 1;
+	}
+
+	pArtVB = d3d11CreateDynamicBuffer(sizeof(d3d11Vertex) * 4, D3D11_BIND_VERTEX_BUFFER);
+	if (pArtVB == NULL) {
+		return 1;
+	}
+
+	return 0;
+}
+
+static void d3d11ReleaseArtwork()
+{
+	for (int i = 0; i < 3; i++) {
+		D3D11_RELEASE(pArtSRV[i]);
+		D3D11_RELEASE(pArtTexture[i]);
+	}
+	nArtWidth = nArtHeight = 0;
+	nArtSerial = -1;
+}
+
+// (Re)upload the artwork layers when they've changed
+static int d3d11UploadArtwork(BurnArtworkLayers* pL)
+{
+	if (pL->nWidth != nArtWidth || pL->nHeight != nArtHeight || pArtTexture[0] == NULL) {
+		d3d11ReleaseArtwork();
+
+		D3D11_TEXTURE2D_DESC td;
+		memset(&td, 0, sizeof(td));
+		td.Width = pL->nWidth;
+		td.Height = pL->nHeight;
+		td.MipLevels = 1;
+		td.ArraySize = 1;
+		td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;			// = 0xAARRGGBB in memory
+		td.SampleDesc.Count = 1;
+		td.Usage = D3D11_USAGE_DEFAULT;
+		td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+		for (int i = 0; i < 3; i++) {
+			if (FAILED(pDevice->CreateTexture2D(&td, NULL, &pArtTexture[i])) || FAILED(pDevice->CreateShaderResourceView(pArtTexture[i], NULL, &pArtSRV[i]))) {
+				d3d11ReleaseArtwork();
+				return 1;
+			}
+		}
+		nArtWidth = pL->nWidth;
+		nArtHeight = pL->nHeight;
+	}
+
+	if (pL->nSerial != nArtSerial) {
+	// what to send: only the layers that changed, and if we have the previous version,
+	// only the part that changed (a lamp blinking doesn't resend everything)
+	bool bPart = (nArtSerial == pL->nSerial - 1) && pL->nDirtyW > 0 && pL->nDirtyH > 0;
+	int nX = bPart ? pL->nDirtyX : 0, nY = bPart ? pL->nDirtyY : 0;
+	int nW = bPart ? pL->nDirtyW : pL->nWidth, nH = bPart ? pL->nDirtyH : pL->nHeight;
+		UINT32* pLayer[3] = { pL->pUnder, pL->pMul, pL->pAdd };
+		int nLayerSerial[3] = { pL->nSerialUnder, pL->nSerialOver, pL->nSerialOver };
+		for (int i = 0; i < 3; i++) {
+			if (nArtSerial >= 0 && nLayerSerial[i] <= nArtSerial) {
+				continue;					// this one hasn't changed
+			}
+			if (nArtSerial < 0 || !bPart) {
+				pContext->UpdateSubresource(pArtTexture[i], 0, NULL, pLayer[i], pL->nPitch * 4, 0);
+			} else {
+				D3D11_BOX box = { (UINT)nX, (UINT)nY, 0, (UINT)(nX + nW), (UINT)(nY + nH), 1 };
+				pContext->UpdateSubresource(pArtTexture[i], 0, &box, pLayer[i] + nY * pL->nPitch + nX, pL->nPitch * 4, 0);
+			}
+		}
+		nArtSerial = pL->nSerial;
+	}
+
 	return 0;
 }
 
@@ -2842,6 +2963,10 @@ static void d3d11ReleaseDevice()
 
 	d3d11ReleaseShader();
 	d3d11ReleaseTextures();
+	d3d11ReleaseArtwork();
+	D3D11_RELEASE(pArtVB);
+	D3D11_RELEASE(pBlendMul);
+	D3D11_RELEASE(pBlendAdd);
 
 	for (int f = 0; f < 2; f++) {
 		for (int w = 0; w < 4; w++) {
@@ -2875,6 +3000,11 @@ static void d3d11ReleaseDevice()
 static int d3d11Exit()
 {
 	bD3D11Ready = false;
+
+	if (bArtLayered) {
+		BurnArtworkSetLayered(0);
+		bArtLayered = false;
+	}
 
 	VidSExitOSD();
 	VidSSetOSDBackend(NULL);
@@ -2913,6 +3043,16 @@ static int d3d11ImageInit()
 	nGameImageWidth = nVidImageWidth;
 	nGameImageHeight = nVidImageHeight;
 
+	// A SoftFX filter on an already large image (high resolution drivers) needs huge textures and
+	// buffers (4xBR on 3840x2160: 16384x16384, 1GB each) and brings nothing: run without it
+	if (nPreScaleEffect && (nGameImageWidth * nPreScaleZoom > 4096 || nGameImageHeight * nPreScaleZoom > 4096)) {
+#ifdef PRINT_DEBUG_INFO
+		dprintf(_T("  * SoftFX disabled: the %i x %i image is too large to prescale.\n"), nGameImageWidth, nGameImageHeight);
+#endif
+		nPreScaleEffect = 0;
+		nPreScaleZoom = 1;
+	}
+
 	// The texture is always 32-bit; SoftFX filters that can't output 32-bit run in 16-bit and get converted
 	nVidImageDepth = 32;
 	if (bDrvOkay && nPreScaleEffect && VidSoftFXCheckDepth(nPreScaleEffect, 32) != 32) {
@@ -2949,8 +3089,10 @@ static int d3d11ImageInit()
 		free(pConvBuffer);
 		pConvBuffer = NULL;
 	}
-	if (nVidImageDepth == 16) {
-		nConvPitch = nTextureWidth * 2;
+	// SoftFX filters render into system memory: many (e.g. xBR) read back pixels they've already
+	// written, and reading a mapped texture (write-combined memory) is extremely slow
+	if (nPreScaleEffect) {
+		nConvPitch = nTextureWidth * nVidImageBPP;
 		pConvBuffer = (unsigned char*)calloc(nConvPitch, nTextureHeight + 2);
 		if (pConvBuffer == NULL) {
 			return 1;
@@ -2996,6 +3138,9 @@ static int d3d11Init()
 	nGameWidth = nVidImageWidth;
 	nGameHeight = nVidImageHeight;
 	nRotateGame = 0;
+
+	// Artwork: composite it here, the game image (and the effects) stay at the game's size
+	bArtLayered = bDrvOkay && BurnArtworkSetLayered(1);
 
 	if (bDrvOkay) {
 		BurnDrvGetVisibleSize(&nGameWidth, &nGameHeight);
@@ -3161,49 +3306,47 @@ static int d3d11UploadImage()
 	int nPitch = ms.RowPitch;
 	int nWidth = nGameImageWidth, nHeight = nGameImageHeight;
 
+	unsigned char* ps = pVidImage + nVidImageLeft * nVidImageBPP;
+	int nSrcPitch = nVidImagePitch;
+
 	if (nPreScaleEffect) {
 		nWidth *= nPreScaleZoom;
 		nHeight *= nPreScaleZoom;
 
-		if (nVidImageDepth == 32) {
-			VidFilterApplyEffect(pd, nPitch);
-		} else {
-			VidFilterApplyEffect(pConvBuffer, nConvPitch);
-		}
+		VidFilterApplyEffect(pConvBuffer, nConvPitch);
+		ps = pConvBuffer;
+		nSrcPitch = nConvPitch;
 	}
 
-	if (nVidImageDepth == 16) {
-		// RGB565 -> XRGB8888
-		unsigned char* ps = nPreScaleEffect ? pConvBuffer : (pVidImage + nVidImageLeft * nVidImageBPP);
-		int nSrcPitch = nPreScaleEffect ? nConvPitch : nVidImagePitch;
+	// Only write to the mapped texture (never read it: it's write-combined memory). The last column
+	// and line are repeated into the texture padding, so linear filtering at the edges is clean.
+	bool bPadX = (nWidth < nTextureWidth);
+	int nLines = (nHeight < nTextureHeight) ? nHeight + 1 : nHeight;
 
-		for (int y = 0; y < nHeight; y++) {
-			UINT16* s = (UINT16*)(ps + y * nSrcPitch);
-			UINT32* d = (UINT32*)(pd + y * nPitch);
+	for (int y = 0; y < nLines; y++) {
+		int sy = (y < nHeight) ? y : nHeight - 1;
+		UINT32* d = (UINT32*)(pd + y * nPitch);
+
+		if (nVidImageDepth == 16) {
+			// RGB565 -> XRGB8888
+			const UINT16* src = (const UINT16*)(ps + sy * nSrcPitch);
+			UINT32 c32 = 0;
 			for (int x = 0; x < nWidth; x++) {
-				UINT32 c = s[x];
+				UINT32 c = src[x];
 				UINT32 r = (c >> 11) & 0x1F, g = (c >> 5) & 0x3F, b = c & 0x1F;
-				d[x] = 0xFF000000 | (((r << 3) | (r >> 2)) << 16) | (((g << 2) | (g >> 4)) << 8) | ((b << 3) | (b >> 2));
+				c32 = 0xFF000000 | (((r << 3) | (r >> 2)) << 16) | (((g << 2) | (g >> 4)) << 8) | ((b << 3) | (b >> 2));
+				d[x] = c32;
+			}
+			if (bPadX) {
+				d[nWidth] = c32;
+			}
+		} else {
+			const UINT32* src = (const UINT32*)(ps + sy * nSrcPitch);
+			memcpy(d, src, nWidth * 4);
+			if (bPadX) {
+				d[nWidth] = src[nWidth - 1];
 			}
 		}
-	} else if (nPreScaleEffect == 0) {
-		unsigned char* ps = pVidImage + nVidImageLeft * nVidImageBPP;
-		int nLineSize = nWidth * 4;
-
-		for (int y = 0; y < nHeight; y++) {
-			memcpy(pd + y * nPitch, ps + y * nVidImagePitch, nLineSize);
-		}
-	}
-
-	// Repeat the last column / line into the texture padding, so linear filtering at the edges is clean
-	if (nWidth < nTextureWidth) {
-		for (int y = 0; y < nHeight; y++) {
-			UINT32* d = (UINT32*)(pd + y * nPitch);
-			d[nWidth] = d[nWidth - 1];
-		}
-	}
-	if (nHeight < nTextureHeight) {
-		memcpy(pd + nHeight * nPitch, pd + (nHeight - 1) * nPitch, ((nWidth < nTextureWidth) ? nWidth + 1 : nWidth) * 4);
 	}
 
 	pContext->Unmap(pTexture, 0);
@@ -3230,7 +3373,18 @@ static int d3d11UpdateGeometry()
 
 	RECT View = rect;								// the area the view window covers
 
-	if (bVidArcaderes && nVidFullscreen && !bChangedDisplayMode && bVidDX9WinFullscreen) {
+	BurnArtworkLayers ArtLayers;
+	bool bArt = bArtLayered && BurnArtworkGetLayers(&ArtLayers);
+
+	if (bArt) {
+		// the whole artwork, in the game's orientation on screen
+		Dest = rect;
+		if (nRotateGame & 1) {
+			d3d11Scale(&Dest, ArtLayers.nHeight, ArtLayers.nWidth);
+		} else {
+			d3d11Scale(&Dest, ArtLayers.nWidth, ArtLayers.nHeight);
+		}
+	} else if (bVidArcaderes && nVidFullscreen && !bChangedDisplayMode && bVidDX9WinFullscreen) {
 		// arcade resolution in borderless mode: centre the image at 1:1
 		Dest.left = (rect.right + rect.left) / 2 - nGameWidth / 2;
 		Dest.right = Dest.left + nGameWidth;
@@ -3271,9 +3425,31 @@ static int d3d11UpdateGeometry()
 		return 1;
 	}
 
+	// Artwork: where the game goes (the layers are in the driver's orientation, like the game image)
+	if (bArt) {
+		float fW = (float)(Render.right - Render.left), fH = (float)(Render.bottom - Render.top);
+		float u0 = (float)ArtLayers.nScreenX / ArtLayers.nWidth, u1 = (float)(ArtLayers.nScreenX + ArtLayers.nScreenW) / ArtLayers.nWidth;
+		float v0 = (float)ArtLayers.nScreenY / ArtLayers.nHeight, v1 = (float)(ArtLayers.nScreenY + ArtLayers.nScreenH) / ArtLayers.nHeight;
+		float x0, x1, y0, y1;
+		switch (nRotateGame & 3) {
+			case 0:  x0 = u0 * fW;        x1 = u1 * fW;        y0 = v0 * fH;        y1 = v1 * fH;        break;
+			case 1:  x0 = v0 * fW;        x1 = v1 * fW;        y0 = fH - u1 * fH;   y1 = fH - u0 * fH;   break;
+			case 2:  x0 = fW - u1 * fW;   x1 = fW - u0 * fW;   y0 = fH - v1 * fH;   y1 = fH - v0 * fH;   break;
+			default: x0 = fW - v1 * fW;   x1 = fW - v0 * fW;   y0 = u0 * fH;        y1 = u1 * fH;        break;
+		}
+		ArtScreen.left = Render.left + (int)(x0 + 0.5f);
+		ArtScreen.right = Render.left + (int)(x1 + 0.5f);
+		ArtScreen.top = Render.top + (int)(y0 + 0.5f);
+		ArtScreen.bottom = Render.top + (int)(y1 + 0.5f);
+	}
+
 	// The quad for the game image (vertex order: 0 = TL, 1 = TR, 2 = BL, 3 = BR of the game image)
 	int nNewImageWidth = (nRotateGame & 1) ? (Dest.bottom - Dest.top) : (Dest.right - Dest.left);
 	int nNewImageHeight = (nRotateGame & 1) ? (Dest.right - Dest.left) : (Dest.bottom - Dest.top);
+	if (bArt) {
+		nNewImageWidth = (nRotateGame & 1) ? (ArtScreen.bottom - ArtScreen.top) : (ArtScreen.right - ArtScreen.left);
+		nNewImageHeight = (nRotateGame & 1) ? (ArtScreen.right - ArtScreen.left) : (ArtScreen.bottom - ArtScreen.top);
+	}
 
 	nImageWidth = nNewImageWidth;
 	nImageHeight = nNewImageHeight;
@@ -3315,9 +3491,55 @@ static int d3d11UpdateGeometry()
 			memcpy(GameQuad, Quad, sizeof(Quad));
 			d3d11UpdateBuffer(pGameVB, GameQuad, sizeof(GameQuad));
 		}
+
+		// the artwork layers: the same quad over the whole artwork, whole textures
+		if (bArt) {
+			d3d11SetVertex(&Quad[0], x[0], y[0], 0.0f, 0.0f, 1.0f);
+			d3d11SetVertex(&Quad[1], x[1], y[1], 1.0f, 0.0f, 1.0f);
+			d3d11SetVertex(&Quad[2], x[2], y[2], 0.0f, 1.0f, 1.0f);
+			d3d11SetVertex(&Quad[3], x[3], y[3], 1.0f, 1.0f, 1.0f);
+			d3d11UpdateBuffer(pArtVB, Quad, sizeof(Quad));
+		}
 	}
 
 	return 0;
+}
+
+// The artwork around / over the game: out = Add + Mul * (Under + game)
+static void d3d11DrawArtwork()
+{
+	BurnArtworkLayers L;
+	if (!bArtLayered || !BurnArtworkGetLayers(&L) || d3d11UploadArtwork(&L)) {
+		return;
+	}
+
+	D3D11_VIEWPORT vp;
+	vp.TopLeftX = (float)Render.left;
+	vp.TopLeftY = (float)Render.top;
+	vp.Width = (float)(Render.right - Render.left);
+	vp.Height = (float)(Render.bottom - Render.top);
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	pContext->RSSetViewports(1, &vp);
+
+	UINT nStride = sizeof(d3d11Vertex), nOffset = 0;
+	pContext->IASetVertexBuffers(0, 1, &pArtVB, &nStride, &nOffset);
+	pContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+	pContext->IASetInputLayout(pBasicLayout);
+	pContext->VSSetShader(pBasicVS, NULL, 0);
+	pContext->PSSetShader(pBasicPS, NULL, 0);
+	pContext->PSSetSamplers(0, 1, &pSamplerLinear);
+
+	ID3D11BlendState* pBlend[3] = { pBlendAdd, pBlendMul, pBlendAdd };	// under, multiply, add
+	for (int i = 0; i < 3; i++) {
+		pContext->OMSetBlendState(pBlend[i], NULL, 0xFFFFFFFF);
+		pContext->PSSetShaderResources(0, 1, &pArtSRV[i]);
+		pContext->Draw(4, 0);
+	}
+
+	ID3D11ShaderResourceView* NullSRV = NULL;
+	pContext->PSSetShaderResources(0, 1, &NullSRV);
+	pContext->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
 }
 
 static void d3d11DrawGame(ID3D11ShaderResourceView* pSRV, float fAlpha)
@@ -3363,6 +3585,12 @@ static int d3d11Render()
 	pContext->RSSetState(pRasterState);
 
 	if (bTextureValid) {
+		// with artwork, the game (and the shader chain, which draws into Render) goes in its part of it
+		RECT ArtRender = Render;
+		if (bArtLayered) {
+			Render = ArtScreen;
+		}
+
 		D3D11_VIEWPORT vp;
 		vp.TopLeftX = (float)Render.left;
 		vp.TopLeftY = (float)Render.top;
@@ -3385,7 +3613,11 @@ static int d3d11Render()
 		ID3D11ShaderResourceView* NullSRV[16] = { NULL, };
 		pContext->PSSetShaderResources(0, 16, NullSRV);
 		pContext->VSSetShaderResources(0, 16, NullSRV);
+
+		Render = ArtRender;
 	}
+
+	d3d11DrawArtwork();
 
 	// OSD (status, messages, chat, netplay edit box)
 	VidSDisplayOSD(NULL, &Render, 0);
@@ -3447,7 +3679,10 @@ static int d3d11Paint(int bValidate)
 		return 1;
 	}
 
-	HRESULT hr = pSwapChain->Present(bVidVSync ? 1 : 0, 0);
+	UINT nSyncInterval = (bVidVSync && !EmulatorAppIsFast()) ? 1 : 0;
+	// VRR: present immediately, the display follows our own frame pacing
+	UINT nPresentFlags = (nSyncInterval == 0 && (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)) ? FBNEO_DXGI_PRESENT_ALLOW_TEARING : 0;
+	HRESULT hr = pSwapChain->Present(nSyncInterval, nPresentFlags);
 
 	bInPaint = false;
 
@@ -3487,6 +3722,12 @@ static int d3d11GetSettings(InterfaceInfo* pInfo)
 		IntInfoAddStringModule(pInfo, _T("Using a blt-model swap chain"));
 	} else {
 		IntInfoAddStringModule(pInfo, _T("Using a flip-model swap chain"));
+	}
+
+	if (nSwapChainFlags & FBNEO_DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) {
+		IntInfoAddStringModule(pInfo, _T("Variable refresh rate (tearing) presents enabled"));
+	} else if (bVidVRR) {
+		IntInfoAddStringModule(pInfo, _T("Variable refresh rate requested, but not supported"));
 	}
 
 	if (nVidFullscreen) {

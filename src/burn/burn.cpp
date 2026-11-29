@@ -90,8 +90,68 @@ bool bSaveCRoms = 0;
 
 UINT32 *pBurnDrvPalette;
 
-static char** pszShortName = NULL, ** pszFullNameA = NULL;
-static wchar_t** pszFullNameW = NULL;
+// Writable driver names, created only for drivers whose name is changed
+// (RomData, custom/sub-driver names, localisation). Copying all of them at
+// startup cost about 1.4 KiB per driver: about 39 MiB for 28,000 drivers.
+struct BurnNameCopy {
+	UINT32 nDrv;
+	char* szOrigShortName;
+	char* szOrigFullNameA;
+	wchar_t* szOrigFullNameW;
+	char szShortName[100];
+	char szFullNameA[MAX_PATH];
+#if defined (_UNICODE)
+	wchar_t szFullNameW[MAX_PATH];
+#endif
+	BurnNameCopy* pNext;
+};
+static BurnNameCopy* pBurnNameCopies = NULL;
+
+// Full names may hold several titles ("A\0B\0"), copy them all and keep the double null
+static void BurnNameCopyMultiA(char* pDst, const char* pSrc, INT32 nSize)
+{
+	INT32 n = 0;
+	while (n < nSize - 2 && (pSrc[n] || pSrc[n + 1])) n++;
+	memcpy(pDst, pSrc, n + 1);
+}
+
+#if defined (_UNICODE)
+static void BurnNameCopyMultiW(wchar_t* pDst, const wchar_t* pSrc, INT32 nSize)
+{
+	INT32 n = 0;
+	while (n < nSize - 2 && (pSrc[n] || pSrc[n + 1])) n++;
+	memcpy(pDst, pSrc, (n + 1) * sizeof(wchar_t));
+}
+#endif
+
+static BurnNameCopy* BurnNameCopyGet(UINT32 i)
+{
+	if (i >= nBurnDrvCount) return NULL;
+
+	for (BurnNameCopy* p = pBurnNameCopies; p; p = p->pNext) {
+		if (p->nDrv == i) return p;
+	}
+
+	BurnNameCopy* p = (BurnNameCopy*)calloc(1, sizeof(BurnNameCopy));
+	if (NULL == p) return NULL;
+
+	p->nDrv = i;
+	p->szOrigShortName = pDriver[i]->szShortName;
+	p->szOrigFullNameA = pDriver[i]->szFullNameA;
+	p->szOrigFullNameW = pDriver[i]->szFullNameW;
+	if (pDriver[i]->szShortName) strncpy(p->szShortName, pDriver[i]->szShortName, sizeof(p->szShortName) - 1);
+	if (pDriver[i]->szFullNameA) BurnNameCopyMultiA(p->szFullNameA, pDriver[i]->szFullNameA, MAX_PATH);
+	pDriver[i]->szShortName = p->szShortName;
+	pDriver[i]->szFullNameA = p->szFullNameA;
+#if defined (_UNICODE)
+	if (pDriver[i]->szFullNameW) BurnNameCopyMultiW(p->szFullNameW, pDriver[i]->szFullNameW, MAX_PATH);
+	pDriver[i]->szFullNameW = p->szFullNameW;
+#endif
+	p->pNext = pBurnNameCopies;
+	pBurnNameCopies = p;
+
+	return p;
+}
 
 bool BurnCheckMMXSupport()
 {
@@ -107,53 +167,20 @@ bool BurnCheckMMXSupport()
 }
 
 static void BurnGameListInit()
-{	// Avoid broken references, RomData requires separate string storage
-	if (0 == nBurnDrvCount) return;
-	
-		pszShortName = (char**   )malloc(nBurnDrvCount * sizeof(char*));
-		pszFullNameA = (char**   )malloc(nBurnDrvCount * sizeof(char*));
-		pszFullNameW = (wchar_t**)malloc(nBurnDrvCount * sizeof(wchar_t*));
-
-		if ((NULL != pszShortName) && (NULL != pszFullNameA) && (NULL != pszFullNameW)) {
-			for (UINT32 i = 0; i < nBurnDrvCount; i++) {
-				pszShortName[i] = (char*   )malloc(100      * sizeof(char));
-				pszFullNameA[i] = (char*   )malloc(MAX_PATH * sizeof(char));
-				pszFullNameW[i] = (wchar_t*)malloc(MAX_PATH * sizeof(wchar_t));
-
-				memset(pszShortName[i], '\0', 100      * sizeof(char));
-				memset(pszFullNameA[i], '\0', MAX_PATH * sizeof(char));
-				memset(pszFullNameW[i], '\0', MAX_PATH * sizeof(wchar_t));
-
-				if (NULL != pszShortName[i]) {
-					strcpy(pszShortName[i], pDriver[i]->szShortName);
-					pDriver[i]->szShortName = pszShortName[i];
-				}
-				if (NULL != pszFullNameA[i]) {
-					strcpy(pszFullNameA[i], pDriver[i]->szFullNameA);
-					pDriver[i]->szFullNameA = pszFullNameA[i];
-				}
-#if defined (_UNICODE)
-				if (NULL != pDriver[i]->szFullNameW) {
-					wmemcpy(pszFullNameW[i], pDriver[i]->szFullNameW, MAX_PATH);	// Include '\0'
-				}
-				pDriver[i]->szFullNameW = pszFullNameW[i];
-#endif
-			}
-		}
-
+{	// Names are copied on first change, see BurnNameCopyGet().
 }
 
 static void BurnGameListExit()
 {
-	// Release of storage space
-	for (UINT32 i = 0; i < nBurnDrvCount; i++) {
-		if ((NULL != pszShortName) && (NULL != pszShortName[i])) free(pszShortName[i]);
-		if ((NULL != pszFullNameA) && (NULL != pszFullNameA[i])) free(pszFullNameA[i]);
-		if ((NULL != pszFullNameW) && (NULL != pszFullNameW[i])) free(pszFullNameW[i]);
+	// Point the drivers back at their built-in names, then release the copies.
+	while (pBurnNameCopies) {
+		BurnNameCopy* p = pBurnNameCopies;
+		pDriver[p->nDrv]->szShortName = p->szOrigShortName;
+		pDriver[p->nDrv]->szFullNameA = p->szOrigFullNameA;
+		pDriver[p->nDrv]->szFullNameW = p->szOrigFullNameW;
+		pBurnNameCopies = p->pNext;
+		free(p);
 	}
-	if (NULL != pszShortName) free(pszShortName);
-	if (NULL != pszFullNameA) free(pszFullNameA);
-	if (NULL != pszFullNameW) free(pszFullNameW);
 }
 
 extern "C" INT32 BurnLibInit()
@@ -284,7 +311,12 @@ extern "C" TCHAR* BurnDrvGetText(UINT32 i)
 				pszStringW = pDriver[nBurnDrvActive]->szFullNameW;
 
 				if (i & DRV_NEXTNAME) {
+					pszStringW = NULL;
 					if (pszCurrentNameW && pDriver[nBurnDrvActive]->szFullNameW) {
+						// Never step past the terminating null, extra calls must keep returning NULL
+						if (!pszCurrentNameW[0]) {
+							return NULL;
+						}
 						pszCurrentNameW += wcslen(pszCurrentNameW) + 1;
 						if (!pszCurrentNameW[0]) {
 							return NULL;
@@ -308,6 +340,8 @@ extern "C" TCHAR* BurnDrvGetText(UINT32 i)
 						// If all titles can be printed, we can use the Unicode versions
 						if (nRet >= 0) {
 							pszStringW = pszCurrentNameW = pDriver[nBurnDrvActive]->szFullNameW;
+						} else {
+							pszStringW = pszCurrentNameW = NULL;
 						}
 					}
 
@@ -397,6 +431,9 @@ extern "C" TCHAR* BurnDrvGetText(UINT32 i)
 
 			if (i & DRV_NEXTNAME) {
 				if (!pszCurrentNameW && pDriver[nBurnDrvActive]->szFullNameA) {
+					if (!pszCurrentNameA || !pszCurrentNameA[0]) {
+						return NULL;
+					}
 					pszCurrentNameA += strlen(pszCurrentNameA) + 1;
 					if (!pszCurrentNameA[0]) {
 						return NULL;
@@ -519,9 +556,10 @@ static INT32 BurnDrvSetFullNameA(char* szName, UINT32 i = nBurnDrvActive)
 {
 	// Preventing the emergence of ~0U
 	// If not NULL, then FullNameA is customized
-	if ((i >= 0) && (NULL != szName)) {
-		memset(pszFullNameA[i], '\0', MAX_PATH * sizeof(char));
-		strcpy(pszFullNameA[i], szName);
+	BurnNameCopy* p = (NULL != szName) ? BurnNameCopyGet(i) : NULL;
+	if (NULL != p) {
+		memset(p->szFullNameA, '\0', MAX_PATH * sizeof(char));
+		strncpy(p->szFullNameA, szName, MAX_PATH - 1);
 
 		return 0;
 	}
@@ -534,8 +572,10 @@ INT32 BurnDrvSetFullNameW(TCHAR* szName, INT32 i = nBurnDrvActive)
 	if ((-1 == i) || (NULL == szName)) return -1;
 
 #if defined (_UNICODE)
-	memset(pszFullNameW[i], '\0', MAX_PATH * sizeof(wchar_t));
-	wcscpy(pszFullNameW[i], szName);
+	BurnNameCopy* p = BurnNameCopyGet(i);
+	if (NULL == p) return -1;
+	memset(p->szFullNameW, '\0', MAX_PATH * sizeof(wchar_t));
+	wcsncpy(p->szFullNameW, szName, MAX_PATH - 1);
 #endif
 
 	return 0;
@@ -548,8 +588,10 @@ void BurnLocalisationSetName(char* szName, TCHAR* szLongName)
 		nBurnDrvActive = i;
 		if (!strcmp(szName, pDriver[i]->szShortName)) {
 //			pDriver[i]->szFullNameW = szLongName;
-			memset(pszFullNameW[i], '\0', MAX_PATH * sizeof(wchar_t));
-			_tcscpy(pszFullNameW[i], szLongName);
+			BurnNameCopy* p = BurnNameCopyGet(i);
+			if (NULL == p) continue;
+			memset(p->szFullNameW, '\0', MAX_PATH * sizeof(wchar_t));
+			wcsncpy(p->szFullNameW, szLongName, MAX_PATH - 1);
 		}
 	}
 }
@@ -601,7 +643,10 @@ extern "C" INT32 BurnDrvGetIndex(char* szName)
 
 extern "C" wchar_t* BurnDrvGetFullNameW(UINT32 i)
 {
-	return pDriver[i]->szFullNameW;
+	// Callers compare/copy the result, never return NULL for drivers without a Unicode title
+	static wchar_t szEmpty[1] = { L'\0' };
+
+	return (NULL != pDriver[i]->szFullNameW) ? pDriver[i]->szFullNameW : szEmpty;
 }
 
 // Get the zip names for the driver
@@ -618,7 +663,9 @@ extern "C" INT32 BurnDrvSetZipName(char* szName, INT32 i)
 {
 	if ((NULL == szName) || (-1 == i)) return -1;
 
-	strcpy(pszShortName[i], szName);
+	BurnNameCopy* p = BurnNameCopyGet((UINT32)i);
+	if (NULL == p) return -1;
+	strncpy(p->szShortName, szName, sizeof(p->szShortName) - 1);
 
 	return 0;
 }
@@ -675,9 +722,33 @@ extern "C" INT32 BurnDrvGetHDDName(char** pszName, UINT32 i, INT32 nAka)		// For
 	}
 }
 
+// artwork: while a driver callback runs the driver sees its own (native) size,
+// everything else (the frontend) sees the size of the composited artwork view
+static INT32 bArtworkInDriver = 0;
+
+#define ARTWORK_DRIVER_CALL(call) do { INT32 bSave = bArtworkInDriver; bArtworkInDriver = 1; call; bArtworkInDriver = bSave; } while (0)
+
+// unrotated size of the driver's own framebuffer, regardless of artwork
+extern "C" INT32 BurnDrvGetNativeSize(INT32* pnWidth, INT32* pnHeight)
+{
+	if (pDriver[nBurnDrvActive]->Flags & BDF_ORIENTATION_VERTICAL) {
+		*pnWidth =pDriver[nBurnDrvActive]->nHeight;
+		*pnHeight=pDriver[nBurnDrvActive]->nWidth;
+	} else {
+		*pnWidth =pDriver[nBurnDrvActive]->nWidth;
+		*pnHeight=pDriver[nBurnDrvActive]->nHeight;
+	}
+
+	return 0;
+}
+
 // Get the screen size
 extern "C" INT32 BurnDrvGetVisibleSize(INT32* pnWidth, INT32* pnHeight)
 {
+	if (!bArtworkInDriver && BurnArtworkGetDisplaySize(pnWidth, pnHeight)) {
+		return 0;
+	}
+
 	*pnWidth =pDriver[nBurnDrvActive]->nWidth;
 	*pnHeight=pDriver[nBurnDrvActive]->nHeight;
 
@@ -694,6 +765,13 @@ extern "C" INT32 BurnDrvGetVisibleOffs(INT32* pnLeft, INT32* pnTop)
 
 extern "C" INT32 BurnDrvGetFullSize(INT32* pnWidth, INT32* pnHeight)
 {
+	if (!bArtworkInDriver && BurnArtworkGetDisplaySize(pnWidth, pnHeight)) {
+		if (pDriver[nBurnDrvActive]->Flags & BDF_ORIENTATION_VERTICAL) {
+			INT32 t = *pnWidth; *pnWidth = *pnHeight; *pnHeight = t;
+		}
+		return 0;
+	}
+
 	if (pDriver[nBurnDrvActive]->Flags & BDF_ORIENTATION_VERTICAL) {
 		*pnWidth =pDriver[nBurnDrvActive]->nHeight;
 		*pnHeight=pDriver[nBurnDrvActive]->nWidth;
@@ -708,6 +786,10 @@ extern "C" INT32 BurnDrvGetFullSize(INT32* pnWidth, INT32* pnHeight)
 // Get screen aspect ratio
 extern "C" INT32 BurnDrvGetAspect(INT32* pnXAspect, INT32* pnYAspect)
 {
+	if (!bArtworkInDriver && BurnArtworkGetAspect(pnXAspect, pnYAspect)) {
+		return 0;
+	}
+
 	*pnXAspect = pDriver[nBurnDrvActive]->nXAspect;
 	*pnYAspect = pDriver[nBurnDrvActive]->nYAspect;
 
@@ -722,6 +804,13 @@ extern "C" INT32 BurnDrvSetVisibleSize(INT32 pnWidth, INT32 pnHeight)
 	} else {
 		pDriver[nBurnDrvActive]->nWidth = pnWidth;
 		pDriver[nBurnDrvActive]->nHeight = pnHeight;
+	}
+
+	if (BurnArtworkActive()) {
+		// driver changed its resolution: re-fit the artwork, and let the
+		// Reinitialise() that usually follows see the artwork's new size
+		BurnArtworkNativeSizeChanged();
+		bArtworkInDriver = 0;
 	}
 
 	return 0;
@@ -886,7 +975,13 @@ extern "C" INT32 BurnDrvInit()
 	BurnSoundDCFilterReset();
 	BurnTimerPreInit();
 
-	nReturnValue = pDriver[nBurnDrvActive]->Init();	// Forward to drivers function
+	BurnOutputReset();
+
+	ARTWORK_DRIVER_CALL(nReturnValue = pDriver[nBurnDrvActive]->Init());	// Forward to drivers function
+
+	if (nReturnValue == 0) {
+		BurnArtworkInit();
+	}
 
 	if (-1 != nBurnDrvSubActive) {
 		BurnLocalisationSetNameEx();
@@ -926,6 +1021,10 @@ extern "C" INT32 BurnDrvExit()
 	}
 #endif
 
+	if (BurnExtRumbleCallback) {
+		BurnExtRumbleCallback(-1, 0, 0);	// all motors off
+	}
+
 	HiscoreExit(); // must come before CheatExit() (uses cheat cpu-registry)
 	CheatExit();
 	CheatSearchExit();
@@ -955,7 +1054,12 @@ extern "C" INT32 BurnDrvExit()
 #endif
 	}
 
-	INT32 nRet = pDriver[nBurnDrvActive]->Exit();			// Forward to drivers function
+	BurnArtworkExit();
+
+	INT32 nRet;
+	ARTWORK_DRIVER_CALL(nRet = pDriver[nBurnDrvActive]->Exit());	// Forward to drivers function
+
+	BurnOutputReset();
 
 	nBurnDrvSubActive = -1;	// Rest to -1;
 
@@ -967,6 +1071,22 @@ extern "C" INT32 BurnDrvExit()
 	BurnRestoreSizeAspect_Internal();
 
 	return nRet;
+}
+
+INT32 (__cdecl* BurnExtRumbleCallback)(INT32 nPlayer, INT32 nStrong, INT32 nWeak) = NULL;
+
+void BurnRumble(INT32 nPlayer, INT32 nStrong, INT32 nWeak)
+{
+	if (BurnExtRumbleCallback == NULL || bBurnRunAheadFrame) {	// runahead frames are thrown away
+		return;
+	}
+
+	if (nStrong < 0) nStrong = 0;
+	if (nStrong > 0xffff) nStrong = 0xffff;
+	if (nWeak < 0) nWeak = 0;
+	if (nWeak > 0xffff) nWeak = 0xffff;
+
+	BurnExtRumbleCallback(nPlayer, nStrong, nWeak);
 }
 
 INT32 (__cdecl* BurnExtCartridgeSetupCallback)(BurnCartrigeCommand nCommand) = NULL;
@@ -1007,14 +1127,24 @@ extern "C" INT32 BurnDrvFrame()
 {
 	CheatApply();									// Apply cheats (if any)
 	HiscoreApply();
-	return pDriver[nBurnDrvActive]->Frame();		// Forward to drivers function
+
+	INT32 nRet;
+	BurnArtworkFrameBegin();
+	ARTWORK_DRIVER_CALL(nRet = pDriver[nBurnDrvActive]->Frame());		// Forward to drivers function
+	BurnArtworkFrameEnd();
+
+	return nRet;
 }
 
 // Force redraw of the screen
 extern "C" INT32 BurnDrvRedraw()
 {
 	if (pDriver[nBurnDrvActive]->Redraw) {
-		return pDriver[nBurnDrvActive]->Redraw();	// Forward to drivers function
+		INT32 nRet;
+		BurnArtworkFrameBegin();
+		ARTWORK_DRIVER_CALL(nRet = pDriver[nBurnDrvActive]->Redraw());	// Forward to drivers function
+		BurnArtworkFrameEnd();
+		return nRet;
 	}
 
 	return 1;										// No funtion provide, so simply return
@@ -1209,8 +1339,10 @@ INT32 BurnAreaScan(INT32 nAction, INT32* pnMin)
 
 	// Forward to the driver
 	if (pDriver[nBurnDrvActive]->AreaScan) {
-		nRet |= pDriver[nBurnDrvActive]->AreaScan(nAction, pnMin);
+		ARTWORK_DRIVER_CALL(nRet |= pDriver[nBurnDrvActive]->AreaScan(nAction, pnMin));
 	}
+
+	BurnArtworkScan(nAction);
 
 #ifdef __LIBRETRO__
 	// standalone method to handle hiscores with runahead
@@ -1735,7 +1867,7 @@ struct MovieExtInfo
 	UINT32 hour, minute, second;
 };
 
-#if !defined(BUILD_SDL) && !defined(BUILD_SDL2) && !defined(BUILD_MACOS) && !defined(__LIBRETRO__)
+#if !defined(BUILD_SDL) && !defined(BUILD_SDL2) && !defined(BUILD_MACOS) && !defined(BUILD_HEADLESS) && !defined(__LIBRETRO__)
 extern struct MovieExtInfo MovieInfo; // from replay.cpp
 #else
 struct MovieExtInfo MovieInfo = { 0, 0, 0, 0, 0, 0, 0 };

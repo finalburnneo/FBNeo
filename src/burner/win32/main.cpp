@@ -1183,6 +1183,15 @@ int ProcessCmdLine()
 			write_datfile(DAT_ASTROHOME_ONLY, stdout);
 			return 1;
 		}
+		if (_tcscmp(szName, _T("-listinfoatari2600only")) == 0) {
+			write_datfile(DAT_ATARI2600_ONLY, stdout);
+			return 1;
+		}
+
+		if (_tcscmp(szName, _T("-listinfo32xonly")) == 0) {
+			write_datfile(DAT_32X_ONLY, stdout);
+			return 1;
+		}
 
 		if (_tcscmp(szName, _T("-listinfoall")) == 0 ||
 			_tcscmp(szName, _T("-listxmlall"))  == 0) {
@@ -1311,7 +1320,7 @@ int ProcessCmdLine()
 
 			for (i = 0; i < nBurnDrvCount; i++) {
 				nBurnDrvActive = i;
-				if ((_tcscmp(BurnDrvGetText(DRV_NAME), szName) == 0) && (!(BurnDrvGetFlags() & BDF_BOARDROM))) {
+				if ((_tcscmp(BurnDrvGetText(DRV_NAME), szName) == 0) && (!(BurnDrvGetFlags() & BDF_BOARDROM) || BurnerDrvIsCDSystem())) {
 					TCHAR* szSub = _tcsstr(szCmdLine, _T("-sub"));	// Handling -sub additional parameters
 					if (szSub) {									// With -sub parameters
 						szSub += _tcslen(_T("-sub"));				// The parameter does not contain the identifier itself
@@ -1460,6 +1469,7 @@ static void CreateSupportFolders()
 		{_T("support/lua/")},
 		{_T("support/shaders/")},
 		{_T("support/bezel/")},
+		{_T("support/artwork/")},
 		{_T("cdiso/")},
 		// rom directories
 		{_T("roms/arcade/")},
@@ -1480,6 +1490,8 @@ static void CreateSupportFolders()
 		{_T("roms/ngp/")},
 		{_T("roms/channelf/")},
 		{_T("roms/astrocade/")},
+		{_T("roms/atari2600/")},
+		{_T("roms/32x/")},
 		{_T("roms/romdata/")},
 		{_T("\0")} // END of list
 	};

@@ -391,6 +391,9 @@
     <ClCompile Include="..\..\src\burn\drv\capcom\d_cps2.cpp">
       <Filter>burn\drv\capcom</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\capcom\d_cps2_custom.cpp">
+      <Filter>burn\drv\capcom</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\capcom\d_mitchell.cpp">
       <Filter>burn\drv\capcom</Filter>
     </ClCompile>
@@ -949,6 +952,9 @@
     <ClCompile Include="..\..\src\burn\drv\megadrive\megadrive.cpp">
       <Filter>burn\drv\megadrive</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\megadrive\segacd.cpp">
+      <Filter>burn\drv\megadrive</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\megadrive\stm95.cpp">
       <Filter>burn\drv\megadrive</Filter>
     </ClCompile>
@@ -986,9 +992,6 @@
       <Filter>burn\drv\midway</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\midway\williams_adpcm.cpp">
-      <Filter>burn\drv\midway</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\burn\drv\midway\williams_cvsd.cpp">
       <Filter>burn\drv\midway</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\midway\yawdim_sound.cpp">
@@ -2269,6 +2272,9 @@
     <ClCompile Include="..\..\src\burn\drv\sega\d_hangon.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\d_model1.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\d_outrun.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
@@ -2311,6 +2317,9 @@
     <ClCompile Include="..\..\src\burn\drv\sega\d_xbrd.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\d_y2.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\d_ybrd.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
@@ -2332,10 +2341,22 @@
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5195.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5292.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\sega_dsb.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\sega_speech.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\sys16_fd1094.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\model1_io.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\model1_snd.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\sys16_gfx.cpp">
@@ -2977,6 +2998,9 @@
     <ClCompile Include="..\..\src\burn\snd\ymz770.cpp">
       <Filter>burn\snd</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\rpp324.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burner\conc.cpp">
       <Filter>burner</Filter>
     </ClCompile>
@@ -3307,6 +3331,9 @@
     <ClCompile Include="..\..\src\cpu\m68k\m68kdasm.c">
       <Filter>cpus\m68k</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\mb86233\mb86233.cpp">
+      <Filter>cpus\mb86233</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\mb88xx\mb88xx.cpp">
       <Filter>cpus\mb88xx</Filter>
     </ClCompile>
@@ -3330,6 +3357,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\sh4\sh4.cpp">
       <Filter>cpus\sh4</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\rv32\rv32.cpp">
+      <Filter>cpus\rv32</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\tlcs90\tlcs90.cpp">
       <Filter>cpus\tlcs90</Filter>
@@ -4125,6 +4155,9 @@
     <Filter Include="cpus\i386">
       <UniqueIdentifier>{008dfd61-894d-4efe-b43d-a6d7db1d9bb6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="cpus\mb86233">
+      <UniqueIdentifier>{6b1f4a2e-93c8-4d57-a0e1-5c2d8f7b3e91}</UniqueIdentifier>
+    </Filter>
     <Filter Include="cpus\mb88xx">
       <UniqueIdentifier>{0a56ddcb-1397-4ddb-aa78-0188e61a0da9}</UniqueIdentifier>
     </Filter>
@@ -4133,6 +4166,9 @@
     </Filter>
     <Filter Include="cpus\sh4">
       <UniqueIdentifier>{1eeb3491-c4c0-441d-a899-df353583a3f3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\rv32">
+      <UniqueIdentifier>{7c2e9a51-3b4d-4f8e-9a1c-2d5b6e8f0a14}</UniqueIdentifier>
     </Filter>
     <Filter Include="burn\drv\channelf">
       <UniqueIdentifier>{7b328658-4b49-4476-845a-5f20346da25f}</UniqueIdentifier>

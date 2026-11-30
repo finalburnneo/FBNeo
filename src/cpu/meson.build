@@ -36,6 +36,7 @@ all_cpu = {
     'm6809': {'desc': 'Motorola 6809', 'sources': ['m6809/m6809.cpp', 'm6809_intf.cpp'], 'inc': ['m6809']},
     'i960': {'desc': 'Intel i960', 'sources': ['i960/i960.cpp'], 'inc': ['i960']},
     'mb86233': {'desc': 'Fujitsu MB86233 (TGP)', 'sources': ['mb86233/mb86233.cpp'], 'inc': ['mb86233']},
+    'mb86235': {'desc': 'Fujitsu MB86235 (TGPx4)', 'sources': ['mb86235/mb86235.cpp'], 'inc': ['mb86235']},
     'mb88xx': {'desc': 'Fujitsu MB88xx', 'sources': ['mb88xx/mb88xx.cpp'], 'inc': ['mb88xx']},
     'mips3': {'desc': 'MIPS III', 'sources': ['mips3/mips3.cpp', 'mips3_intf.cpp'], 'inc': ['mips3']},
     'nec': {'desc': 'NEC V30 / V33', 'sources': ['nec/nec.cpp', 'nec/v25.cpp', 'nec_intf.cpp'], 'inc': ['nec']},

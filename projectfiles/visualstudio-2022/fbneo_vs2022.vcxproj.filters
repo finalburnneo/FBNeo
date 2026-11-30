@@ -3631,6 +3631,9 @@
     <ClCompile Include="..\..\src\cpu\mb86233\mb86233.cpp">
       <Filter>cpus\mb86233</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\mb86235\mb86235.cpp">
+      <Filter>cpus\mb86235</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\sharc\sharc.cpp">
       <Filter>cpus\sharc</Filter>
     </ClCompile>
@@ -4166,6 +4169,9 @@
     </Filter>
     <Filter Include="cpus\mb86233">
       <UniqueIdentifier>{6b1f4a2e-93c8-4d57-a0e1-5c2d8f7b3e91}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\mb86235">
+      <UniqueIdentifier>{47e733d2-d806-4ddb-b84c-3444648588a0}</UniqueIdentifier>
     </Filter>
     <Filter Include="cpus\sharc">
       <UniqueIdentifier>{3c7e2b91-5d4a-4f86-b2e0-9a1d6c8f4e27}</UniqueIdentifier>

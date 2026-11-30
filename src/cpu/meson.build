@@ -44,6 +44,7 @@ all_cpu = {
     's2650': {'desc': 'Signetics S2650', 'sources': ['s2650/s2650.cpp', 's2650_intf.cpp'], 'inc': ['s2650']},
     'sh2': {'desc': 'Hitachi SH-2', 'sources': ['sh2/sh2.cpp'], 'inc': ['sh2']},
     'sh4': {'desc': 'Hitachi SH-4', 'sources': ['sh4/sh4.cpp'], 'inc': ['sh4']},
+    'sharc': {'desc': 'Analog Devices ADSP-21062 SHARC', 'sources': ['sharc/sharc.cpp'], 'inc': ['sharc']},
     't11': {'desc': 'DEC T11', 'sources': ['t11/t11.cpp', 't11_intf.cpp'], 'inc': ['t11']},
     'tlcs90': {'desc': 'Toshiba TLCS-90', 'sources': ['tlcs90/tlcs90.cpp', 'tlcs90_intf.cpp'], 'inc': ['tlcs90']},
     'tlcs900': {'desc': 'Toshiba TLCS-900', 'sources': ['tlcs900/tlcs900.cpp'], 'inc': ['tlcs900']},

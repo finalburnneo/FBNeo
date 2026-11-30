@@ -1151,6 +1151,7 @@
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\i960\i960.cpp" />
     <ClCompile Include="..\..\src\cpu\mb86233\mb86233.cpp" />
+    <ClCompile Include="..\..\src\cpu\sharc\sharc.cpp" />
     <ClCompile Include="..\..\src\cpu\mb88xx\mb88xx.cpp" />
     <ClCompile Include="..\..\src\cpu\mips3\mips3.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>

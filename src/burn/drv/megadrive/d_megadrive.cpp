@@ -48956,17 +48956,17 @@ struct BurnDriver BurnDrvmd_chakanpt = {
 };
 
 // Comix Zone (Hack, Portuguese)
-// https://romhackers.org/traducoes/console/mega-drive/comix-zone-titulus/
+// https://www.romhacking.net.br/index.php?topic=3728.0
 static struct BurnRomInfo md_comixptRomDesc[] = {
-	{ "Comix Zone PT-BR (2001)(Titulus).bin", 2097152, 0xcb152165, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Comix Zone PT-BR (2026)(Magall).bin", 4194304, 0xaeeca4e8, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_comixpt)
 STD_ROM_FN(md_comixpt)
 
 struct BurnDriver BurnDrvmd_comixpt = {
-	"md_comixpt", "md_comix", NULL, NULL, "2001",
-	"Comix Zone (Hack, Portuguese)\0", NULL, "Titulus", "Genesis / Mega Drive",
+	"md_comixpt", "md_comix", NULL, NULL, "2026",
+	"Comix Zone (Hack, Portuguese)\0", NULL, "Magall", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_comixptRomInfo, md_comixptRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -49140,6 +49140,26 @@ struct BurnDriver BurnDrvmd_lightcpt = {
 	NULL, NULL, L"Monkey's Tradu\u00e7\u00f5es", NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_ACTION | GBF_RPG, 0,
 	MegadriveGetZipName, md_lightcptRomInfo, md_lightcptRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Jewel Master (Hack, Portuguese)
+// https://www.romhacking.net.br/index.php?topic=3671.0
+
+static struct BurnRomInfo md_jewelmsptRomDesc[] = {
+	{ "Jewel Master PT-BR (2026)(Charles Jr).bin", 1048576, 0x5f2011a3, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_jewelmspt)
+STD_ROM_FN(md_jewelmspt)
+
+struct BurnDriver BurnDrvmd_jewelmspt = {
+	"md_jewelmspt", "md_jewelms", NULL, NULL, "2026",
+	"Jewel Master (Hack, Portuguese)\0", NULL, "Charles Jr", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT | GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_jewelmsptRomInfo, md_jewelmsptRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -49372,18 +49392,18 @@ struct BurnDriver BurnDrvmd_shinfrc2pt = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Shinobi III: Return of the Ninja Master (Hack, Portuguese)
-// https://romhackers.org/traducoes/console/mega-drive/shinobi-iii-return-of-the-ninja-master-cbt/
+// Shinobi III: O Retorno do Mestre Ninja (Hack, Portuguese)
+// https://www.romhacking.net.br/index.php?topic=3716.0
 static struct BurnRomInfo md_shinobi3ptRomDesc[] = {
-	{ "Shinobi III - Return of the Ninja Master PT-BR (1999)(CBT).bin", 1048576, 0x0df26c36, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Shinobi III - O Retorno do Mestre Ninja PT-BR (2026)(Magall).bin", 2097152, 0x6bd16304, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_shinobi3pt)
 STD_ROM_FN(md_shinobi3pt)
 
 struct BurnDriver BurnDrvmd_shinobi3pt = {
-	"md_shinobi3pt", "md_shinobi3", NULL, NULL, "1999",
-	"Shinobi III: Return of the Ninja Master (Hack, Portuguese)\0", NULL, "CBT", "Genesis / Mega Drive",
+	"md_shinobi3pt", "md_shinobi3", NULL, NULL, "2026",
+	"Shinobi III: O Retorno do Mestre Ninja (Hack, Portuguese)\0", NULL, "Magall", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_shinobi3ptRomInfo, md_shinobi3ptRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,

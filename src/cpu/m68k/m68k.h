@@ -287,6 +287,7 @@ void m68k_set_instr_hook_callback(void  (*callback)(unsigned int pc));
  * M68K_CPU_TYPE_68010, M68K_CPU_TYPE_EC020, and M68K_CPU_TYPE_68020.
  */
 void m68k_set_cpu_type(unsigned int cpu_type);
+void m68k_set_address_mask(unsigned int mask);
 
 /* Do whatever initialisations the core requires.  Should be called
  * at least once at init time.

@@ -703,6 +703,13 @@ void m68k_set_instr_hook_callback(void  (*callback)(unsigned int pc))
 }
 
 #include <stdio.h>
+
+/* override the address bus width (68ec020 core on a 32-bit bus) */
+void m68k_set_address_mask(unsigned int mask)
+{
+	CPU_ADDRESS_MASK = mask;
+}
+
 /* Set the CPU type. */
 void m68k_set_cpu_type(unsigned int cpu_type)
 {

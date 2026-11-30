@@ -89,6 +89,10 @@ extern INT32 nSekCycles[SEK_MAX], nSekCPUType[SEK_MAX];
 struct SekExt {
 	UINT8* MemMap[SEK_PAGE_COUNT * 3];
 
+	// 32-bit address space (68020 type only): one page table (same layout as MemMap) per
+	// address top byte 0x01-0xff, allocated when that range is first mapped
+	UINT8** MemMap32[0x100];
+
 	// If MemMap[i] < SEK_MAXHANDLER, use the handler functions
 	pSekReadByteHandler ReadByte[SEK_MAXHANDLER];
 	pSekWriteByteHandler WriteByte[SEK_MAXHANDLER];

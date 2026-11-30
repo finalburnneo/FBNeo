@@ -1624,7 +1624,7 @@ static void compute_neg(int rn, int rx)
 /* Rn = ABS Rx */
 static void compute_abs(int rn, int rx)
 {
-	UINT32 r = std::abs(INT32(REG(rx)));
+	UINT32 r = abs(INT32(REG(rx)));
 
 	CLEAR_ALU_FLAGS();
 	if (INT32(r) < 0)
@@ -1739,7 +1739,7 @@ static void compute_max(int rn, int rx, int ry)
 /* Rn = CLIP Rx BY Ry */
 static void compute_clip(int rn, int rx, int ry)
 {
-	const INT32 absry = std::abs(INT32(REG(ry)));
+	const INT32 absry = abs(INT32(REG(ry)));
 	const UINT32 r = sharc_clamp(INT32(REG(rx)), -absry, absry);
 
 	CLEAR_ALU_FLAGS();

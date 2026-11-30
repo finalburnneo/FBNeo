@@ -363,6 +363,7 @@
     <ClCompile Include="..\..\src\cpu\i8085\i8085.cpp" />
     <ClCompile Include="..\..\src\cpu\i8x41\mcs48.cpp" />
     <ClCompile Include="..\..\src\cpu\m377\m37710.cpp" />
+    <ClCompile Include="..\..\src\cpu\i960\i960.cpp" />
     <ClCompile Include="..\..\src\cpu\mb86233\mb86233.cpp" />
     <ClCompile Include="..\..\src\cpu\mb88xx\mb88xx.cpp" />
     <ClCompile Include="..\..\src\cpu\tlcs900\tlcs900.cpp" />

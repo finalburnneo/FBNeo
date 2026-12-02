@@ -16686,16 +16686,16 @@ struct BurnDriver BurnDrvCpsCybotsre = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Darkstalkers: The Night Warriors (Hack, English Restoration RC1)
-// 2026-10-06
+// Darkstalkers: The Night Warriors (Hack, English Restoration RC2)
+// 2026-12-01
 static struct BurnRomInfo VamprestRomDesc[] = {
-	{ "vamre.03a",		0x080000, 0xf36d0886, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamre.04b",		0x080000, 0x48f49597, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.03a",		0x080000, 0x4c87deca, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.04b",		0x080000, 0x632653b6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.05a",		0x080000, 0x6c497e92, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.06a",		0x080000, 0xf1bbecb6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.07a",		0x080000, 0x1067ad84, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.08a",		0x080000, 0x4b89f41f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamre.09a",		0x080000, 0x744507a9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.09a",		0x080000, 0xd43e14af, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.10a",		0x080000, 0x9270c26b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vamre.13m",		0x400000, 0x2c48a876, CPS2_GFX | BRF_GRA },
@@ -16721,7 +16721,7 @@ STD_ROM_FN(Vamprest)
 
 struct BurnDriver BurnDrvCpsVamprest = {
 	"vamprest", "dstlk", NULL, NULL, "2026",
-	"Darkstalkers: The Night Warriors (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Darkstalkers: The Night Warriors (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, VamprestRomInfo, VamprestRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

@@ -17240,13 +17240,13 @@ struct BurnDriver BurnDrvCpsNwarrre = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC1)
-// 2026-10-13
+// Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC2)
+// 2026-12-01
 static struct BurnRomInfo SfareRomDesc[] = {
-	{ "sfzre.03c",		0x080000, 0x1cc762a9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.03c",		0x080000, 0x5aad77ab, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.05a",		0x080000, 0x8cf0a98f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.06",		0x080000, 0x63b58796, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.05a",		0x080000, 0x850f4a9e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.06",		0x080000, 0x42f6ab7e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sfzre.14m",		0x200000, 0xabb29988, CPS2_GFX | BRF_GRA },
 	{ "sfzre.16m",		0x200000, 0x2be26e22, CPS2_GFX | BRF_GRA },
@@ -17267,7 +17267,7 @@ STD_ROM_FN(Sfare)
 
 struct BurnDriver BurnDrvCpsSfare = {
 	"sfare", "sfa", NULL, NULL, "2026",
-	"Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfareRomInfo, SfareRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17275,13 +17275,13 @@ struct BurnDriver BurnDrvCpsSfare = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero Restoration (Hack, Asia RC1)
-// 2026-10-13
+// Street Fighter Zero Restoration (Hack, Asia RC2)
+// 2026-12-01
 static struct BurnRomInfo SfzreaRomDesc[] = {
-	{ "sfzrea.03c",		0x080000, 0xc4e79fb7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzrea.03c",		0x080000, 0x828d8ab5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.05a",		0x080000, 0x8cf0a98f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.06",		0x080000, 0x63b58796, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.05a",		0x080000, 0x850f4a9e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.06",		0x080000, 0x42f6ab7e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sfzre.14m",		0x200000, 0xabb29988, CPS2_GFX | BRF_GRA },
 	{ "sfzre.16m",		0x200000, 0x2be26e22, CPS2_GFX | BRF_GRA },
@@ -17302,7 +17302,7 @@ STD_ROM_FN(Sfzrea)
 
 struct BurnDriver BurnDrvCpsSfzrea = {
 	"sfzrea", "sfa", NULL, NULL, "2026",
-	"Street Fighter Zero Restoration (Hack, Asia RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero Restoration (Hack, Asia RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfzreaRomInfo, SfzreaRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17310,10 +17310,10 @@ struct BurnDriver BurnDrvCpsSfzrea = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero Restoration (Hack, Japan RC1)
-// 2026-10-13
+// Street Fighter Zero Restoration (Hack, Japan RC2)
+// 2026-12-01
 static struct BurnRomInfo SfzrejRomDesc[] = {
-	{ "sfzrej.03c",		0x080000, 0x2c69cf4c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzrej.03c",		0x080000, 0x6a03da4e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzrej.05a",		0x080000, 0xfa9ceda6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfz.06",			0x080000, 0x806e8f38, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -17337,7 +17337,7 @@ STD_ROM_FN(Sfzrej)
 
 struct BurnDriver BurnDrvCpsSfzrej = {
 	"sfzrej", "sfa", NULL, NULL, "2026",
-	"Street Fighter Zero Restoration (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero Restoration (Hack, Japan RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfzrejRomInfo, SfzrejRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

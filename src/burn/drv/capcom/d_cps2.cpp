@@ -18037,6 +18037,51 @@ struct BurnDriver BurnDrvCpsSsf2re = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC1)
+// 2026-12-01
+static struct BurnRomInfo Ssf2tbreRomDesc[] = {
+	{ "ssf2tbre.03b",	0x080000, 0xeb09c07f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2tbre.04t",	0x080000, 0x5c135e1d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssftj.05",		0x080000, 0xa7e35fbc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssfj.06tb",		0x080000, 0x0737c30d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2tbre.07t",	0x080000, 0x8aa469a3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "ssf2re.13m",		0x200000, 0x75dac0eb, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.15m",		0x200000, 0x84dcc039, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.17m",		0x200000, 0xbfcaf206, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.19m",		0x200000, 0x13a55fd3, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.14m",		0x100000, 0x98802096, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.16m",		0x100000, 0xab2c4a5e, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.18m",		0x100000, 0x462ac669, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.20m",		0x100000, 0x1e42a286, CPS2_GFX | BRF_GRA },
+
+	{ "ssf.01",		0x020000, 0xeb247e8c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "ssf.q01",		0x080000, 0xa6f9da5c, CPS2_QSND | BRF_SND },
+	{ "ssf.q02",		0x080000, 0x8c66ae26, CPS2_QSND | BRF_SND },
+	{ "ssf.q03",		0x080000, 0x695cc2ca, CPS2_QSND | BRF_SND },
+	{ "ssf.q04",		0x080000, 0x9d9ebe32, CPS2_QSND | BRF_SND },
+	{ "ssf.q05",		0x080000, 0x4770e7b7, CPS2_QSND | BRF_SND },
+	{ "ssf.q06",		0x080000, 0x4e79c951, CPS2_QSND | BRF_SND },
+	{ "ssf.q07",		0x080000, 0xcdd14313, CPS2_QSND | BRF_SND },
+	{ "ssf.q08",		0x080000, 0x6f5a088c, CPS2_QSND | BRF_SND },
+
+	{ "ssf2tbj.key",	0x000014, 0xbcc2e017, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Ssf2tbre)
+STD_ROM_FN(Ssf2tbre)
+
+struct BurnDriver BurnDrvCpsSsf2tbre = {
+	"ssf2tbre", "ssf2", NULL, NULL, "2026",
+	"Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC1)\0", "Linkup feature not implemented", "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Ssf2tbreRomInfo, Ssf2tbreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Ssf2tbInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // Super Street Fighter II EX: The Ultimate Championship (Hack, USA RC15)
 // 2026-11-18
 static struct BurnRomInfo Ssf2tucRomDesc[] = {

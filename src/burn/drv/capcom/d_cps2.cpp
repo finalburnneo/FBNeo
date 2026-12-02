@@ -17197,26 +17197,26 @@ struct BurnDriver BurnDrvCpsMshvsfexj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC1)
-// 2026-10-06
+// Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC2)
+// 2026-12-01
 static struct BurnRomInfo NwarrreRomDesc[] = {
-	{ "vphre.03f",		0x080000, 0x8bb491f7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.04c",		0x080000, 0x5a592e49, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.05d",		0x080000, 0x832ea9f4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.03f",		0x080000, 0x6b0dc5c2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.04c",		0x080000, 0x949779aa, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.05d",		0x080000, 0xca91a84e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.06c",		0x080000, 0xac3bd3d5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.07b",		0x080000, 0x0761309f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.08b",		0x080000, 0x5a5c2bf5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphj.09b",		0x080000, 0x823d6d99, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.10b",		0x080000, 0xdaa98fe2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.09b",		0x080000, 0xd39f8352, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.10b",		0x080000, 0x36e38766, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vphre.13m",		0x400000, 0xda6e5f0d, CPS2_GFX | BRF_GRA },
 	{ "vphre.15m",		0x400000, 0x82fe8661, CPS2_GFX | BRF_GRA },
 	{ "vph.17m",		0x400000, 0x4f2408e0, CPS2_GFX | BRF_GRA },
 	{ "vphre.19m",		0x400000, 0xd3789851, CPS2_GFX | BRF_GRA },
-	{ "vph.14m",		0x400000, 0x7a0e1add, CPS2_GFX | BRF_GRA },
-	{ "vph.16m",		0x400000, 0x2f41ca75, CPS2_GFX | BRF_GRA },
-	{ "vph.18m",		0x400000, 0x64498eed, CPS2_GFX | BRF_GRA },
-	{ "vph.20m",		0x400000, 0x17f2433f, CPS2_GFX | BRF_GRA },
+	{ "vphre.14m",		0x400000, 0x83f8a6a8, CPS2_GFX | BRF_GRA },
+	{ "vphre.16m",		0x400000, 0x42c83054, CPS2_GFX | BRF_GRA },
+	{ "vphre.18m",		0x400000, 0x0fad6420, CPS2_GFX | BRF_GRA },
+	{ "vphre.20m",		0x400000, 0x05bd7f57, CPS2_GFX | BRF_GRA },
 
 	{ "vph.01",			0x020000, 0x5045dcac, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "vph.02",			0x020000, 0x86b60e59, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
@@ -17232,7 +17232,7 @@ STD_ROM_FN(Nwarrre)
 
 struct BurnDriver BurnDrvCpsNwarrre = {
 	"nwarrre", "nwarr", NULL, NULL, "2026",
-	"Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, NwarrreRomInfo, NwarrreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

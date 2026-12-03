@@ -1020,6 +1020,50 @@ inline bool IS_FLOAT_NAN_MUL(UINT32 a, UINT32 b)
 
 static inline UINT32 FLOAT_FLUSH_DENORMAL(UINT32 r)     { return IS_FLOAT_DENORMAL_OR_ZERO(r) ? (r & FLOAT_SIGN_MASK) : r; }
 
+// the result of an operation, given exactly as hi + lo (two doubles), rounded once to a float
+// the way MODE1 asks: to nearest even, or toward zero with TRUNCATE (the host's float maths
+// only rounds to nearest). an overflow gives a signed infinity in both modes, which the callers
+// turn into the largest finite under TRUNCATE
+static UINT32 fp_round(double hi, double lo)
+{
+	union { float f; UINT32 u; } r;
+	r.f = (float)hi;	// to nearest
+
+	if (lo == 0.0 && (double)r.f == hi) return r.u;
+
+	if (m_core->mode1 & MODE1_TRUNCATE) {
+		if (fabs(hi) >= 340282366920938463463374607431768211456.0) return (hi < 0.0) ? 0xff800000 : 0x7f800000;	// 2^128
+		// one step toward zero when rounding to nearest went past the exact value, or when it is
+		// exact in hi but lo takes the value below it
+		double d = (double)r.f;
+		if (fabs(d) > fabs(hi) || (d == hi && lo != 0.0 && ((lo < 0.0) != (hi < 0.0))))
+			r.u--;
+		return r.u;
+	}
+
+	// to nearest: hi alone decides, but on a tie between two floats lo breaks it
+	if (lo != 0.0 && (r.u & 0x7f800000) != 0x7f800000) {
+		union { float f; UINT32 u; } o;
+		double d = (double)r.f;
+		o.u = (fabs(d) > fabs(hi)) ? r.u - 1 : r.u + 1;	// the float on the other side of hi
+		if (fabs(d - hi) == fabs((double)o.f - hi)) {
+			INT32 away = ((lo < 0.0) == (hi < 0.0));	// lo moves the value away from zero
+			INT32 o_away = (fabs((double)o.f) > fabs(d));
+			if (away == o_away) r.u = o.u;
+		}
+	}
+	return r.u;
+}
+
+// x + y exactly, as hi + lo (two floats always add up within the double range)
+static inline void fp_two_sum(double a, double b, double *hi, double *lo)
+{
+	double s = a + b;
+	double bb = s - a;
+	*hi = s;
+	*lo = (a - (s - bb)) + (b - bb);
+}
+
 
 /*****************************************************************************/
 
@@ -1116,7 +1160,9 @@ static SHARC_REG FADD(int fx, int fy)
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.f = x.f + y.f;
+		double hi, lo;
+		fp_two_sum(x.f, y.f, &hi, &lo);
+		r.r = fp_round(hi, lo);
 
 		if (IS_FLOAT_INFINITY(r.r))
 		{
@@ -1153,7 +1199,9 @@ static SHARC_REG FSUB(int fx, int fy)
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.f = x.f - y.f;
+		double hi, lo;
+		fp_two_sum(x.f, -(double)y.f, &hi, &lo);
+		r.r = fp_round(hi, lo);
 
 		if (IS_FLOAT_INFINITY(r.r))
 		{
@@ -1187,11 +1235,13 @@ static SHARC_REG FAVG(int fx, int fy)
 	}
 	else
 	{
-		// TODO: this loses one bit of range due to the intermediate sub being constrained to single precision
+		// the exact sum halved, rounded once
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.f = (x.f + y.f) * 0.5f;
+		double hi, lo;
+		fp_two_sum(x.f, y.f, &hi, &lo);
+		r.r = fp_round(hi * 0.5, lo * 0.5);
 
 		if (IS_FLOAT_INFINITY(r.r))
 		{
@@ -1308,8 +1358,11 @@ static SHARC_REG_PAIR FADD_FSUB(int fx, int fy)
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.first.f = x.f + y.f;
-		r.second.f = x.f - y.f;
+		double hi, lo;
+		fp_two_sum(x.f, y.f, &hi, &lo);
+		r.first.r = fp_round(hi, lo);
+		fp_two_sum(x.f, -(double)y.f, &hi, &lo);
+		r.second.r = fp_round(hi, lo);
 
 		if (IS_FLOAT_INFINITY(r.first.r))
 		{
@@ -1408,13 +1461,23 @@ static SHARC_REG FMUL(int fx, int fy)
 	}
 	else
 	{
-		r.f = FREG(fx) * FREG(fy);
+		// the multiplier flushes denormal operands, and a result below the normal range to zero
+		SHARC_REG x, y;
+		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
+		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
+		r.r = fp_round((double)x.f * (double)y.f, 0.0);
 
 		m_core->astat |= (r.r & FLOAT_SIGN_MASK) ? MN : 0;
-		m_core->astat |= IS_FLOAT_INFINITY(r.r) ? MV : 0;
-		m_core->astat |= IS_FLOAT_DENORMAL(r.r) ? MU : 0;
-		m_core->stky |= IS_FLOAT_INFINITY(r.r) ? MVS : 0;
-		m_core->stky |= IS_FLOAT_DENORMAL(r.r) ? MUS : 0;
+		if (IS_FLOAT_INFINITY(r.r)) {
+			m_core->astat |= MV;
+			m_core->stky |= MVS;
+			if (!IS_FLOAT_INFINITY(x.r) && !IS_FLOAT_INFINITY(y.r) && (m_core->mode1 & MODE1_TRUNCATE))
+				r.r = (r.r & FLOAT_SIGN_MASK) | 0x7f7fffff;
+		} else if (IS_FLOAT_DENORMAL_OR_ZERO(r.r) && !IS_FLOAT_ZERO(x.r) && !IS_FLOAT_ZERO(y.r)) {
+			m_core->astat |= MU;
+			m_core->stky |= MUS;
+			r.r &= FLOAT_SIGN_MASK;
+		}
 	}
 	return r;
 }
@@ -1785,8 +1848,9 @@ static void compute_fadd_abs(int fn, int fx, int fy)
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.f = x.f + y.f;
-		r.r &= ~FLOAT_SIGN_MASK;
+		double hi, lo;
+		fp_two_sum(x.f, y.f, &hi, &lo);
+		r.r = fp_round(hi, lo) & ~FLOAT_SIGN_MASK;
 
 		if (r.r == FLOAT_EXPONENT_MASK) // sign bit won't be set, avoid redundant masking
 		{
@@ -1824,8 +1888,9 @@ static void compute_fsub_abs(int fn, int fx, int fy)
 		SHARC_REG x, y;
 		x.r = FLOAT_FLUSH_DENORMAL(REG(fx));
 		y.r = FLOAT_FLUSH_DENORMAL(REG(fy));
-		r.f = x.f - y.f;
-		r.r &= ~FLOAT_SIGN_MASK;
+		double hi, lo;
+		fp_two_sum(x.f, -(double)y.f, &hi, &lo);
+		r.r = fp_round(hi, lo) & ~FLOAT_SIGN_MASK;
 
 		if (r.r == FLOAT_EXPONENT_MASK) // sign bit won't be set, avoid redundant masking
 		{
@@ -2084,7 +2149,7 @@ static void compute_fix(int rn, int fx)
 static void compute_float_scaled(int fn, int rx, int ry)
 {
 	SHARC_REG x;
-	x.f = float(INT32(REG(rx)));
+	x.r = fp_round((double)(INT32)REG(rx), 0.0);
 
 	// verified
 	CLEAR_ALU_FLAGS();
@@ -2105,7 +2170,7 @@ static void compute_float_scaled(int fn, int rx, int ry)
 static void compute_float(int fn, int rx)
 {
 	// verified
-	FREG(fn) = (float)(INT32)REG(rx);
+	REG(fn) = fp_round((double)(INT32)REG(rx), 0.0);
 
 	CLEAR_ALU_FLAGS();
 	// AN

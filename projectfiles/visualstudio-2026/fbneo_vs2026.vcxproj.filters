@@ -2275,6 +2275,9 @@
     <ClCompile Include="..\..\src\burn\drv\sega\d_model1.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\d_model2.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\d_outrun.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
@@ -2342,6 +2345,9 @@
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5292.cpp">
+      <Filter>burn\drv\sega</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5881.cpp">
       <Filter>burn\drv\sega</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\sega_dsb.cpp">
@@ -2888,6 +2894,9 @@
       <Filter>burn\snd</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\snd\multipcm.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\scsp.cpp">
       <Filter>burn\snd</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\snd\namco_snd.cpp">

@@ -350,6 +350,7 @@
     <ClCompile Include="..\..\src\burn\snd\exidy440_snd.cpp" />
     <ClCompile Include="..\..\src\burn\snd\i5000.cpp" />
     <ClCompile Include="..\..\src\burn\snd\multipcm.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\scsp.cpp" />
     <ClCompile Include="..\..\src\burn\snd\s14001a.cpp" />
     <ClCompile Include="..\..\src\burn\snd\t6w28.cpp" />
     <ClCompile Include="..\..\src\burn\snd\tiamc1_snd.cpp" />
@@ -1042,6 +1043,7 @@ del %(Filename).exe</Command>
     <ClCompile Include="..\..\src\burn\drv\sega\d_dotrikun.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\d_hangon.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\d_model1.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\sega\d_model2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\d_outrun.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\d_segae.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\d_segag80v.cpp" />
@@ -1061,6 +1063,7 @@ del %(Filename).exe</Command>
     <ClCompile Include="..\..\src\burn\devices\mc8123.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5195.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5292.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5881.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_dsb.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sys16_fd1094.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\model1_io.cpp" />

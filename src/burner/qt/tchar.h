@@ -1,67 +1,72 @@
-#ifndef __PORT_TYPEDEFS_H
-#define __PORT_TYPEDEFS_H
+#pragma once
 
-#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <ctype.h>
+#include <stdarg.h>
+#include <time.h>
 #include <wchar.h>
 
-#include "inp_keys.h"
-#define TCHAR char
-#define _T(x) x
-#define _tfopen fopen
-#define _tcstol strtol
-#define _tcsstr strstr
-#define _istspace(x) isspace(x)
-#define _stprintf sprintf
-#define _tcslen strlen
-#define _tcsicmp(a, b) strcasecmp(a, b)
-#define _tcscpy(to, from) strcpy(to, from)
-#define _fgetts fgets
-#define _strnicmp(s1, s2, n) strncasecmp(s1, s2, n)
-#define _sntprintf  snprintf
-#define _tcscmp     strcmp
-#define _tcsncmp strncmp
-#define _tcsncpy strncpy
-#define _stscanf sscanf
-#define _ftprintf fprintf
+typedef char TCHAR;
 
-#ifdef _MSC_VER
-#include <tchar.h>
-#define strncasecmp(s1, s2, n) _strnicmp(s1, s2, n)
-#define strcasecmp(x, y) _stricmp(x, y)
-#define snprintf _snprintf
-#else
-#define _stricmp(x, y) strcasecmp(x,y)
-
-typedef struct { int x, y, width, height; } RECT;
-#undef __cdecl
-#define __cdecl
-
-//#define bprintf(...) {}
+#ifndef _T
+#define _T(x)           x
 #endif
+#define _TEXT(x)        x
 
-#undef __fastcall
-#undef _fastcall
-#define __fastcall			/*what does this correspond to?*/
-#define _fastcall			/*same as above - what does this correspond to?*/
-#define ANSIToTCHAR(str, foo, bar) (str)
+#define _tcslen         strlen
+#define _tcscpy         strcpy
+#define _tcsncpy        strncpy
+#define _tcscat         strcat
+#define _tcsncat        strncat
+#define _tcscmp         strcmp
+#define _tcsncmp        strncmp
+#define _tcsicmp        strcasecmp
+#define _tcsnicmp       strncasecmp
+#define _stricmp        strcasecmp
+#define _strnicmp       strncasecmp
+#define _tcschr         strchr
+#define _tcsrchr        strrchr
+#define _tcsstr         strstr
+#define _tcstok         strtok
+#define _tcspbrk        strpbrk
+#define _tcsspn         strspn
+#define _tcscspn        strcspn
+#define _tcsdup         strdup
+#define _tcstol         strtol
+#define _tcstoul        strtoul
+#define _tcstod         strtod
+#define _ttoi           atoi
+#define _tstoi          atoi
+#define _ttol           atol
+#define _totlower       tolower
+#define _totupper       toupper
+#define _tasctime       asctime
 
-/* for Windows / Xbox 360 (below VS2010) - typedefs for missing stdint.h types such as uintptr_t?*/
+#define _istspace       isspace
+#define _istdigit       isdigit
+#define _istalpha       isalpha
+#define _istalnum       isalnum
+#define _istupper       isupper
+#define _istlower       islower
+#define _istprint       isprint
 
-/*FBA defines*/
-#define PUF_TEXT_NO_TRANSLATE	(0)
-#define PUF_TYPE_ERROR		(1)
+#define _stprintf       sprintf
+#define _sntprintf      snprintf
+#define _vstprintf      vsprintf
+#define _vsntprintf     vsnprintf
+#define _ftprintf       fprintf
+#define _vftprintf      vfprintf
+#define _tprintf        printf
+#define _stscanf        sscanf
+#define _ftscanf        fscanf
 
-extern TCHAR szAppBurnVer[16];
-
-typedef int HWND;
-
-extern int bDrvOkay;
-extern int bRunPause;
-#ifdef __cplusplus
-extern bool bAlwaysProcessKeyboardInput;
-#endif
-extern HWND hScrnWnd;		// Handle to the screen window
-
-extern void InpDIPSWResetDIPs (void);
-
-#endif
+#define _tfopen         fopen
+#define _fgetts         fgets
+#define _fputts         fputs
+#define _tremove        remove
+#define _trename        rename
+#define _tunlink        unlink
+#define _tgetenv        getenv

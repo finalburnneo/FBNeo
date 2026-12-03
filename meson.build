@@ -63,6 +63,10 @@ frontend_defs = ['-DBUILD_' + frontend.to_upper()]
 if frontend == 'win32'
     frontend_defs += ['-DUNICODE', '-D_UNICODE']
 endif
+if frontend == 'qt'
+    frontend_defs += ['-DINCLUDE_FLACMP3_SUPPORT']
+    frontend_defs += ['-DINCLUDE_RUNAHEAD_SUPPORT', '-DINCLUDE_REWIND_SUPPORT']
+endif
 
 # Warning flags shared by the cpu and burn_drv static libraries (identical set).
 common_cpp_warning_args = []
@@ -385,4 +389,7 @@ executable(
     cpp_args: defs + cpp_warning_args,
     link_args: link_args,
     win_subsystem: frontend == 'win32' ? 'windows' : 'console',
+    override_options: is_variable('frontend_override_options') ? frontend_override_options : [],
+    build_rpath: is_variable('frontend_rpath') ? frontend_rpath : '',
+    install_rpath: is_variable('frontend_rpath') ? frontend_rpath : '',
 )

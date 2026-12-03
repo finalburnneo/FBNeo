@@ -35,10 +35,7 @@ static UINT32 nAudActive = 0;
 #elif defined (_XBOX)
 	extern struct AudOut AudOutXAudio2;
 #elif defined (BUILD_QT)
-#ifdef BUILD_QT_LINUX
-    extern struct AudOut AudOutPulseSimple;
-#endif
-    extern struct AudOut AudOutQtSound;
+	extern struct AudOut AudOutSDL3;
 #endif
 
 static struct AudOut *pAudOut[]=
@@ -62,10 +59,7 @@ static struct AudOut *pAudOut[]=
 #elif defined (_XBOX)
 	&AudOutXAudio2,
 #elif defined (BUILD_QT)
-#ifdef BUILD_QT_LINUX
-    &AudOutPulseSimple,
-#endif
-    &AudOutQtSound,
+	&AudOutSDL3,
 #endif
 };
 

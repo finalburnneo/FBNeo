@@ -123,6 +123,9 @@ static bool MMXSupport()
 	#if defined (BUILD_WIN32) && defined (BUILD_X64_EXE) && !defined (_M_ARM64)
 		return 1;
 	#endif
+	#if defined (BUILD_QT)
+		return 1;
+	#endif
 	return 0;
 #endif
 }

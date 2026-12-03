@@ -1890,10 +1890,10 @@ static INT32 CyberbotsExInit()
 }
 
 // Cyberbots EX (Hack, USA RC1)
-// 2026-12-01
+// 2026-12-02
 static struct BurnRomInfo CybotsexRomDesc[] = {
 	{ "cybex.03",		0x0080000, 0x62af0d50, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "cybex.04",		0x0080000, 0xff8202a8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybex.04",		0x0080000, 0xd4109373, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.05",			0x0080000, 0xec40408e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.06",			0x0080000, 0x1ad0bed2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.07",			0x0080000, 0x6245a39a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -1919,7 +1919,7 @@ static struct BurnRomInfo CybotsexRomDesc[] = {
 	{ "cybex.26m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
 	{ "cybex.28m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
 
-	{ "cybex.01",		0x0020000, 0xc8d69187, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "cybex.01",		0x0020000, 0x700711d5, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "cybex.02",		0x0020000, 0x82e5d79a, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
 	{ "cyb.11m",		0x0200000, 0x362ccab2, CPS2_QSND | BRF_SND },
@@ -1944,10 +1944,10 @@ struct BurnDriver BurnDrvCpsCybotsex = {
 };
 
 // Cyberbots EX (Hack, Japan RC1)
-// 2026-12-01
+// 2026-12-02
 static struct BurnRomInfo CybotsexjRomDesc[] = {
 	{ "cybexj.03",		0x0080000, 0xf842b1d1, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "cybexj.04",		0x0080000, 0x68e58d96, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybexj.04",		0x0080000, 0x43771c4d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.05",			0x0080000, 0xec40408e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.06",			0x0080000, 0x1ad0bed2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.07",			0x0080000, 0x6245a39a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -1973,7 +1973,7 @@ static struct BurnRomInfo CybotsexjRomDesc[] = {
 	{ "cybex.26m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
 	{ "cybex.28m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
 
-	{ "cybex.01",		0x0020000, 0xc8d69187, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "cybex.01",		0x0020000, 0x700711d5, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "cybex.02",		0x0020000, 0x82e5d79a, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
 	{ "cyb.11m",		0x0200000, 0x362ccab2, CPS2_QSND | BRF_SND },

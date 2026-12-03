@@ -17992,10 +17992,10 @@ struct BurnDriver BurnDrvCpsSsf2tgmc = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Super Street Fighter II: The New Challengers (Hack, English Restoration RC1)
-// 2026-12-01
+// Super Street Fighter II: The New Challengers (Hack, English Restoration RC2)
+// 2026-12-02
 static struct BurnRomInfo Ssf2reRomDesc[] = {
-	{ "ssf2re.03b",		0x080000, 0x39b4f1db, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2re.03b",		0x080000, 0x545d369f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssf2re.04a",		0x080000, 0x3591f644, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssfj.05",		0x080000, 0x0918d19a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssfj.06b",		0x080000, 0x014e0c6d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -18029,7 +18029,7 @@ STD_ROM_FN(Ssf2re)
 
 struct BurnDriver BurnDrvCpsSsf2re = {
 	"ssf2re", "ssf2", NULL, NULL, "2026",
-	"Super Street Fighter II: The New Challengers (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Super Street Fighter II: The New Challengers (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Ssf2reRomInfo, Ssf2reRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -18037,10 +18037,10 @@ struct BurnDriver BurnDrvCpsSsf2re = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC1)
-// 2026-12-01
+// Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC2)
+// 2026-12-02
 static struct BurnRomInfo Ssf2tbreRomDesc[] = {
-	{ "ssf2tbre.03b",	0x080000, 0xeb09c07f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2tbre.03b",	0x080000, 0xc792848a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssf2tbre.04t",	0x080000, 0x5c135e1d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssftj.05",		0x080000, 0xa7e35fbc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "ssfj.06tb",		0x080000, 0x0737c30d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -18074,7 +18074,7 @@ STD_ROM_FN(Ssf2tbre)
 
 struct BurnDriver BurnDrvCpsSsf2tbre = {
 	"ssf2tbre", "ssf2", NULL, NULL, "2026",
-	"Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC1)\0", "Linkup feature not implemented", "Strygo", "CPS2",
+	"Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC2)\0", "Linkup feature not implemented", "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Ssf2tbreRomInfo, Ssf2tbreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

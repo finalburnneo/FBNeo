@@ -68,6 +68,7 @@ static UINT8 *DrvDPRAM;         // 0x01c00000, shared with the i/o board
 static UINT8 *DrvCommRAM;       // 0x01a00000, the link board's shared memory
 static UINT32 *DrvTexRAM[2];    // 0x12000000 / 0x12400000
 static UINT8 *DrvLumaRAM;       // 0x12800000
+static UINT16 *DrvFbRAM;        // 0x11600000, the two 512x512 frame buffers (last bronx only)
 static UINT32 *DrvTgpProgram;   // uploaded by the i960
 static UINT64 *DrvTgpx4Program;
 static UINT8 *DrvSndRAM;
@@ -369,6 +370,7 @@ struct m2_geo_mesh {
 static m2_raster raster;
 static m2_geo geo;
 static INT32 geo_mesh;          // last bronx's geometrizer program
+static INT32 has_fb;            // the i960 draws in the frame buffers (render test mode)
 static INT32 geo_compact;       // top skater's geometrizer program
 static INT32 geo_compact_now;   // in a compact object data command (11)
 static m2_geo_mesh *mesh;
@@ -4897,6 +4899,10 @@ static INT32 MemIndex()
 
     RamEnd          = Next;
 
+    if (has_fb) {
+        DrvFbRAM    = (UINT16*)Next; Next += 0x100000;
+    }
+
     R3DPal          = (UINT16*)Next; Next += 0x0002000;
     R3DXlat         = (UINT16*)Next; Next += 0x000c000;
     R3DLuma         = Next; Next += 0x0008000;
@@ -4916,6 +4922,7 @@ static INT32 DrvDoReset(INT32 clear_mem)
 
     if (clear_mem) {
         memset(AllRam, 0, RamEnd - AllRam);
+        if (has_fb) memset(DrvFbRAM, 0, 0x100000);
         memset(RasterTexRAM, 0, 0x20000);
         memset(RasterLogRAM, 0, 0x8000);
         memset(PolyRAM0, 0, 0x20000);
@@ -5409,6 +5416,7 @@ static INT32 DrvInit()
         }
         i960SetBurst(0x12800000, 0x1281ffff, 1);
     }
+    if (has_fb) i960MapMemory((UINT8*)DrvFbRAM, 0x11600000, 0x116fffff, MAP_READ | MAP_WRITE);
     i960SetBurst(0x01800000, 0x0181bfff, 1);
     i960SetReadByteHandler(main_read_byte);
     i960SetReadWordHandler(main_read_word);
@@ -5593,6 +5601,7 @@ static INT32 DrvExit()
     BurnFree(MeshPool);
     mesh = NULL;
     geo_mesh = 0;
+    has_fb = 0;
     geo_compact = 0;
     BurnFree(DrvProtRAM);
     prot_0229 = 0;
@@ -5761,6 +5770,33 @@ static void compose_job(INT32 part)
     }
 }
 
+// render test mode: the i960 draws in the frame buffers, shown instead of the 3d (last bronx's
+// title screen). its 15-bit colours go through the tilemaps' colour table
+static void draw_framebuffer()
+{
+    UINT16 *fb = DrvFbRAM + (frame_number & 1) * 0x40000;
+    UINT32 lut[3][32];
+
+    for (INT32 i = 0; i < 32; i++) {
+        lut[0][i] = gamma_table[DrvColorXlat[(0x0080 >> 1) + (i << 8)] & 0xff] << 16;
+        lut[1][i] = gamma_table[DrvColorXlat[(0x4080 >> 1) + (i << 8)] & 0xff] << 8;
+        lut[2][i] = gamma_table[DrvColorXlat[(0x8080 >> 1) + (i << 8)] & 0xff];
+    }
+
+    for (INT32 y = 0; y < nScreenHeight; y++) {
+        INT32 fy = HiresMapY[y] + (512 - 384) - crtc_yoffset;
+        UINT32 *dst = Frame3D + y * nScreenWidth;
+        memset(Fill3D + y * nScreenWidth, 1, nScreenWidth);
+
+        for (INT32 x = 0; x < nScreenWidth; x++) {
+            INT32 fx = HiresMapX[x] - crtc_xoffset;
+            if ((fx | fy) & ~0x1ff) { dst[x] = 0; continue; }
+            UINT16 c = BURN_ENDIAN_SWAP_INT16(fb[fy * 512 + fx]);
+            dst[x] = lut[0][(c >> 5) & 0x1f] | lut[1][(c >> 10) & 0x1f] | lut[2][c & 0x1f];
+        }
+    }
+}
+
 static INT32 DrvDraw()
 {
     // the color tables can change any entry
@@ -5795,8 +5831,9 @@ static INT32 DrvDraw()
         frame3d_gen = async_gen;
     }
 
-    if (render_test_mode || !(nBurnLayer & 2)) {    // test mode: direct framebuffer drawing, not emulated
-        memset(Fill3D, 0, nScreenWidth * nScreenHeight);
+    if (render_test_mode || !(nBurnLayer & 2)) {
+        if (render_test_mode && has_fb && (nBurnLayer & 2)) draw_framebuffer();
+        else memset(Fill3D, 0, nScreenWidth * nScreenHeight);
         frame3d_serial = 0;
     } else {
         INT32 n = draw_list_pick();
@@ -6305,6 +6342,13 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
         ba.nLen   = RamEnd - AllRam;
         ba.szName = "All Ram";
         BurnAcb(&ba);
+
+        if (has_fb) {
+            ba.Data   = DrvFbRAM;
+            ba.nLen   = 0x100000;
+            ba.szName = "Frame buffers";
+            BurnAcb(&ba);
+        }
     }
 
     if (nAction & ACB_DRIVER_DATA) {
@@ -8518,6 +8562,7 @@ STD_ROM_FN(lastbrnx)
 static INT32 LastbrnxInit()
 {
     geo_mesh = 1;
+    has_fb = 1;
     board_2a = 1;
     board_2b = 1;
     data_mirror = 2;

@@ -1850,3 +1850,149 @@ struct BurnDriver BurnDrvCpsSfz3dup = {
 	UpperBackportInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
+
+// Cyberbots EX: 8 MiB program, 64 MiB graphics, 8 MiB QSound samples (cybex.q4 is 0xFF padding)
+static struct BurnInputInfo CyberbotsExInputList[] = {
+	{"P1 Coin"          , BIT_DIGITAL  , CpsInp020+4, "p1 coin"   },
+	{"P1 Start"         , BIT_DIGITAL  , CpsInp020+0, "p1 start"  },
+	{"P1 Up"            , BIT_DIGITAL  , CpsInp001+3, "p1 up"     },
+	{"P1 Down"          , BIT_DIGITAL  , CpsInp001+2, "p1 down"   },
+	{"P1 Left"          , BIT_DIGITAL  , CpsInp001+1, "p1 left"   },
+	{"P1 Right"         , BIT_DIGITAL  , CpsInp001+0, "p1 right"  },
+	{"P1 Low Attack"    , BIT_DIGITAL  , CpsInp001+4, "p1 fire 1" },
+	{"P1 High Attack"   , BIT_DIGITAL  , CpsInp001+5, "p1 fire 2" },
+	{"P1 Boost"         , BIT_DIGITAL  , CpsInp001+6, "p1 fire 3" },
+	{"P1 Weapon"        , BIT_DIGITAL  , CpsInp001+7, "p1 fire 4" },
+
+	{"P2 Coin"          , BIT_DIGITAL  , CpsInp020+5, "p2 coin"   },
+	{"P2 Start"         , BIT_DIGITAL  , CpsInp020+1, "p2 start"  },
+	{"P2 Up"            , BIT_DIGITAL  , CpsInp000+3, "p2 up"     },
+	{"P2 Down"          , BIT_DIGITAL  , CpsInp000+2, "p2 down"   },
+	{"P2 Left"          , BIT_DIGITAL  , CpsInp000+1, "p2 left"   },
+	{"P2 Right"         , BIT_DIGITAL  , CpsInp000+0, "p2 right"  },
+	{"P2 Low Attack"    , BIT_DIGITAL  , CpsInp000+4, "p2 fire 1" },
+	{"P2 High Attack"   , BIT_DIGITAL  , CpsInp000+5, "p2 fire 2" },
+	{"P2 Boost"         , BIT_DIGITAL  , CpsInp000+6, "p2 fire 3" },
+	{"P2 Weapon"        , BIT_DIGITAL  , CpsInp000+7, "p2 fire 4" },
+
+	{"Reset"            , BIT_DIGITAL  , &CpsReset  , "reset"     },
+	{"Diagnostic"       , BIT_DIGITAL  , CpsInp021+1, "diag"      },
+	{"Service"          , BIT_DIGITAL  , CpsInp021+2, "service"   },
+	{"Volume Up"        , BIT_DIGITAL  , &Cps2VolUp , "volumeup"  },
+	{"Volume Down"      , BIT_DIGITAL  , &Cps2VolDwn, "volumedown"},
+};
+
+STDINPUTINFO(CyberbotsEx)
+
+static INT32 CyberbotsExInit()
+{
+	return Cps2PlusInit(23);
+}
+
+// Cyberbots EX (Hack, USA RC1)
+// 2026-12-02
+static struct BurnRomInfo CybotsexRomDesc[] = {
+	{ "cybex.03",		0x0080000, 0x62af0d50, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybex.04",		0x0080000, 0xd4109373, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.05",			0x0080000, 0xec40408e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.06",			0x0080000, 0x1ad0bed2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.07",			0x0080000, 0x6245a39a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.08",			0x0080000, 0x4b48e223, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.09",			0x0080000, 0xe15238f6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybex.10",		0x0080000, 0x8cfbcc27, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybex.prg",		0x0400000, 0x769dc981, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "cybex.13m",		0x0400000, 0xc0e53c31, CPS2_GFX | BRF_GRA },
+	{ "cybex.15m",		0x0400000, 0x28437e3f, CPS2_GFX | BRF_GRA },
+	{ "cybex.17m",		0x0400000, 0xb1c5db8c, CPS2_GFX | BRF_GRA },
+	{ "cybex.19m",		0x0400000, 0xafcac21f, CPS2_GFX | BRF_GRA },
+	{ "cybex.14m",		0x0400000, 0xd34cf2ae, CPS2_GFX | BRF_GRA },
+	{ "cybex.16m",		0x0400000, 0xedb473b0, CPS2_GFX | BRF_GRA },
+	{ "cybex.18m",		0x0400000, 0xf8680b78, CPS2_GFX | BRF_GRA },
+	{ "cybex.20m",		0x0400000, 0x548f798f, CPS2_GFX | BRF_GRA },
+	{ "cybex.21m",		0x0400000, 0xfd3b19a8, CPS2_GFX | BRF_GRA },
+	{ "cybex.23m",		0x0400000, 0x85398ce4, CPS2_GFX | BRF_GRA },
+	{ "cybex.25m",		0x0400000, 0xd0d0b89c, CPS2_GFX | BRF_GRA },
+	{ "cybex.27m",		0x0400000, 0x952e2367, CPS2_GFX | BRF_GRA },
+	{ "cybex.22m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.24m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.26m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.28m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+
+	{ "cybex.01",		0x0020000, 0x700711d5, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "cybex.02",		0x0020000, 0x82e5d79a, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "cyb.11m",		0x0200000, 0x362ccab2, CPS2_QSND | BRF_SND },
+	{ "cyb.12m",		0x0200000, 0x7066e9cc, CPS2_QSND | BRF_SND },
+	{ "cybex.q3",		0x0200000, 0x5860f5ce, CPS2_QSND | BRF_SND },
+	{ "cybex.q4",		0x0200000, 0x9a4109e5, CPS2_QSND | BRF_SND },
+
+	{ "cybotsj.key",	0x0000014, 0xd4d560b7, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Cybotsex)
+STD_ROM_FN(Cybotsex)
+
+struct BurnDriver BurnDrvCpsCybotsex = {
+	"cybotsex", "cybots", NULL, NULL, "2026",
+	"Cyberbots EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, 0,
+	NULL, CybotsexRomInfo, CybotsexRomName, NULL, NULL, NULL, NULL, CyberbotsExInputInfo, NULL,
+	CyberbotsExInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Cyberbots EX (Hack, Japan RC1)
+// 2026-12-02
+static struct BurnRomInfo CybotsexjRomDesc[] = {
+	{ "cybexj.03",		0x0080000, 0xf842b1d1, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybexj.04",		0x0080000, 0x43771c4d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.05",			0x0080000, 0xec40408e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.06",			0x0080000, 0x1ad0bed2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.07",			0x0080000, 0x6245a39a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.08",			0x0080000, 0x4b48e223, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.09",			0x0080000, 0xe15238f6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cyb.10",			0x0080000, 0x75f4003b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybex.prg",		0x0400000, 0x769dc981, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "cyb.13m",		0x0400000, 0xf0dce192, CPS2_GFX | BRF_GRA },
+	{ "cyb.15m",		0x0400000, 0x187aa39c, CPS2_GFX | BRF_GRA },
+	{ "cyb.17m",		0x0400000, 0x8a0e4b12, CPS2_GFX | BRF_GRA },
+	{ "cyb.19m",		0x0400000, 0x34b62612, CPS2_GFX | BRF_GRA },
+	{ "cyb.14m",		0x0400000, 0xc1537957, CPS2_GFX | BRF_GRA },
+	{ "cyb.16m",		0x0400000, 0x15349e86, CPS2_GFX | BRF_GRA },
+	{ "cyb.18m",		0x0400000, 0xd83e977d, CPS2_GFX | BRF_GRA },
+	{ "cyb.20m",		0x0400000, 0x77cdad5c, CPS2_GFX | BRF_GRA },
+	{ "cybex.21m",		0x0400000, 0xfd3b19a8, CPS2_GFX | BRF_GRA },
+	{ "cybex.23m",		0x0400000, 0x85398ce4, CPS2_GFX | BRF_GRA },
+	{ "cybex.25m",		0x0400000, 0xd0d0b89c, CPS2_GFX | BRF_GRA },
+	{ "cybex.27m",		0x0400000, 0x952e2367, CPS2_GFX | BRF_GRA },
+	{ "cybex.22m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.24m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.26m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+	{ "cybex.28m",		0x0400000, 0x7d5b6975, CPS2_GFX | BRF_GRA },
+
+	{ "cybex.01",		0x0020000, 0x700711d5, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "cybex.02",		0x0020000, 0x82e5d79a, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "cyb.11m",		0x0200000, 0x362ccab2, CPS2_QSND | BRF_SND },
+	{ "cyb.12m",		0x0200000, 0x7066e9cc, CPS2_QSND | BRF_SND },
+	{ "cybex.q3",		0x0200000, 0x5860f5ce, CPS2_QSND | BRF_SND },
+	{ "cybex.q4",		0x0200000, 0x9a4109e5, CPS2_QSND | BRF_SND },
+
+	{ "cybotsj.key",	0x0000014, 0xd4d560b7, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Cybotsexj)
+STD_ROM_FN(Cybotsexj)
+
+struct BurnDriver BurnDrvCpsCybotsexj = {
+	"cybotsexj", "cybots", NULL, NULL, "2026",
+	"Cyberbots EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, 0,
+	NULL, CybotsexjRomInfo, CybotsexjRomName, NULL, NULL, NULL, NULL, CyberbotsExInputInfo, NULL,
+	CyberbotsExInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};

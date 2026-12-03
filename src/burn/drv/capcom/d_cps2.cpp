@@ -16686,16 +16686,16 @@ struct BurnDriver BurnDrvCpsCybotsre = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Darkstalkers: The Night Warriors (Hack, English Restoration RC1)
-// 2026-10-06
+// Darkstalkers: The Night Warriors (Hack, English Restoration RC2)
+// 2026-12-01
 static struct BurnRomInfo VamprestRomDesc[] = {
-	{ "vamre.03a",		0x080000, 0xf36d0886, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamre.04b",		0x080000, 0x48f49597, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.03a",		0x080000, 0x4c87deca, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.04b",		0x080000, 0x632653b6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.05a",		0x080000, 0x6c497e92, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.06a",		0x080000, 0xf1bbecb6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.07a",		0x080000, 0x1067ad84, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.08a",		0x080000, 0x4b89f41f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamre.09a",		0x080000, 0x744507a9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamre.09a",		0x080000, 0xd43e14af, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.10a",		0x080000, 0x9270c26b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vamre.13m",		0x400000, 0x2c48a876, CPS2_GFX | BRF_GRA },
@@ -16721,7 +16721,7 @@ STD_ROM_FN(Vamprest)
 
 struct BurnDriver BurnDrvCpsVamprest = {
 	"vamprest", "dstlk", NULL, NULL, "2026",
-	"Darkstalkers: The Night Warriors (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Darkstalkers: The Night Warriors (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, VamprestRomInfo, VamprestRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17197,26 +17197,26 @@ struct BurnDriver BurnDrvCpsMshvsfexj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC1)
-// 2026-10-06
+// Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC2)
+// 2026-12-01
 static struct BurnRomInfo NwarrreRomDesc[] = {
-	{ "vphre.03f",		0x080000, 0x8bb491f7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.04c",		0x080000, 0x5a592e49, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.05d",		0x080000, 0x832ea9f4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.03f",		0x080000, 0x6b0dc5c2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.04c",		0x080000, 0x949779aa, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.05d",		0x080000, 0xca91a84e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.06c",		0x080000, 0xac3bd3d5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.07b",		0x080000, 0x0761309f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vphj.08b",		0x080000, 0x5a5c2bf5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphj.09b",		0x080000, 0x823d6d99, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vphre.10b",		0x080000, 0xdaa98fe2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.09b",		0x080000, 0xd39f8352, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphre.10b",		0x080000, 0x36e38766, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vphre.13m",		0x400000, 0xda6e5f0d, CPS2_GFX | BRF_GRA },
 	{ "vphre.15m",		0x400000, 0x82fe8661, CPS2_GFX | BRF_GRA },
 	{ "vph.17m",		0x400000, 0x4f2408e0, CPS2_GFX | BRF_GRA },
 	{ "vphre.19m",		0x400000, 0xd3789851, CPS2_GFX | BRF_GRA },
-	{ "vph.14m",		0x400000, 0x7a0e1add, CPS2_GFX | BRF_GRA },
-	{ "vph.16m",		0x400000, 0x2f41ca75, CPS2_GFX | BRF_GRA },
-	{ "vph.18m",		0x400000, 0x64498eed, CPS2_GFX | BRF_GRA },
-	{ "vph.20m",		0x400000, 0x17f2433f, CPS2_GFX | BRF_GRA },
+	{ "vphre.14m",		0x400000, 0x83f8a6a8, CPS2_GFX | BRF_GRA },
+	{ "vphre.16m",		0x400000, 0x42c83054, CPS2_GFX | BRF_GRA },
+	{ "vphre.18m",		0x400000, 0x0fad6420, CPS2_GFX | BRF_GRA },
+	{ "vphre.20m",		0x400000, 0x05bd7f57, CPS2_GFX | BRF_GRA },
 
 	{ "vph.01",			0x020000, 0x5045dcac, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "vph.02",			0x020000, 0x86b60e59, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
@@ -17232,7 +17232,7 @@ STD_ROM_FN(Nwarrre)
 
 struct BurnDriver BurnDrvCpsNwarrre = {
 	"nwarrre", "nwarr", NULL, NULL, "2026",
-	"Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Night Warriors: Darkstalkers' Revenge (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, NwarrreRomInfo, NwarrreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17240,13 +17240,13 @@ struct BurnDriver BurnDrvCpsNwarrre = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC1)
-// 2026-10-13
+// Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC2)
+// 2026-12-01
 static struct BurnRomInfo SfareRomDesc[] = {
-	{ "sfzre.03c",		0x080000, 0x1cc762a9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.03c",		0x080000, 0x5aad77ab, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.05a",		0x080000, 0x8cf0a98f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.06",		0x080000, 0x63b58796, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.05a",		0x080000, 0x850f4a9e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.06",		0x080000, 0x42f6ab7e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sfzre.14m",		0x200000, 0xabb29988, CPS2_GFX | BRF_GRA },
 	{ "sfzre.16m",		0x200000, 0x2be26e22, CPS2_GFX | BRF_GRA },
@@ -17267,7 +17267,7 @@ STD_ROM_FN(Sfare)
 
 struct BurnDriver BurnDrvCpsSfare = {
 	"sfare", "sfa", NULL, NULL, "2026",
-	"Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Alpha: Warriors' Dreams Restoration (Hack, USA RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfareRomInfo, SfareRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17275,13 +17275,13 @@ struct BurnDriver BurnDrvCpsSfare = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero Restoration (Hack, Asia RC1)
-// 2026-10-13
+// Street Fighter Zero Restoration (Hack, Asia RC2)
+// 2026-12-01
 static struct BurnRomInfo SfzreaRomDesc[] = {
-	{ "sfzrea.03c",		0x080000, 0xc4e79fb7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzrea.03c",		0x080000, 0x828d8ab5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.05a",		0x080000, 0x8cf0a98f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfzre.06",		0x080000, 0x63b58796, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.05a",		0x080000, 0x850f4a9e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzre.06",		0x080000, 0x42f6ab7e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sfzre.14m",		0x200000, 0xabb29988, CPS2_GFX | BRF_GRA },
 	{ "sfzre.16m",		0x200000, 0x2be26e22, CPS2_GFX | BRF_GRA },
@@ -17302,7 +17302,7 @@ STD_ROM_FN(Sfzrea)
 
 struct BurnDriver BurnDrvCpsSfzrea = {
 	"sfzrea", "sfa", NULL, NULL, "2026",
-	"Street Fighter Zero Restoration (Hack, Asia RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero Restoration (Hack, Asia RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfzreaRomInfo, SfzreaRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17310,10 +17310,10 @@ struct BurnDriver BurnDrvCpsSfzrea = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero Restoration (Hack, Japan RC1)
-// 2026-10-13
+// Street Fighter Zero Restoration (Hack, Japan RC2)
+// 2026-12-01
 static struct BurnRomInfo SfzrejRomDesc[] = {
-	{ "sfzrej.03c",		0x080000, 0x2c69cf4c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfzrej.03c",		0x080000, 0x6a03da4e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzre.04b",		0x080000, 0x8d9b2480, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfzrej.05a",		0x080000, 0xfa9ceda6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfz.06",			0x080000, 0x806e8f38, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -17337,7 +17337,7 @@ STD_ROM_FN(Sfzrej)
 
 struct BurnDriver BurnDrvCpsSfzrej = {
 	"sfzrej", "sfa", NULL, NULL, "2026",
-	"Street Fighter Zero Restoration (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero Restoration (Hack, Japan RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, SfzrejRomInfo, SfzrejRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -17989,6 +17989,96 @@ struct BurnDriver BurnDrvCpsSsf2tgmc = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Ssf2tgmcRomInfo, Ssf2tgmcRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
 	Ssf2tInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Super Street Fighter II: The New Challengers (Hack, English Restoration RC2)
+// 2026-12-02
+static struct BurnRomInfo Ssf2reRomDesc[] = {
+	{ "ssf2re.03b",		0x080000, 0x545d369f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2re.04a",		0x080000, 0x3591f644, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssfj.05",		0x080000, 0x0918d19a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssfj.06b",		0x080000, 0x014e0c6d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2re.07",		0x080000, 0x7eed67ad, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "ssf2re.13m",		0x200000, 0x75dac0eb, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.15m",		0x200000, 0x84dcc039, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.17m",		0x200000, 0xbfcaf206, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.19m",		0x200000, 0x13a55fd3, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.14m",		0x100000, 0x98802096, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.16m",		0x100000, 0xab2c4a5e, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.18m",		0x100000, 0x462ac669, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.20m",		0x100000, 0x1e42a286, CPS2_GFX | BRF_GRA },
+
+	{ "ssf.01",		0x020000, 0xeb247e8c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "ssf.q01",		0x080000, 0xa6f9da5c, CPS2_QSND | BRF_SND },
+	{ "ssf.q02",		0x080000, 0x8c66ae26, CPS2_QSND | BRF_SND },
+	{ "ssf.q03",		0x080000, 0x695cc2ca, CPS2_QSND | BRF_SND },
+	{ "ssf.q04",		0x080000, 0x9d9ebe32, CPS2_QSND | BRF_SND },
+	{ "ssf.q05",		0x080000, 0x4770e7b7, CPS2_QSND | BRF_SND },
+	{ "ssf.q06",		0x080000, 0x4e79c951, CPS2_QSND | BRF_SND },
+	{ "ssf.q07",		0x080000, 0xcdd14313, CPS2_QSND | BRF_SND },
+	{ "ssf.q08",		0x080000, 0x6f5a088c, CPS2_QSND | BRF_SND },
+
+	{ "ssf2j.key",		0x000014, 0xbca45cc2, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Ssf2re)
+STD_ROM_FN(Ssf2re)
+
+struct BurnDriver BurnDrvCpsSsf2re = {
+	"ssf2re", "ssf2", NULL, NULL, "2026",
+	"Super Street Fighter II: The New Challengers (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Ssf2reRomInfo, Ssf2reRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Ssf2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC2)
+// 2026-12-02
+static struct BurnRomInfo Ssf2tbreRomDesc[] = {
+	{ "ssf2tbre.03b",	0x080000, 0xc792848a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2tbre.04t",	0x080000, 0x5c135e1d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssftj.05",		0x080000, 0xa7e35fbc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssfj.06tb",		0x080000, 0x0737c30d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "ssf2tbre.07t",	0x080000, 0x8aa469a3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "ssf2re.13m",		0x200000, 0x75dac0eb, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.15m",		0x200000, 0x84dcc039, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.17m",		0x200000, 0xbfcaf206, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.19m",		0x200000, 0x13a55fd3, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.14m",		0x100000, 0x98802096, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.16m",		0x100000, 0xab2c4a5e, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.18m",		0x100000, 0x462ac669, CPS2_GFX | BRF_GRA },
+	{ "ssf2re.20m",		0x100000, 0x1e42a286, CPS2_GFX | BRF_GRA },
+
+	{ "ssf.01",		0x020000, 0xeb247e8c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "ssf.q01",		0x080000, 0xa6f9da5c, CPS2_QSND | BRF_SND },
+	{ "ssf.q02",		0x080000, 0x8c66ae26, CPS2_QSND | BRF_SND },
+	{ "ssf.q03",		0x080000, 0x695cc2ca, CPS2_QSND | BRF_SND },
+	{ "ssf.q04",		0x080000, 0x9d9ebe32, CPS2_QSND | BRF_SND },
+	{ "ssf.q05",		0x080000, 0x4770e7b7, CPS2_QSND | BRF_SND },
+	{ "ssf.q06",		0x080000, 0x4e79c951, CPS2_QSND | BRF_SND },
+	{ "ssf.q07",		0x080000, 0xcdd14313, CPS2_QSND | BRF_SND },
+	{ "ssf.q08",		0x080000, 0x6f5a088c, CPS2_QSND | BRF_SND },
+
+	{ "ssf2tbj.key",	0x000014, 0xbcc2e017, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Ssf2tbre)
+STD_ROM_FN(Ssf2tbre)
+
+struct BurnDriver BurnDrvCpsSsf2tbre = {
+	"ssf2tbre", "ssf2", NULL, NULL, "2026",
+	"Super Street Fighter II: The Tournament Battle (Hack, English Restoration RC2)\0", "Linkup feature not implemented", "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Ssf2tbreRomInfo, Ssf2tbreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Ssf2tbInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 

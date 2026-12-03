@@ -220,8 +220,8 @@ static inline UINT64 d2u(double d) { UINT64 v; memcpy(&v, &d, 8); return v; }
 static inline UINT32 sext(UINT32 v, INT32 bits) { return (UINT32)(((INT32)(v << (32 - bits))) >> (32 - bits)); }
 static inline UINT32 rotl32(UINT32 v, UINT32 n) { n &= 31; return n ? ((v << n) | (v >> (32 - n))) : v; }
 
-static inline INT32 dbl_isnan(double x) { return x != x; }
-static inline INT32 dbl_isinf(double x) { return !dbl_isnan(x) && dbl_isnan(x - x); }
+static inline INT32 dbl_isnan(double x) { return (d2u(x) & 0x7fffffffffffffffULL) > 0x7ff0000000000000ULL; }
+static inline INT32 dbl_isinf(double x) { return (d2u(x) & 0x7fffffffffffffffULL) == 0x7ff0000000000000ULL; }
 static inline double dbl_trunc(double x) { return (x < 0.0) ? ceil(x) : floor(x); }
 static inline double dbl_log2(double x) { return log(x) * 1.4426950408889634073599246810019; }
 
@@ -666,6 +666,8 @@ static void concmp_u(UINT32 v1, UINT32 v2)
 static void cmp_d(double v1, double v2)
 {
 	m_AC &= ~7;
+	if (dbl_isnan(v1) || dbl_isnan(v2))
+		return;		// unordered
 	if(v1<v2)
 		m_AC |= 4;
 	else if(v1 == v2)

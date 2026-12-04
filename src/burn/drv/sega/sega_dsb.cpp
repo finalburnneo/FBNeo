@@ -18,6 +18,7 @@ static INT32 dsb_audio_pos, dsb_audio_avail;
 static INT16 dsb_audio_buf[1152 * 2];
 static INT32 dsb_frac;
 static INT16 dsb_last[2];	// the previous frame's last sample, for the interpolation
+static INT32 dsb_gain = 0x10000;
 static INT16 *dsb_stream = NULL;
 
 static INT32 dsb_type;		// 0 z80, 1 68000
@@ -163,7 +164,8 @@ void DsbRender(INT16 *out, INT32 len)
 		for (INT32 c = 0; c < 2; c++) {
 			INT32 a = (k < 0) ? dsb_last[c] : dsb_stream[k * 2 + c];
 			INT32 b = (k + 1 < count) ? dsb_stream[(k + 1) * 2 + c] : a;
-			out[i * 2 + c] = BURN_SND_CLIP(out[i * 2 + c] + a + (((b - a) * f) >> 16));
+			INT32 v = a + (((b - a) * f) >> 16);
+			out[i * 2 + c] = BURN_SND_CLIP(out[i * 2 + c] + (INT32)(((INT64)v * dsb_gain) >> 16));
 		}
 	}
 
@@ -173,6 +175,7 @@ void DsbRender(INT16 *out, INT32 len)
 
 void DsbInit(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *mpeg)
 {
+	dsb_gain = 0x10000;
 	dsb_type = 0;
 	ZetInit(nCpu);
 	ZetOpen(nCpu);
@@ -184,6 +187,11 @@ void DsbInit(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *mpeg)
 
 	dsb_decoder = new mpeg_audio(mpeg, mpeg_audio::L2, false, 0);
 	dsb_stream = (INT16*)BurnMalloc(2048 * 2 * sizeof(INT16));
+}
+
+void DsbSetRoute(double nVolume)
+{
+	dsb_gain = (INT32)(nVolume * 0x10000);
 }
 
 void DsbExit()
@@ -318,6 +326,7 @@ static UINT16 __fastcall dsb2_read_word(UINT32 address)
 
 void Dsb2Init(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *mpeg)
 {
+	dsb_gain = 0x10000;
 	dsb_type = 1;
 
 	SekInit(nCpu, 0x68000);

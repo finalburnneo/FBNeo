@@ -11,6 +11,7 @@ void DsbInit(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *mpeg);
 void DsbExit();
 void DsbReset();	// the z80 is reset by the driver
 void DsbIRQUpdate();	// with the z80 open
+void DsbSetRoute(double nVolume);	// after DsbInit / Dsb2Init
 void DsbRender(INT16 *out, INT32 len);	// once per frame, even without sound output
 void DsbScan(INT32 nAction);
 

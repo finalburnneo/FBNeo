@@ -325,6 +325,13 @@ void M1AudioInit(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *pcm0, UINT8 *pcm1, I
 	MultiPCMSetVolume(1, 0.50);
 }
 
+void M1AudioSetRoute(INT32 nRoutes, double nVolume)
+{
+	if (nRoutes & M1AUDIO_ROUTE_PCM_1) MultiPCMSetVolume(0, 0.50 * nVolume);
+	if (nRoutes & M1AUDIO_ROUTE_PCM_2) MultiPCMSetVolume(1, 0.50 * nVolume);
+	if (nRoutes & M1AUDIO_ROUTE_FM) BurnYM3438SetAllRoutes(0, 0.30 * nVolume, BURN_SND_ROUTE_BOTH);
+}
+
 void M1AudioExit()
 {
 	BurnYM3438Exit();

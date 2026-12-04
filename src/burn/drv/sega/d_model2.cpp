@@ -648,6 +648,52 @@ static INT32 srally_box_search;     // a state was loaded: look for a patched en
 
 #define SRALLY_BOX_ENTRY_OP 0x8c086080  // lda 0x80(sp),sp
 
+// normalized output volumes
+struct sound_volume {
+    const char *name;
+    double scsp, m1snd, dsb;
+};
+
+static const sound_volume sound_volumes[] = {
+    //  set          scsp  m1snd    dsb
+    { "daytona",    1.00,  0.67,  1.00 },
+    { "vcop",       1.00,  1.12,  1.00 },
+    { "desert",     1.00,  0.67,  1.00 },
+    { "vf2",        4.47,  1.00,  1.00 },
+    { "srallyc",   10.59,  1.00,  1.00 },
+    { "vcop2",     10.00,  1.00,  1.00 },
+    { "manxtt",     0.84,  0.84,  1.00 },
+    { "manxttc",    3.55,  1.00,  1.00 },
+    { "motoraid",   4.47,  1.00,  1.00 },
+    { "skytargt",   5.01,  1.00,  1.00 },
+    { "fvipers",    3.98,  1.00,  1.00 },
+    { "schamp",     5.01,  1.00,  1.00 },
+    { "vstriker",   2.99,  1.00,  1.00 },
+    { "lastbrnx",  11.22,  1.00,  1.00 },
+    { "von",        2.82,  1.00,  1.00 },
+    { "dynabb",     8.41,  1.00,  1.00 },
+    { "indy500",    7.50,  1.00,  1.00 },
+    { "sgt24h",     8.91,  1.00,  1.00 },
+    { "gunblade",   4.22,  1.00,  1.00 },
+    { "rchase2",    3.55,  1.00,  1.00 },
+    { "doa",        3.35,  1.00,  1.00 },
+    { "zerogun",   10.59,  1.00,  1.00 },
+    { "overrev",   14.13,  1.00,  1.00 },
+    { "stcc",       1.50,  1.00,  1.50 },
+    { "hotd",       6.31,  1.00,  1.00 },
+    { "topskatr",   0.79,  1.00,  0.79 },
+    { "dynamcop",   3.35,  1.00,  1.00 },
+    { "pltkids",    8.41,  1.00,  1.00 },
+    { "hpyagu98",   4.73,  1.00,  1.00 },
+    { "airwlkrs",   5.01,  1.00,  1.00 },
+    { "dynabb97",   3.98,  1.00,  1.00 },
+    { "waverunr",   3.98,  1.00,  1.00 },
+    { "skisuprg",   4.73,  1.00,  1.00 },
+    { "segawski",   5.31,  1.00,  1.00 },
+    { "bel",        5.96,  1.00,  1.00 },
+    { NULL,         1.00,  1.00,  1.00 }
+};
+
 // -----------------------------------------------------------------------------
 // Inputs
 
@@ -5322,6 +5368,23 @@ static void hires_filter_map(INT32 *map, UINT16 *weight, INT32 dst_len, INT32 sr
     }
 }
 
+static void set_sound_volumes()
+{
+    const sound_volume *v = NULL;
+
+    for (INT32 i = 0; sound_volumes[i].name && !v; i++)
+        if (!strcmp(sound_volumes[i].name, BurnDrvGetTextA(DRV_NAME))) v = &sound_volumes[i];
+
+    for (INT32 i = 0; sound_volumes[i].name && !v && BurnDrvGetTextA(DRV_PARENT); i++)
+        if (!strcmp(sound_volumes[i].name, BurnDrvGetTextA(DRV_PARENT))) v = &sound_volumes[i];
+
+    if (v == NULL) return;
+
+    if (board_2a) SCSPSetRoute(v->scsp);
+    if (!board_2a || m1snd_2a) M1AudioSetRoute(M1AUDIO_ROUTE_ALL, v->m1snd);
+    if (has_dsb) DsbSetRoute(v->dsb);
+}
+
 static INT32 DrvInit()
 {
     // the "Resolution" dip is read only here, when the game starts
@@ -5463,6 +5526,8 @@ static INT32 DrvInit()
         M1IOInit(io_board2, DrvIOROM, DrvIORAM, DrvDPRAM, DrvInputs, DrvDips, analog_values);
         M1IOSetFpgaRead(gun_read);
     }
+
+    set_sound_volumes();
 
     EEPROMInit(&eeprom_interface_93C46);
     if (has_eeprom_default && !EEPROMAvailable()) {

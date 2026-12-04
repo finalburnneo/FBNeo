@@ -934,8 +934,9 @@ static void do_ret()
 		// #### test supervisor
 		m_PC = x;
 
-		// check for another IRQ now that we're back
+		// check for another IRQ now that we're back, a held line included
 		check_pending_irqs();
+		check_immediate_irqs();
 		break;
 
 	default:
@@ -1787,8 +1788,10 @@ static void execute_op(UINT32 opcode)
 				t2 = get_2_ri(opcode);
 				m_PC = (m_PC & ~t2) | (m_r[(opcode>>19) & 0x1f] & t2);
 				set_ri(opcode, t1);
-				if ((t1 >> 16 & 0x1f) > (m_PC >> 16 & 0x1f))
+				if ((t1 >> 16 & 0x1f) > (m_PC >> 16 & 0x1f)) {
 					check_pending_irqs();
+					check_immediate_irqs();
+				}
 				break;
 
 			default:

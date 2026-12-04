@@ -6,6 +6,8 @@ int bAltPause = 0;
 
 int bAlwaysDrawFrames = 0;
 
+bool bShowFrameTime = false;					// Show frame time (ms) with the fps display
+
 static bool bShowFPS = false;
 static unsigned int nDoFPS = 0;
 
@@ -175,17 +177,55 @@ static int GetInput(bool bCopy)
 static LARGE_INTEGER qpcFreq, qpcLast;
 static UINT32 nLastEmu;
 
+// Frame time: how long the emulation part of RunFrame() took (input, driver frame + render, rewind)
+// Measured over the same window as the fps display: average and worst frame
+static LONGLONG nFrameTimeSum = 0;
+static LONGLONG nFrameTimeMax = 0;
+static UINT32 nFrameTimeCount = 0;
+
+static void FrameTimeReset()
+{
+	nFrameTimeSum = 0;
+	nFrameTimeMax = 0;
+	nFrameTimeCount = 0;
+}
+
+static void FrameTimeAdd(LONGLONG nTicks)
+{
+	nFrameTimeSum += nTicks;
+	if (nTicks > nFrameTimeMax) nFrameTimeMax = nTicks;
+	nFrameTimeCount++;
+}
+
 static void PrintFPS(double fps)
 {
 	if (bShowFPS && bDrvOkay) {
 		TCHAR s[32];
-		_sntprintf(s, 32, _T("%2.2lf"), fps);
-		VidSNewShortMsg(s, 0xDFDFFF, 480, 0);
+		INT32 nColour = 0xDFDFFF;
+
+		if (bShowFrameTime && nFrameTimeCount && qpcFreq.QuadPart) {
+			const double avg_ms = (double)nFrameTimeSum * 1000.0 / nFrameTimeCount / qpcFreq.QuadPart;
+			const double max_ms = (double)nFrameTimeMax * 1000.0 / qpcFreq.QuadPart;
+			const double budget_ms = (nBurnFPS > 0) ? (100000.0 / nBurnFPS) : (1000.0 / 60);
+
+			// "fps  avg/worst ms"
+			_sntprintf(s, 32, _T("%2.2lf  %.1f/%.1fms"), fps, avg_ms, max_ms);
+
+			// worst frame took longer than the frame period (outside of ffwd): flag it
+			if (!bAppDoFast && max_ms > budget_ms) nColour = 0xFF7F7F;
+		} else {
+			_sntprintf(s, 32, _T("%2.2lf"), fps);
+		}
+		s[31] = 0;
+
+		VidSNewShortMsg(s, nColour, 480, 0);
 	}
 }
 
 static void DisplayFPSInit(bool display)
 {
+	FrameTimeReset();
+
 	if (display) {
 		const double fps = nBurnFPS / 100.0;
 		PrintFPS(fps);
@@ -207,6 +247,7 @@ static void DisplayFPS()
 	double fps = (nFramesEmulated - nLastEmu) / dt;
 
 	PrintFPS(fps);
+	FrameTimeReset();
 
 	qpcLast = now;
 	nLastEmu = nFramesEmulated;
@@ -358,6 +399,10 @@ int RunFrame(int bDraw, int bPause)
 			VidPaint(2);                        // Redraw the screen (to ensure mode indicators are updated)
 		}
 	} else {
+		const bool bFrameTiming = bShowFPS && bShowFrameTime;
+		LARGE_INTEGER qpcFrameStart;
+		qpcFrameStart.QuadPart = 0;
+		if (bFrameTiming) QueryPerformanceCounter(&qpcFrameStart);
 
 		nFramesEmulated++;
 		nCurrentFrame++;
@@ -438,6 +483,12 @@ int RunFrame(int bDraw, int bPause)
 
 		if (kNetGame == 0) {                    // Rewind Implementation
 			StateRewindDoFrame(macroSystemRewind || bAppDoRewind, macroSystemRewindCancel, bRunPause);
+		}
+
+		if (bFrameTiming) {
+			LARGE_INTEGER qpcFrameEnd;
+			QueryPerformanceCounter(&qpcFrameEnd);
+			FrameTimeAdd(qpcFrameEnd.QuadPart - qpcFrameStart.QuadPart);
 		}
 
 		if (bShowFPS) {

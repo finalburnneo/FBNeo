@@ -388,6 +388,7 @@ int ConfigAppLoad()
 		VAR(nGamelistLocalisationActive);
 
 		VAR(nVidSDisplayStatus);
+		VAR(bShowFrameTime);
 		VAR(nMinChatFontSize);
 		VAR(nMaxChatFontSize);
 
@@ -856,6 +857,8 @@ int ConfigAppSave()
 
 	_ftprintf(h, _T("\n// 1 = display pause/record/replay/kaillera icons in the upper right corner of the display\n"));
 	VAR(nVidSDisplayStatus);
+	_ftprintf(h, _T("\n// If non-zero, show the frame time (average/worst ms) next to the fps counter\n"));
+	VAR(bShowFrameTime);
 	_ftprintf(h, _T("\n// Minimum height (in pixels) of the font used for the Kaillera chat function (used for arcade resolution)\n"));
 	VAR(nMinChatFontSize);
 	_ftprintf(h, _T("\n// Maximum height (in pixels) of the font used for the Kaillera chat function (used for 1280x960 or higher).\n"));

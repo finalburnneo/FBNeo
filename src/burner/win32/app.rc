@@ -1493,6 +1493,7 @@ BEGIN
            MENUITEM "Auto pause",					MENU_AUTOPAUSE
            MENUITEM "Always process keyboard input",			MENU_PROCESSINPUT, GRAYED
            MENUITEM "Display mode indicator",				MENU_DISPLAYINDICATOR
+           MENUITEM "Show frame time with FPS counter",		MENU_SHOWFRAMETIME
            MENUITEM "Don't change Num Lock status",			MENU_NOCHANGENUMLOCK
 	       MENUITEM "Create support folders at runtime",		MENU_CREATEDIRS
            MENUITEM "Show Game List at start-up",			MENU_AUTOLOADGAMELIST

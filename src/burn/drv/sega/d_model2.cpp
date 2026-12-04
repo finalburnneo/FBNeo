@@ -4993,11 +4993,13 @@ static INT32 DrvDoReset(INT32 clear_mem)
     i960Reset();
     i960Close();
 
-    mb86233Open(0);
-    mb86233Reset();
     tgp_halted = 1;     // held in halt until it has code
-    mb86233SetHalt(1);
-    mb86233Close();
+    if (!BOARD_2BC) {
+        mb86233Open(0);
+        mb86233Reset();
+        mb86233SetHalt(1);
+        mb86233Close();
+    }
 
     if (board_2b) {
         sharcReset();
@@ -5426,13 +5428,15 @@ static INT32 DrvInit()
     i960SetWriteDwordHandler(main_write_dword);
     i960Close();
 
-    mb86233Init();
-    mb86233Open(0);
-    mb86233SetProgram(DrvTgpProgram, 0xfff);
-    mb86233SetDataHandlers(tgp_data_read, tgp_data_write);
-    mb86233SetIOHandlers(tgp_io_read, tgp_io_write);
-    mb86233SetRFHandlers(tgp_rf_read, tgp_rf_write);
-    mb86233Close();
+    if (!BOARD_2BC) {
+        mb86233Init();
+        mb86233Open(0);
+        mb86233SetProgram(DrvTgpProgram, 0xfff);
+        mb86233SetDataHandlers(tgp_data_read, tgp_data_write);
+        mb86233SetIOHandlers(tgp_io_read, tgp_io_write);
+        mb86233SetRFHandlers(tgp_rf_read, tgp_rf_write);
+        mb86233Close();
+    }
 
     if (board_2b) {
         sharcInit(SHARC_BOOT_HOST);
@@ -5536,7 +5540,7 @@ static INT32 DrvExit()
     nHiresLodBias = 0;
 
     i960Exit();
-    mb86233Exit();
+    if (!BOARD_2BC) mb86233Exit();
     if (board_2b) sharcExit();
     if (board_2c) mb86235Exit();
     if (board_2a) {
@@ -6147,7 +6151,7 @@ static INT32 DrvFrame2A()
     const INT32 nCyclesDsb2 = (INT32)(((INT64)DSB2_CLOCK * I960_CYCLES_FRAME) / I960_CLOCK);
 
     i960Open(0);
-    mb86233Open(0);
+    if (!BOARD_2BC) mb86233Open(0);
     SekOpen(0);
 
     for (INT32 i = 0; i < VTOTAL; i++)
@@ -6225,7 +6229,7 @@ static INT32 DrvFrame2A()
     if (has_dsb) DsbRender(pBurnSoundOut, nBurnSoundLen);
 
     SekClose();
-    mb86233Close();
+    if (!BOARD_2BC) mb86233Close();
     i960Close();
 
     if (pBurnDraw) {
@@ -6244,7 +6248,7 @@ static INT32 DrvFrame()
     DrvMakeInputs();
 
     i960NewFrame();
-    mb86233NewFrame();
+    if (!BOARD_2BC) mb86233NewFrame();
     if (board_2b) sharcNewFrame();
     if (board_2c) mb86235NewFrame();
     copro_idle(tgp_lead);
@@ -6353,7 +6357,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
     if (nAction & ACB_DRIVER_DATA) {
         i960Scan(nAction);
-        mb86233Scan(nAction);
+        if (!BOARD_2BC) mb86233Scan(nAction);
         if (board_2b) sharcScan(nAction);
         if (board_2c) mb86235Scan(nAction);
         SekScan(nAction);

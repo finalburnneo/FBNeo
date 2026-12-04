@@ -6249,7 +6249,7 @@ static INT32 DrvFrame()
     if (board_2c) mb86235NewFrame();
     copro_idle(tgp_lead);
     SekNewFrame();
-    if (has_dsb == 1) ZetNewFrame();
+    if (has_dsb == 1 || board_2a == false) ZetNewFrame();
 
     tile_lines_done = 0;
     tile_skip = (pBurnDraw == NULL);

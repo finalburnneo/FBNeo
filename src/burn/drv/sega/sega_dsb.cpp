@@ -22,6 +22,8 @@ static INT32 dsb_gain = 0x10000;
 static INT16 *dsb_stream = NULL;
 
 static INT32 dsb_type;		// 0 z80, 1 68000
+static UINT8 dsb2_mix[8];	// a0-a7 output levels: a0 l to l, a1 l to r, a4 r to l, a5 r to r
+static UINT8 dsb2_arg_cmd;
 static INT32 dsb2_command;
 static INT32 dsb2_tick_left;
 
@@ -115,8 +117,13 @@ static void dsb_stream_update(INT16 *out, INT32 samples)
 			if (dsb_mp_pan == 1) r = l;
 			if (dsb_mp_pan == 2) l = r;
 			if (dsb_mp_pan == 3) l = r = 0;
-			out[0] = (l * dsb_mp_vol) >> 7;
-			out[1] = (r * dsb_mp_vol) >> 7;
+			if (dsb_type == 1) {
+				out[0] = BURN_SND_CLIP((l * dsb2_mix[0] + r * dsb2_mix[4]) >> 8);
+				out[1] = BURN_SND_CLIP((l * dsb2_mix[1] + r * dsb2_mix[5]) >> 8);
+			} else {
+				out[0] = (l * dsb_mp_vol) >> 7;
+				out[1] = (r * dsb_mp_vol) >> 7;
+			}
 			out += 2;
 			dsb_audio_pos++;
 			samples--;
@@ -215,6 +222,9 @@ void DsbReset()
 	dsb_last[0] = dsb_last[1] = 0;
 	dsb2_command = CMD_IDLE;
 	dsb2_tick_left = DSB2_TICK;
+	memset(dsb2_mix, 0, sizeof(dsb2_mix));
+	dsb2_mix[0] = dsb2_mix[5] = 0xff;
+	dsb2_arg_cmd = 0;
 }
 
 void DsbScan(INT32 nAction)
@@ -238,6 +248,8 @@ void DsbScan(INT32 nAction)
 		SCAN_VAR(dsb_last);
 		if (dsb_type == 1) {
 			SCAN_VAR(dsb2_command);
+			SCAN_VAR(dsb2_mix);
+			SCAN_VAR(dsb2_arg_cmd);
 			SCAN_VAR(dsb2_tick_left);
 		}
 	}
@@ -259,11 +271,15 @@ static void dsb2_fifo_w(UINT8 data)
 		case CMD_END_HI: dsb_end = (dsb_end & 0x00ffff) | (data << 16); dsb2_command = CMD_END_MD; return;
 		case CMD_END_MD: dsb_end = (dsb_end & 0xff00ff) | (data << 8); dsb2_command = CMD_END_LO; return;
 		case CMD_END_LO: dsb_end = (dsb_end & 0xffff00) | data; dsb_mp_end = dsb_end; dsb2_command = CMD_IDLE; return;
-		case CMD_ARG: dsb2_command = CMD_IDLE; return;
+		case CMD_ARG:
+			if ((dsb2_arg_cmd & 0xf0) == 0xa0) dsb2_mix[dsb2_arg_cmd & 7] = data;
+			dsb2_command = CMD_IDLE;
+			return;
 	}
 
-	// a0-a7, b0-b7 (volume and output settings, not emulated) take a byte, which can look like a command
+	// a0-a7 set an output level, b0-b7 (output settings, not emulated) too take a byte, which can look like a command
 	if ((data & 0xe0) == 0xa0 && (data & 0x08) == 0) {
+		dsb2_arg_cmd = data;
 		dsb2_command = CMD_ARG;
 		return;
 	}

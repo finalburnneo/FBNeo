@@ -648,7 +648,8 @@ static INT32 srally_box_search;     // a state was loaded: look for a patched en
 
 #define SRALLY_BOX_ENTRY_OP 0x8c086080  // lda 0x80(sp),sp
 
-// normalized output volumes
+// normalized output volumes. where a game has two sound boards, the scsp gets 5 (top skater), 9
+// (manx tt) and 3 (stcc) times the other board's volume, measured on real cabinet recordings
 struct sound_volume {
     const char *name;
     double scsp, m1snd, dsb;
@@ -662,7 +663,7 @@ static const sound_volume sound_volumes[] = {
     { "vf2",        4.47,  1.00,  1.00 },
     { "srallyc",   10.59,  1.00,  1.00 },
     { "vcop2",     10.00,  1.00,  1.00 },
-    { "manxtt",     0.84,  0.84,  1.00 },
+    { "manxtt",     3.58,  0.40,  1.00 },
     { "manxttc",    3.55,  1.00,  1.00 },
     { "motoraid",   4.47,  1.00,  1.00 },
     { "skytargt",   5.01,  1.00,  1.00 },
@@ -679,9 +680,9 @@ static const sound_volume sound_volumes[] = {
     { "doa",        3.35,  1.00,  1.00 },
     { "zerogun",   10.59,  1.00,  1.00 },
     { "overrev",   14.13,  1.00,  1.00 },
-    { "stcc",       1.50,  1.00,  1.50 },
+    { "stcc",       2.83,  1.00,  0.94 },
     { "hotd",       6.31,  1.00,  1.00 },
-    { "topskatr",   0.79,  1.00,  0.79 },
+    { "topskatr",   2.65,  1.00,  0.53 },
     { "dynamcop",   3.35,  1.00,  1.00 },
     { "pltkids",    8.41,  1.00,  1.00 },
     { "hpyagu98",   4.73,  1.00,  1.00 },

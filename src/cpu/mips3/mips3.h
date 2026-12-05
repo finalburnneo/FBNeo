@@ -58,6 +58,8 @@ extern void (*pMips3CacheSync)();
 void mips3_invalidate(UINT32 nStart, UINT32 nEnd);
 
 UINT8 mips3_read_phys8(UINT32 pa);
+UINT8 mips3_cheat_read8(UINT32 a);
+void mips3_cheat_write8(UINT32 a, UINT8 d);
 
 // before the first write through a direct map to physical page n (4KB, below nBytes) while map[n] is 0,
 // callback(n) runs (if not NULL) and map[n] is set

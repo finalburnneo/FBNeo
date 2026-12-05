@@ -142,19 +142,12 @@ int Mips3UseRecompiler(bool)
 
 static UINT8 Mips3CheatRead(UINT32 a)
 {
-	return mips3_read_phys8(a);
+	return mips3_cheat_read8(a);
 }
 
 static void Mips3CheatWrite(UINT32 a, UINT8 d)
 {
-	a &= MIPS3_PHYS_MASK;
-	Mips3PhysPage *p = &Mips3Phys[a >> 12];
-
-	if (MIPS3_IS_PTR(p->write)) p->write[a & 0xfff] = d;
-	else if (MIPS3_IS_PTR(p->read)) p->read[a & 0xfff] = d;
-	else return;
-
-	mips3_invalidate(a, a);
+	mips3_cheat_write8(a, d);
 }
 
 static void Mips3Open(INT32) { }

@@ -3212,6 +3212,33 @@ UINT8 mips3_read_phys8(UINT32 pa)
 	return RdPhys8(pa & PHYS_MASK);
 }
 
+// cheats use virtual addresses as MAME does (kseg0/kseg1 and the TLB), anything unmapped is taken as physical
+static UINT32 CheatAddress(UINT32 a)
+{
+	const UINT32 entry = Vtlb[a >> 12];
+	if (entry & VT_MATCH) return (entry & ~0xfffU) | (a & 0xfff);
+	return a & PHYS_MASK;
+}
+
+UINT8 mips3_cheat_read8(UINT32 a)
+{
+	return RdPhys8(CheatAddress(a));
+}
+
+void mips3_cheat_write8(UINT32 a, UINT8 d)
+{
+	const UINT32 pa = CheatAddress(a);
+	Mips3PhysPage *p = &Mips3Phys[pa >> 12];
+
+	// RAM and handlers take the write as the cpu's own (write tracking, the driver's handlers); ROM is patched
+	if (IS_PTR(p->write) || !IS_PTR(p->read)) {
+		WrPhys8(pa, d);
+	} else {
+		p->read[pa & 0xfff] = d;
+	}
+	mips3_invalidate(pa, pa);
+}
+
 INT32 mips3_init(INT32 type)
 {
 	nMips3Type = type;

@@ -89,6 +89,7 @@ struct scsp_state {
 	INT32 TimPris[3];
 	INT32 TimCnt[3];
 	UINT32 sample_clock;	// free running, the index of the next sample
+	INT32 cycle_phase;		// cpu cycles * rate past the last sample of the previous frame
 	UINT32 timer_due[3];	// sample that sets the timer's interrupt
 	UINT8 timer_on[3];
 	INT32 midi_out_left;	// in samples << 16, the byte being sent
@@ -1308,7 +1309,7 @@ static void render(INT32 target)
 static INT32 sync_target()
 {
 	if (scsp_cycles == NULL) return samples_done;
-	return (INT32)(((INT64)scsp_cycles() * scsp_rate) / scsp_cpu_clock);
+	return (INT32)(((INT64)scsp_cycles() * scsp_rate + sc.cycle_phase) / scsp_cpu_clock);
 }
 
 // the cpu cycle (in the scsp_cycles() count) when the next timer interrupt comes up, so the
@@ -1321,7 +1322,7 @@ INT32 SCSPNextEvent()
 		if (!sc.timer_on[n]) continue;
 		// the samples to render (this frame's count) until the one that sets the interrupt is done
 		INT64 target = (INT64)samples_done + (INT32)(sc.timer_due[n] - sc.sample_clock) + 1;
-		INT64 cyc = (target * scsp_cpu_clock + scsp_rate - 1) / scsp_rate;
+		INT64 cyc = (target * scsp_cpu_clock - sc.cycle_phase + scsp_rate - 1) / scsp_rate;
 		if (cyc < next) next = (INT32)cyc;
 	}
 
@@ -1356,6 +1357,13 @@ void SCSPUpdate(INT16 *buffer, INT32 samples)
 		}
 	} else if (buffer && samples > 0) {
 		memset(buffer, 0, samples * 2 * sizeof(INT16));
+	}
+
+	// the sample clock runs on across frames: a register read right after a frame's last sample
+	// must not land on the same sample as a write just before it (hotd's streamed voices)
+	if (scsp_cycles) {
+		INT64 phase = (INT64)scsp_cycles() * scsp_rate + sc.cycle_phase - (INT64)samples_done * scsp_cpu_clock;
+		sc.cycle_phase = (phase < 0 || phase >= scsp_cpu_clock) ? 0 : (INT32)phase;
 	}
 
 	samples_done = 0;

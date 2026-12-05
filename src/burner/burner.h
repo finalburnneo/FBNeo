@@ -17,11 +17,7 @@
 #define MAKE_STRING(s) MAKE_STRING_2(s)
 
 #define BZIP_MAX (20)								// Maximum zip files to search through
-#if defined (BUILD_QT)
- #define DIRS_MAX (4)								// Maximum number of directories to search
-#else
- #define DIRS_MAX (23)								// Maximum number of directories to search
-#endif
+#define DIRS_MAX (23)								// Maximum number of directories to search
 
 #include "title.h"
 #include "burn.h"

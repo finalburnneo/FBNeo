@@ -5056,14 +5056,15 @@ static void eat_cycles(int type, int cycles)
 	//
 	// Based on the above, this boils down to some simple logic to work out when to eat
 	// and when not to...
-	if((type == CYCLES_EXEC) && (m_ula_variant != ULA_VARIANT_NONE))
-	{
-		m_opcode_history.uncontended_cycles_predicted += cycles;
-		return;
-	}
-	else if(type == CYCLES_UNCONTENDED)
-	{
-		m_opcode_history.uncontended_cycles_eaten += cycles;
+	if (m_ula_variant != ULA_VARIANT_NONE) {
+		if (type == CYCLES_EXEC) {
+			m_opcode_history.uncontended_cycles_predicted += cycles;
+			return;
+		}
+		else if(type == CYCLES_UNCONTENDED)
+		{
+			m_opcode_history.uncontended_cycles_eaten += cycles;
+		}
 	}
 
 	Z80.ICount -= cycles;
@@ -5071,21 +5072,24 @@ static void eat_cycles(int type, int cycles)
 
 	if (m_insn_cb) m_insn_cb(cycles);
 
-	if(m_tstate_counter >= m_cycles_per_frame) {
-		m_raster_cb(m_cycles_per_frame); // end frame
-		m_raster_cb(-1); // notify start next frame
-//		bprintf(0, _T("z80.cpp: spec frame eof %d\n"), m_tstate_counter);
-		m_tstate_counter -= m_cycles_per_frame;
+	if (m_ula_variant != ULA_VARIANT_NONE) {
+		if (m_tstate_counter >= m_cycles_per_frame) {
+			m_raster_cb(m_cycles_per_frame); // end frame
+			m_raster_cb(-1); // notify start next frame
+			//		bprintf(0, _T("z80.cpp: spec frame eof %d\n"), m_tstate_counter);
+			m_tstate_counter -= m_cycles_per_frame;
+		}
 	}
 }
-
 
 static UINT8 store_rwinfo(UINT16 addr, UINT8 val, UINT16 flags, const char *dbg)
 {
 	RWINFO *rw;
 	UINT8 retval = 0xff;
 
-	if(!m_opcode_history.capturing && m_ula_variant != ULA_VARIANT_NONE) {
+	if (m_ula_variant == ULA_VARIANT_NONE) return 0;
+
+	if(!m_opcode_history.capturing) {
 		if (m_tstate_counter >= ((m_cycles_per_line == 228) ? 36 : 32)) { // interrupt not contended, logging during irq is not useful
 			bprintf(0, _T("not capturing?  tstate  %d  PC:  %x  addr/val/flags:  %x  %x  %x  (%S)\n"), m_tstate_counter, PCD, addr, val, flags, dbg);
 		}

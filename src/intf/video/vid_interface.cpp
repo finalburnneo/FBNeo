@@ -28,7 +28,7 @@
 #elif defined (_XBOX)
 	extern struct VidOut VidOutD3D;
 #elif defined (BUILD_QT)
-    extern struct VidOut VidOutOGL;
+	extern struct VidOut VidOutQtGL;
 #endif
 
 static struct VidOut *pVidOut[] = {
@@ -54,7 +54,7 @@ static struct VidOut *pVidOut[] = {
 #elif defined (_XBOX)
 	&VidOutD3D,
 #elif defined (BUILD_QT)
-    &VidOutOGL,
+	&VidOutQtGL,
 #endif
 };
 
@@ -160,6 +160,10 @@ static UINT32* pVidTransPalette = NULL;
 
 TCHAR szPlaceHolder[MAX_PATH] = _T("");
 
+#if defined (BUILD_QT)
+bool QtSplashImage(UINT8** ppRGB, INT32* pnWidth, INT32* pnHeight);
+#endif
+
 static UINT32 __cdecl HighCol15(INT32 r, INT32 g, INT32 b, INT32  /* i */)
 {
 	UINT32 t;
@@ -195,7 +199,7 @@ INT32 VidInit()
 
 	BurnArtworkSetLayered(0);	// MAME artwork: blitters that composite it themselves turn this back on
 
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 	ScrnSetArtworkTarget();		// Artwork: render at the window / fullscreen size
 #endif
 
@@ -242,8 +246,21 @@ INT32 VidInit()
 	}
 #endif
 
+#if defined (BUILD_QT)
+	UINT8* pSplashRGB = NULL;
+	if (!bDrvOkay) {
+		INT32 nSplashWidth = 0, nSplashHeight = 0;
+		if (QtSplashImage(&pSplashRGB, &nSplashWidth, &nSplashHeight)) {
+			nVidImageWidth = nSplashWidth; nVidImageHeight = nSplashHeight;
+			nVidImageLeft = nVidImageTop = 0;
+		}
+	}
+#endif
+
 #if defined (BUILD_WIN32) && defined (ENABLE_PREVIEW)
 	if ((nVidSelect < VID_LEN) && (bDrvOkay || hbitmap)) {
+#elif defined (BUILD_QT)
+	if ((nVidSelect < VID_LEN) && (bDrvOkay || pSplashRGB)) {
 #else
 	if ((nVidSelect < VID_LEN) && bDrvOkay) {
 #endif
@@ -273,6 +290,28 @@ INT32 VidInit()
 			}
 		}
 	}
+
+#if defined (BUILD_QT)
+	if (pSplashRGB) {
+		if (bVidOkay) {
+			for (INT32 y = 0; y < nVidImageHeight; y++) {
+				UINT8* pd = pVidImage + y * nVidImagePitch;
+				const UINT8* ps = pSplashRGB + y * nVidImageWidth * 3;
+				for (INT32 x = 0; x < nVidImageWidth; x++, ps += 3) {
+					const UINT32 nColour = VidHighCol(ps[0], ps[1], ps[2], 0);
+					switch (nVidImageBPP) {
+						case 2: *((UINT16*)pd) = (UINT16)nColour; pd += 2; break;
+						case 3: pd[0] = (nColour >> 16) & 0xFF; pd[1] = (nColour >> 8) & 0xFF; pd[2] = nColour & 0xFF; pd += 3; break;
+						case 4: *((UINT32*)pd) = nColour; pd += 4; break;
+					}
+				}
+			}
+			VidPaint(1);
+		}
+		free(pSplashRGB);
+		pSplashRGB = NULL;
+	}
+#endif
 
 #if defined (BUILD_WIN32) && defined (ENABLE_PREVIEW)
 	if (bVidOkay && hbitmap) {

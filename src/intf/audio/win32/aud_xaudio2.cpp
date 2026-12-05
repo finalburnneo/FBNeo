@@ -1,7 +1,5 @@
 #include "burner.h"
 #include "aud_dsp.h"
-
-//#ifdef _MSC_VER
 #include <initguid.h>
 #include <xaudio2.h>
 #include <xaudio2fx.h>
@@ -92,38 +90,18 @@ static int XAudio2Check()
 		return 1;
 	}
 
-	while (true) {
+	const int nMaxQueued = nAudSegCount - 1;
+
+	pSourceVoice->GetState(&vState);
+
+	if ((int)vState.BuffersQueued >= nMaxQueued) {
+		DWORD nTimeout = (nXAudio2Fps > 0) ? (2 * 100000 / nXAudio2Fps) : 40;
+		WaitForSingleObject(voiceContext.hBufferEndEvent, nTimeout);
+
 		pSourceVoice->GetState(&vState);
-
-		assert(vState.BuffersQueued < (unsigned int)nAudSegCount);
-
-		if (vState.BuffersQueued < (unsigned int)nAudSegCount - 1) {
-			if (vState.BuffersQueued == 0) {
-				// buffers ran dry
-			}
-			// there is at least one free buffer
-			break;
-		} else {
-			// the maximum number of buffers is currently queued
-			if (bAlwaysDrawFrames) {
-				// wait for one buffer to finish playing
-				WaitForSingleObject(voiceContext.hBufferEndEvent, INFINITE);
-			} else {
-				// drop current audio frame
-				Sleep(2);
-				return 0;
-			}
+		if ((int)vState.BuffersQueued >= nMaxQueued) {
+			return 0;
 		}
-	}
-
-	XAudio2GetNextSound(true);
-
-	// dsp update
-	if (nAudDSPModule[1] & 1) {
-		if (bRunPause)
-			AudWriteSilence();
-		else
-			DspDo(nAudNextSound, nAudSegLen);
 	}
 
 	if (nAudDSPModule[1] & 2) {
@@ -138,17 +116,36 @@ static int XAudio2Check()
 		}
 	}
 
-	// copy & protect the audio data in own memory area while playing it
-	memcpy(&pAudioBuffers[currentBuffer * nAudAllocSegLen], nAudNextSound, nAudAllocSegLen);
+	// Fill every free slot. If we fell behind (heavy game), only the last frame is
+	// drawn, same as the DirectSound plugin - otherwise we can never catch up.
+	int nFree = nMaxQueued - (int)vState.BuffersQueued;
 
-	sAudioBuffer.AudioBytes = nAudAllocSegLen;
-	sAudioBuffer.pAudioData = &pAudioBuffers[currentBuffer * nAudAllocSegLen];
+	while (nFree > 0) {
+		nFree--;
 
-	currentBuffer++;
-	currentBuffer %= (nAudSegCount);
+		XAudio2GetNextSound((nFree == 0) || bAlwaysDrawFrames);
 
-	HRESULT hr = pSourceVoice->SubmitSourceBuffer(&sAudioBuffer); // send buffer to queue
-	assert(hr == S_OK);
+		// dsp update
+		if (nAudDSPModule[1] & 1) {
+			if (bRunPause)
+				AudWriteSilence();
+			else
+				DspDo(nAudNextSound, nAudSegLen);
+		}
+
+		// copy & protect the audio data in own memory area while playing it
+		memcpy(&pAudioBuffers[currentBuffer * nAudAllocSegLen], nAudNextSound, nAudAllocSegLen);
+
+		sAudioBuffer.AudioBytes = nAudAllocSegLen;
+		sAudioBuffer.pAudioData = &pAudioBuffers[currentBuffer * nAudAllocSegLen];
+
+		currentBuffer++;
+		currentBuffer %= (nAudSegCount);
+
+		HRESULT hr = pSourceVoice->SubmitSourceBuffer(&sAudioBuffer); // send buffer to queue
+		assert(hr == S_OK);
+		(void)hr;
+	}
 
 	return 0;
 }
@@ -208,7 +205,6 @@ static int XAudio2Exit()
 	DspExit();
 
 	// Cleanup XAudio2
-
 	XAudio2EffectExit();
 
 	XAudio2ExitVoices();
@@ -272,13 +268,14 @@ static int XAudio2Init()
 	cbLoopLen = (nAudSegLen * nAudSegCount) << 2;
 
 	// Initialize XAudio2
-
 	if (FAILED(nCOMInit)) {
 		return 1;
 	}
 
 	HRESULT hr;
-	if (FAILED(hr = XAudio2Create(&pXAudio2, 0, XAUDIO2_DEFAULT_PROCESSOR))) {
+	// XAUDIO2_DEFAULT_PROCESSOR is Processor1 in the newer SDK headers, which pins
+	// XAudio2's mixing thread to core 0 - let the scheduler place it instead.
+	if (FAILED(hr = XAudio2Create(&pXAudio2, 0, XAUDIO2_ANY_PROCESSOR))) {
 		return 1;
 	}
 
@@ -375,6 +372,3 @@ static int XAudio2GetSettings(InterfaceInfo* pInfo)
 }
 
 struct AudOut AudOutXAudio2 = { XAudio2BlankSound, XAudio2Check, XAudio2Init, XAudio2SetCallback, XAudio2Play, XAudio2Stop, XAudio2Exit, XAudio2SetVolume, XAudio2GetSettings, _T("XAudio2 audio output") };
-//#else
-//struct AudOut AudOutXAudio2 = { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, _T("XAudio2 audio output") };
-//#endif

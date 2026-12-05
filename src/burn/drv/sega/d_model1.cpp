@@ -127,7 +127,7 @@ static INT32 bHasR360;
 static INT32 bHasHMD;			// netmerc head tracker
 static INT32 bHasDriveBoard;	// force feedback wheel, turned into rumble
 static INT32 bHasWideMonitor;	// virtua racing has a 16:9 monitor setting
-static INT32 bHasMenuWheel;		// virtua racing: stepped course select with the stick (1: vr, 2: vrext)
+static INT32 bHasMenuWheel;		// virtua racing: stepped course select with the stick (1: vr, 2: vrext, 3: vrextps2)
 static void hmd_pose_write();
 static INT32 nAnalogType;		// 0 = driving, 1 = none, 2 = flight sticks + throttle, 3 = wing war, 4 = wing war r360, 5 = netmerc
 
@@ -998,26 +998,30 @@ static void drive_board_command(UINT8 data)
 // The course select (game mode 0x10) reads the wheel's absolute position: picking a course that way
 // needs a precision a self-centering stick doesn't have (vrext: ten bands of about 15 steps). There,
 // each push of the stick moves to the next / previous course and the wheel stays on it.
-// vrext's direction and weather screens (its phase byte 0x502295 != 0) only need left / right.
+// The direction and weather screens of vrext / vrextps2 (phase byte 0x502295 != 0) only need left / right.
 static void menu_wheel_update()
 {
 	static const UINT8 vr_wheel[3] = { 128, 168, 196 };	// vr: course 1 from about 151, 2 from about 186
 	static const UINT8 vrext_wheel[10] = { 61, 76, 91, 106, 120, 135, 150, 165, 180, 195 };	// vrext's band centres
+	static const UINT8 vrextps2_wheel[6] = { 78, 100, 115, 135, 155, 177 };	// bands: -92, 93-107, 108-122, 123-148, 149-162, 163-
+	static const UINT8 *wheels[3] = { vr_wheel, vrext_wheel, vrextps2_wheel };
+	static const INT32 counts[3] = { 3, 10, 6 };
+	static const INT32 centres[3] = { 0, 5, 3 };
 
 	if ((DrvDips[3] & 0x10) || DrvMainRAM[0x1139] != 0x10 || DrvMainRAM[0x2295] != 0) {
 		menu_wheel_on = 0;
 		return;
 	}
 
-	const UINT8 *wheel = (bHasMenuWheel == 2) ? vrext_wheel : vr_wheel;
-	INT32 count = (bHasMenuWheel == 2) ? 10 : 3;
+	const UINT8 *wheel = wheels[bHasMenuWheel - 1];
+	INT32 count = counts[bHasMenuWheel - 1];
 
 	INT32 d = analog_values[0] - 0x80;
 	INT32 dir = (d > 0x40) ? 1 : ((d < -0x40) ? -1 : 0);
 
 	if (!menu_wheel_on) {
 		menu_wheel_on = 1;
-		menu_band = (bHasMenuWheel == 2) ? 5 : 0;	// the course of a centred wheel
+		menu_band = centres[bHasMenuWheel - 1];	// the course of a centred wheel
 		menu_dir = dir;		// a stick still held from before doesn't step
 		menu_repeat = 0;
 	}
@@ -4112,18 +4116,18 @@ struct BurnDriver BurnDrvVr = {
 // European Saturn disc: other versions or build options (--tune, --no-weather) change the crcs
 
 static struct BurnRomInfo vrextRomDesc[] = {
-	{ "vrext-14882.14",      0x080000, 0xc54769a9, M1_PRG | BRF_PRG | BRF_ESS },	//  0 V60 Code
-	{ "vrext-14883.15",      0x080000, 0x6135c451, M1_PRG | BRF_PRG | BRF_ESS },	//  1
+	{ "vrext-14882.14",      0x080000, 0x696b7146, M1_PRG | BRF_PRG | BRF_ESS },	//  0 V60 Code
+	{ "vrext-14883.15",      0x080000, 0x02f8b3af, M1_PRG | BRF_PRG | BRF_ESS },	//  1
 	{ "vrext-14878a.4",      0x020000, 0x49af3025, M1_BOOT | BRF_PRG | BRF_ESS },	//  2 V60 Boot
-	{ "vrext-14879a.5",      0x020000, 0xb8d172ba, M1_BOOT | BRF_PRG | BRF_ESS },	//  3
+	{ "vrext-14879a.5",      0x020000, 0x862722e0, M1_BOOT | BRF_PRG | BRF_ESS },	//  3
 	{ "vrext-14880.6",       0x080000, 0x1b068638, M1_DATA | BRF_PRG | BRF_ESS },	//  4 V60 Data
 	{ "vrext-14881.7",       0x080000, 0x4608136f, M1_DATA | BRF_PRG | BRF_ESS },	//  5
 	{ "vrext-14884.8",       0x080000, 0xefd48c7a, M1_DATA | BRF_PRG | BRF_ESS },	//  6
 	{ "vrext-14885.9",       0x080000, 0x95fa1bd1, M1_DATA | BRF_PRG | BRF_ESS },	//  7
 	{ "vrext-14886.10",      0x080000, 0x4505638c, M1_DATA | BRF_PRG | BRF_ESS },	//  8
 	{ "vrext-14887.11",      0x080000, 0x6efa188a, M1_DATA | BRF_PRG | BRF_ESS },	//  9
-	{ "vrext-14888.12",      0x080000, 0x762b3bde, M1_DATA | BRF_PRG | BRF_ESS },	// 10
-	{ "vrext-14889.13",      0x080000, 0x41c6488d, M1_DATA | BRF_PRG | BRF_ESS },	// 11
+	{ "vrext-14888.12",      0x080000, 0xf9bfcfdb, M1_DATA | BRF_PRG | BRF_ESS },	// 10
+	{ "vrext-14889.13",      0x080000, 0x8f5ce4a6, M1_DATA | BRF_PRG | BRF_ESS },	// 11
 	{ "315-5573.bin",        0x002000, 0x3335a19b, M1_TGP | BRF_PRG | BRF_ESS },	// 12 TGP Program
 	{ "vrext-14870a.7",      0x020000, 0x8c3e6961, M1_68K | BRF_PRG | BRF_ESS },	// 13 68K Code
 	{ "vrext-14873.32",      0x200000, 0x048048be, M1_PCM0 | BRF_SND          },	// 14 MultiPCM #1 Samples
@@ -4134,8 +4138,8 @@ static struct BurnRomInfo vrextRomDesc[] = {
 	{ "vrext-14893.29",      0x200000, 0x470209de, M1_POLY | BRF_GRA          },	// 19
 	{ "vrext-14894.30",      0x200000, 0xe19d175c, M1_POLY | BRF_GRA          },	// 20
 	{ "vrext-14895.31",      0x200000, 0x1be3c79b, M1_POLY | BRF_GRA          },	// 21
-	{ "vrext-14896.32",      0x200000, 0x5759850c, M1_POLY | BRF_GRA          },	// 22
-	{ "vrext-14897.33",      0x200000, 0x6ec9f9c4, M1_POLY | BRF_GRA          },	// 23
+	{ "vrext-14896.32",      0x200000, 0xfc733dfe, M1_POLY | BRF_GRA          },	// 22
+	{ "vrext-14897.33",      0x200000, 0xcf90ec41, M1_POLY | BRF_GRA          },	// 23
 	{ "vrext-14898.39",      0x080000, 0x1c419411, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 24 TGP Data
 	{ "vrext-14899.40",      0x080000, 0x0b936e73, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 25
 	{ "vrext-14900.41",      0x080000, 0x2e11115c, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 26
@@ -4165,11 +4169,78 @@ static INT32 VrextInit()
 
 struct BurnDriver BurnDrvVrext = {
 	"vrext", "vr", "model1io", NULL, "2026",
-	"Virtua Racing Extended (v0.4)\0", NULL, "hack (ppeltriaux)", "Model 1",
+	"Virtua Racing Extended (Hack, Saturn, v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MISC, GBF_RACING, 0,
 	NULL, vrextRomInfo, vrextRomName, NULL, NULL, NULL, NULL, VrInputInfo, VrDIPInfo,
 	VrextInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x10000,
+	496, 384, 4, 3
+};
+
+
+// Virtua Racing Extended: courses converted from the Play Station 2 port, reverse courses, weather
+// (https://github.com/ppeltriaux/virtua-racing-extended), built from the vr set and the
+// Japanese Play Station 2 disc: other versions or build options (--no-weather) change the crcs
+
+static struct BurnRomInfo vrextps2RomDesc[] = {
+	{ "vrextps2-14882.14",   0x080000, 0x2dee92a7, M1_PRG | BRF_PRG | BRF_ESS },	//  0 V60 Code
+	{ "vrextps2-14883.15",   0x080000, 0x4f68f913, M1_PRG | BRF_PRG | BRF_ESS },	//  1
+	{ "vrextps2-14878a.4",   0x020000, 0x49af3025, M1_BOOT | BRF_PRG | BRF_ESS },	//  2 V60 Boot
+	{ "vrextps2-14879a.5",   0x020000, 0x821270df, M1_BOOT | BRF_PRG | BRF_ESS },	//  3
+	{ "vrextps2-14880.6",    0x080000, 0xffeaab1e, M1_DATA | BRF_PRG | BRF_ESS },	//  4 V60 Data
+	{ "vrextps2-14881.7",    0x080000, 0x6fde96b5, M1_DATA | BRF_PRG | BRF_ESS },	//  5
+	{ "vrextps2-14884.8",    0x080000, 0x1cb7090b, M1_DATA | BRF_PRG | BRF_ESS },	//  6
+	{ "vrextps2-14885.9",    0x080000, 0x11e8ccbb, M1_DATA | BRF_PRG | BRF_ESS },	//  7
+	{ "vrextps2-14886.10",   0x080000, 0xd46c4236, M1_DATA | BRF_PRG | BRF_ESS },	//  8
+	{ "vrextps2-14887.11",   0x080000, 0x295057d2, M1_DATA | BRF_PRG | BRF_ESS },	//  9
+	{ "vrextps2-14888.12",   0x080000, 0x8d79c697, M1_DATA | BRF_PRG | BRF_ESS },	// 10
+	{ "vrextps2-14889.13",   0x080000, 0x8978100e, M1_DATA | BRF_PRG | BRF_ESS },	// 11
+	{ "315-5573.bin",        0x002000, 0x3335a19b, M1_TGP | BRF_PRG | BRF_ESS },	// 12 TGP Program
+	{ "vrextps2-14870a.7",   0x020000, 0x8c3e6961, M1_68K | BRF_PRG | BRF_ESS },	// 13 68K Code
+	{ "vrextps2-14873.32",   0x200000, 0x048048be, M1_PCM0 | BRF_SND          },	// 14 MultiPCM #1 Samples
+	{ "vrextps2-14876.4",    0x200000, 0x239c2bee, M1_PCM1 | BRF_SND          },	// 15 MultiPCM #2 Samples
+	{ "vrextps2-14890.26",   0x200000, 0x154e7e6c, M1_POLY | BRF_GRA          },	// 16 Polygon Models
+	{ "vrextps2-14891.27",   0x200000, 0xcc39668f, M1_POLY | BRF_GRA          },	// 17
+	{ "vrextps2-14892.28",   0x200000, 0x671edcf9, M1_POLY | BRF_GRA          },	// 18
+	{ "vrextps2-14893.29",   0x200000, 0x49396415, M1_POLY | BRF_GRA          },	// 19
+	{ "vrextps2-14894.30",   0x200000, 0x156f5dbd, M1_POLY | BRF_GRA          },	// 20
+	{ "vrextps2-14895.31",   0x200000, 0xb14cb281, M1_POLY | BRF_GRA          },	// 21
+	{ "vrextps2-14896.32",   0x200000, 0x8a1e8e56, M1_POLY | BRF_GRA          },	// 22
+	{ "vrextps2-14897.33",   0x200000, 0x91aedee2, M1_POLY | BRF_GRA          },	// 23
+	{ "vrextps2-14898.39",   0x080000, 0xfdb7fcd8, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 24 TGP Data
+	{ "vrextps2-14899.40",   0x080000, 0x1870e637, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 25
+	{ "vrextps2-14900.41",   0x080000, 0x774b7a50, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 26
+	{ "vrextps2-14901.42",   0x080000, 0x4575d7e6, M1_TGPDATA | BRF_PRG | BRF_ESS },	// 27
+	{ "93c45.bin",           0x000080, 0x65aac303, M1_EEPROM | BRF_PRG | BRF_ESS },	// 28 I/O Board EEPROM
+	{ "opr14742.bin",        0x020000, 0x446a1085, M1_TABLES | BRF_PRG | BRF_ESS },	// 29 TGP Tables
+	{ "opr14743.bin",        0x020000, 0xe8953554, M1_TABLES | BRF_PRG | BRF_ESS },	// 30
+	{ "opr-14744.58",        0x020000, 0x730ea9e0, 0 | BRF_OPT                },	// 31 Unused
+	{ "opr-14745.59",        0x020000, 0x4c934d96, 0 | BRF_OPT                },	// 32
+	{ "opr-14746.62",        0x020000, 0x2a266cbd, 0 | BRF_OPT                },	// 33
+	{ "opr-14747.63",        0x020000, 0xa4ad5e19, 0 | BRF_OPT                },	// 34
+	{ "opr14748.bin",        0x020000, 0x4a532cb8, 0 | BRF_OPT                },	// 35
+	{ "315-5571.bin",        0x002000, 0x1233db2a, 0 | BRF_OPT                },	// 36
+	{ "315-5572.bin",        0x002000, 0x66785906, 0 | BRF_OPT                },	// 37
+};
+
+STDROMPICKEXT(vrextps2, vrextps2, model1io)
+STD_ROM_FN(vrextps2)
+
+static INT32 Vrextps2Init()
+{
+	INT32 rc = VrInit();
+	bHasMenuWheel = 3;
+
+	return rc;
+}
+
+struct BurnDriver BurnDrvVrextps2 = {
+	"vrextps2", "vr", "model1io", NULL, "2026",
+	"Virtua Racing Extended (Hack, PS2, v0.5)\0", NULL, "hack (ppeltriaux)", "Model 1",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MISC, GBF_RACING, 0,
+	NULL, vrextps2RomInfo, vrextps2RomName, NULL, NULL, NULL, NULL, VrInputInfo, VrDIPInfo,
+	Vrextps2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x10000,
 	496, 384, 4, 3
 };
 

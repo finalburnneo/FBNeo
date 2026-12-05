@@ -3409,6 +3409,10 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 			VidPaint(2);
 			break;
 
+		case MENU_SHOWFRAMETIME:
+			bShowFrameTime = !bShowFrameTime;
+			break;
+
 		case MENU_MODELESS:
 			bModelessMenu = !bModelessMenu;
 			POST_INITIALISE_MESSAGE;

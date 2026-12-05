@@ -5272,10 +5272,10 @@ struct BurnDriver BurnDrvBubblemj = {
 
 // Bubble Memories: Black Edition (hack, rtw, MetalliC)
 static struct BurnRomInfo bubblembeRomDesc[] = {
-	{ "e21-21.20",		0x080000, 0xc4a1e3c2, TAITO_68KROM1_BYTESWAP32 }, //  0 68ec20 Code
-	{ "e21-20.19",		0x080000, 0xbd9c3812, TAITO_68KROM1_BYTESWAP32 }, //  1
-	{ "e21-19.18",		0x080000, 0xc5a6ec87, TAITO_68KROM1_BYTESWAP32 }, //  2
-	{ "e21-18.17",		0x080000, 0xa15e492d, TAITO_68KROM1_BYTESWAP32 }, //  3
+	{ "e21-21be.20",	0x080000, 0xc4a1e3c2, TAITO_68KROM1_BYTESWAP32 }, //  0 68ec20 Code
+	{ "e21-20be.19",	0x080000, 0xbd9c3812, TAITO_68KROM1_BYTESWAP32 }, //  1
+	{ "e21-19be.18",	0x080000, 0xc5a6ec87, TAITO_68KROM1_BYTESWAP32 }, //  2
+	{ "e21-18be.17",	0x080000, 0xa15e492d, TAITO_68KROM1_BYTESWAP32 }, //  3
 
 	{ "e21-02.rom",		0x200000, 0xb7cb9232, TAITO_SPRITESA_BYTESWAP },  //  4 Sprites
 	{ "e21-01.rom",		0x200000, 0xa11f2f99, TAITO_SPRITESA_BYTESWAP },  //  5

@@ -23,6 +23,12 @@ void M1UsartScan(INT32 nAction);
 
 // the sound 68000 is SekInit(nCpu); its BurnTimer is attached to it
 void M1AudioInit(INT32 nCpu, UINT8 *rom, UINT8 *ram, UINT8 *pcm0, UINT8 *pcm1, INT32 has_dsb);
+// volume of the board's chips, 1.0 is the board's own mix
+#define M1AUDIO_ROUTE_PCM_1	0x01
+#define M1AUDIO_ROUTE_PCM_2	0x02
+#define M1AUDIO_ROUTE_FM	0x04
+#define M1AUDIO_ROUTE_ALL	0x07
+void M1AudioSetRoute(INT32 nRoutes, double nVolume);	// after M1AudioInit
 void M1AudioExit();
 void M1AudioReset();
 void M1AudioIRQUpdate();		// the sound cpu must be open

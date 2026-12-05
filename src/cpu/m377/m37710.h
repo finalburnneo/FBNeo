@@ -58,7 +58,14 @@ enum
 	M37710_LINE_TIMERB1TICK,
 	M37710_LINE_TIMERB2TICK,
 
-	M37710_LINE_MAX
+	M37710_LINE_MAX,
+
+	// timer A output pins (up/down select for event counter mode), not irq lines
+	M37710_LINE_TIMERA0OUT = 0x40,
+	M37710_LINE_TIMERA1OUT,
+	M37710_LINE_TIMERA2OUT,
+	M37710_LINE_TIMERA3OUT,
+	M37710_LINE_TIMERA4OUT
 };
 
 /* Registers - used by m37710_set_reg() and m37710_get_reg() */

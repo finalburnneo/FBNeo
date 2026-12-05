@@ -49,6 +49,7 @@ all_burn_sounds = {
     's14001a': {'desc': 'TMS/SI S14001A speech', 'sources': ['s14001a.cpp']},
     'saa1099': {'desc': 'Philips SAA1099 PSG', 'sources': ['saa1099.cpp']},
     'samples': {'desc': 'Sample playback', 'sources': ['samples.cpp']},
+    'scsp': {'desc': 'Yamaha YMF292 SCSP', 'sources': ['scsp.cpp']},
     'segapcm': {'desc': 'Sega PCM', 'sources': ['segapcm.cpp']},
     'sn76477': {
         'desc': 'TI SN76477 complex sound generator',

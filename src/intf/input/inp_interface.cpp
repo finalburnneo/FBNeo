@@ -26,7 +26,7 @@ static bool bCinpOkay;
 #elif defined (_XBOX)
 	extern struct InputInOut InputInOutXInput2;
 #elif defined (BUILD_QT)
-	extern struct InputInOut InputInOutQt;
+	extern struct InputInOut InputInOutQt6;
 #endif
 
 static struct InputInOut *pInputInOut[]=
@@ -45,7 +45,7 @@ static struct InputInOut *pInputInOut[]=
 #elif defined (_XBOX)
 	&InputInOutXInput2,
 #elif defined (BUILD_QT)
-	&InputInOutQt,
+	&InputInOutQt6,
 #endif
 };
 

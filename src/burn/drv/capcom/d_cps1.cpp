@@ -18030,6 +18030,7 @@ static const struct GameConfig ConfigTable[] =
 	{ "sf2cejc"       , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
 	{ "sf2hfsce"      , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
 	{ "sf2mix"        , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
+	{ "sf2me"        , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
 	{ "sf2pp"         , CPS_B_11    , mapper_STF29 , 0, NULL                },
 	{ "sf2rb"         , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
 	{ "sf2rb2"        , CPS_B_21_DEF, mapper_S9263B, 0, NULL                },
@@ -27834,6 +27835,53 @@ struct BurnDriver BurnDrvCpsSf2mix = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS1, GBF_VSFIGHT, FBF_SF,
 	NULL, sf2mixRomInfo, sf2mixRomName, NULL, NULL, NULL, NULL, Sf2InputInfo, Sf2mixDIPInfo,
+	TwelveMhzInit, DrvExit, Cps1Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Street Fighter II Mix (v1.8, Easy Mode hack)
+
+static struct BurnRomInfo Sf2meRomDesc[] = {
+	{ "sf2me_23b.8f", 0x00080000, 0x4d57f454, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_NO_BYTESWAP },
+	{ "sf2me_22b.7f", 0x00080000, 0xf58c7afe, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_NO_BYTESWAP },
+	{ "sf2me_21a.6f", 0x00080000, 0x91690757, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_NO_BYTESWAP },
+
+	{ "smx-1m.3a",    0x00080000, 0x924b2a5a, BRF_GRA | CPS1_TILES },
+	{ "smx-3m.5a",    0x00080000, 0xd5e4bfb1, BRF_GRA | CPS1_TILES },
+	{ "smx-2m.4a",    0x00080000, 0x020d4a6d, BRF_GRA | CPS1_TILES },
+	{ "smx-4m.6a",    0x00080000, 0x67285c2f, BRF_GRA | CPS1_TILES },
+	{ "smx-5m.7a",    0x00080000, 0x26ab12f9, BRF_GRA | CPS1_TILES },
+	{ "smx-7m.9a",    0x00080000, 0xcb7e2920, BRF_GRA | CPS1_TILES },
+	{ "smx-6m.8a",    0x00080000, 0x150d6df2, BRF_GRA | CPS1_TILES },
+	{ "smx-8m.10a",   0x00080000, 0x74f6aea8, BRF_GRA | CPS1_TILES },
+	{ "smx-10m.3c",   0x00080000, 0x7c7b5e88, BRF_GRA | CPS1_TILES },
+	{ "smx-12m.5c",   0x00080000, 0x293929c8, BRF_GRA | CPS1_TILES },
+	{ "smx-11m.4c",   0x00080000, 0xc59ba878, BRF_GRA | CPS1_TILES },
+	{ "smx-13m.6c",   0x00080000, 0xeb8bfce9, BRF_GRA | CPS1_TILES },
+
+	{ "smx_09.11a",   0x00010000, 0xa379fdc5, BRF_PRG | CPS1_Z80_PROGRAM },
+
+	{ "smx_18.11c",   0x00020000, 0x6aa5d7fa, BRF_SND | CPS1_OKIM6295_SAMPLES },
+	{ "smx_19.12c",   0x00020000, 0xf92f5a4f, BRF_SND | CPS1_OKIM6295_SAMPLES },
+
+	A_BOARD_PLDS
+
+	{ "s9263b.1a",    0x00000117, 0x0a7ecfe0, BRF_OPT },
+	{ "iob1.12d",     0x00000117, 0x3abc0700, BRF_OPT },
+	{ "bprg1.11d",    0x00000117, 0x31793da7, BRF_OPT },
+	{ "ioc1.ic7",     0x00000104, 0xa399772d, BRF_OPT },
+	{ "c632.ic1",     0x00000117, 0x0fbd9270, BRF_OPT },
+};
+
+STD_ROM_PICK(Sf2me)
+STD_ROM_FN(Sf2me)
+
+struct BurnDriver BurnDrvCpsSf2me = {
+	"sf2me", "sf2ce", NULL, NULL, "2025-26",
+	"Street Fighter II Mix (v1.8, Easy Mode hack)\0", NULL, "hack", "CPS1",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS1, GBF_VSFIGHT, FBF_SF,
+	NULL, Sf2meRomInfo, Sf2meRomName, NULL, NULL, NULL, NULL, Sf2InputInfo, Sf2mixDIPInfo,
 	TwelveMhzInit, DrvExit, Cps1Frame, CpsRedraw, CpsAreaScan,
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };

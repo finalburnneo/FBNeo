@@ -1,117 +1,168 @@
-#include <QProgressDialog>
-#include <QDebug>
-#include <QApplication>
+#include <QDialog>
+#include <QLabel>
+#include <QProgressBar>
+#include <QBoxLayout>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QWindow>
+
 #include "burner.h"
+#include "scrn_qt.h"
 
-static QProgressDialog *dlgProgress = nullptr;
-static QWidget *dlgProgressParent = nullptr;
+static QDialog* pProgressDlg = NULL;
+static QProgressBar* pProgressBar = NULL;
+static QLabel* pLabelB2 = NULL;
+static QElapsedTimer ProgressTimer;
 
-static int nProgressPosBurn = 0;
-static int nProgressPosBurner = 0;
-static int nProgressMin = 0;
-static int nProgressMax = 0;
+int nProgressPosBurn, nProgressPosBurner;
+int nProgressMin, nProgressMax;
+
+static void ProgressRefresh(bool bForce)
+{
+	if (pProgressDlg && (bForce || !ProgressTimer.isValid() || ProgressTimer.elapsed() >= 30)) {
+		ProgressTimer.restart();
+		QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+	}
+}
+
+static void ProgressText(const TCHAR* pszText)
+{
+	if (pszText) {
+		pLabelB2->setText(QString::fromUtf8(pszText));
+		if (ScrnGetTopWindow()) ScrnGetTopWindow()->setTitle(QString::fromUtf8(pszText));
+	}
+}
+
 
 static int ProgressSetRangeBurn(double dProgressRange)
 {
+	if (pProgressDlg == NULL) {
+		return 1;
+	}
 
-    nProgressMin = -(int)((double)nProgressMax * dProgressRange);
-    dlgProgress->setRange(nProgressMin, nProgressMax);
-    return 0;
+	nProgressMin = -(int)((double)nProgressMax * dProgressRange);
+	pProgressBar->setRange(nProgressMin, nProgressMax);
+
+	return 0;
 }
 
-static int ProgressUpdateBurn(double dProgress, const TCHAR *pszText, bool bAbs)
+static int ProgressUpdateBurn(double dProgress, const TCHAR* pszText, bool bAbs)
 {
+	if (pProgressDlg == NULL) {
+		return 1;
+	}
 
-    if (pszText) {
-        dlgProgress->setLabelText(pszText);
-    }
+	ProgressText(pszText);
 
-    if (bAbs) {
-        nProgressPosBurn = (int)((double)(-nProgressMin) * dProgress);
-        if (nProgressPosBurn > -nProgressMin) {
-            nProgressPosBurn = -nProgressMin;
-        }
-        dlgProgress->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
-    } else {
-        if (dProgress) {
-            nProgressPosBurn += (int)((double)(-nProgressMin) * dProgress);
-            if (nProgressPosBurn > -nProgressMin) {
-                nProgressPosBurn = -nProgressMin;
-            }
-            dlgProgress->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
-        }
-    }
-    QApplication::processEvents();
-    return 0;
+	if (bAbs) {
+		nProgressPosBurn = (int)((double)(-nProgressMin) * dProgress);
+		if (nProgressPosBurn > -nProgressMin) {
+			nProgressPosBurn = -nProgressMin;
+		}
+		pProgressBar->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
+	} else {
+		if (dProgress) {
+			nProgressPosBurn += (int)((double)(-nProgressMin) * dProgress);
+			if (nProgressPosBurn > -nProgressMin) {
+				nProgressPosBurn = -nProgressMin;
+			}
+			pProgressBar->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
+		}
+	}
+
+	ProgressRefresh(false);
+	return 0;
 }
 
-void ProgressSetParent(QWidget *parent)
-{
 
-    dlgProgressParent = parent;
+int ProgressUpdateBurner(double dProgress, const TCHAR* pszText, bool bAbs)
+{
+	if (pProgressDlg == NULL) {
+		return 1;
+	}
+
+	ProgressText(pszText);
+
+	if (bAbs) {
+		nProgressPosBurner = (int)((double)nProgressMax * dProgress);
+		if (nProgressPosBurner > nProgressMax) {
+			nProgressPosBurner = nProgressMax;
+		}
+		pProgressBar->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
+	} else {
+		if (dProgress) {
+			if (nProgressPosBurner > nProgressMax) {
+				nProgressPosBurner = nProgressMax;
+			}
+			nProgressPosBurner += (int)((double)nProgressMax * dProgress);
+			pProgressBar->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
+		}
+	}
+
+	ProgressRefresh(false);
+	return 0;
 }
 
-void ProgressCreate()
+
+int ProgressCreate()
 {
-    nProgressMin = 0;
-    nProgressMax = 1 << 30;
+	if (pProgressDlg) {
+		return 1;
+	}
 
-    nProgressPosBurn = 0;
-    nProgressPosBurner = 0;
+	nProgressMin = 0;
+	nProgressMax = 1 << 30;
+	nProgressPosBurn = 0;
+	nProgressPosBurner = 0;
 
-    BurnExtProgressRangeCallback = ProgressSetRangeBurn;
-    BurnExtProgressUpdateCallback = ProgressUpdateBurn;
+	BurnExtProgressRangeCallback = ProgressSetRangeBurn;
+	BurnExtProgressUpdateCallback = ProgressUpdateBurn;
 
-    if (dlgProgress == nullptr) {
-        dlgProgress = new QProgressDialog(dlgProgressParent);
-        dlgProgress->setWindowModality(Qt::WindowModal);
-        dlgProgress->setRange(nProgressMin, nProgressMax);
-        dlgProgress->setWindowTitle(QObject::tr("Working..."));
-        dlgProgress->setAutoClose(true);
-        dlgProgress->setAutoReset(true);
-        dlgProgress->setMinimumDuration(500);
-    }
-    dlgProgress->setValue(0);
+	pProgressDlg = new QDialog(NULL, Qt::Tool | Qt::FramelessWindowHint);
+	pProgressDlg->setWindowTitle(QStringLiteral(APP_TITLE));
+	pProgressDlg->setAttribute(Qt::WA_ShowWithoutActivating);
+	ScrnPrepareDialog(pProgressDlg);
+	if (pProgressDlg->windowHandle() && ScrnGetWindow()) {
+		pProgressDlg->windowHandle()->setTransientParent(ScrnGetTopWindow());
+	}
+	QFrame* pFrame = new QFrame(pProgressDlg);
+	pFrame->setFrameStyle(QFrame::Panel | QFrame::Raised);
+	pProgressBar = new QProgressBar(pFrame);
+	pProgressBar->setRange(nProgressMin, nProgressMax);
+	pProgressBar->setValue(nProgressMin);
+	pProgressBar->setTextVisible(false);
+	TCHAR szText[128] = _T("");
+	_stprintf(szText, FBALoadStringEx(hAppInst, IDS_PROGRESS_LOADING, true), BurnDrvGetText(DRV_NAME));
+	QLabel* pLabelB1 = new QLabel(QString::fromUtf8(szText), pFrame);
+	pLabelB2 = new QLabel(pFrame);
+	QVBoxLayout* pInner = new QVBoxLayout(pFrame);
+	pInner->addWidget(pProgressBar);
+	pInner->addWidget(pLabelB1);
+	pInner->addWidget(pLabelB2);
+	QVBoxLayout* pLayout = new QVBoxLayout(pProgressDlg);
+	pLayout->setContentsMargins(0, 0, 0, 0);
+	pLayout->addWidget(pFrame);
+	pProgressDlg->setMinimumWidth(420);
+	pProgressDlg->show();
+
+	ProgressTimer.invalidate();
+	ProgressRefresh(true);
+
+	return 0;
 }
 
-void ProgressDestroy()
+int ProgressDestroy()
 {
-    dlgProgress->setValue(nProgressMax);
-    dlgProgress->close();
-    QApplication::processEvents();
-    BurnExtProgressRangeCallback = NULL;
-    BurnExtProgressUpdateCallback = NULL;
-}
+	if (pProgressDlg) {
+		BurnExtProgressRangeCallback = NULL;
+		BurnExtProgressUpdateCallback = NULL;
 
-int ProgressUpdateBurner(double dProgress, const TCHAR *pszText, bool bAbs)
-{
-    if (pszText) {
-        dlgProgress->setLabelText(pszText);
-    }
+		pProgressDlg->hide();
+		delete pProgressDlg;
+		pProgressDlg = NULL;
+		pProgressBar = NULL;
+		pLabelB2 = NULL;
+	}
 
-    if (bAbs) {
-        nProgressPosBurner = (int)((double)nProgressMax * dProgress);
-        if (nProgressPosBurner > nProgressMax) {
-            nProgressPosBurner = nProgressMax;
-        }
-        dlgProgress->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
-    } else {
-        if (dProgress) {
-            if (nProgressPosBurner > nProgressMax) {
-                nProgressPosBurner = nProgressMax;
-            }
-            nProgressPosBurner += (int)((double)nProgressMax * dProgress);
-            dlgProgress->setValue(nProgressMin + nProgressPosBurn + nProgressPosBurner);
-        }
-    }
-    return 0;
-}
-
-bool ProgressIsRunning()
-{
-    if (dlgProgress != nullptr) {
-        if (dlgProgress->isVisible())
-            return true;
-    }
-    return false;
+	return 0;
 }

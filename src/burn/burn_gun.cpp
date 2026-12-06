@@ -1383,3 +1383,122 @@ void BurnRecoilUpdate()
 		BurnRumble(i, nStrong, nWeak);
 	}
 }
+
+
+// Steering wheel feedback
+
+#define WHEEL_MAX_PLAYERS	4
+
+struct WheelPlayer {
+	INT32 nForce;			// motor drive level, 0..0x7fff (size only)
+	INT32 nVibration;		// road / engine vibration, 0..0xffff
+	INT32 nJolt;			// current knock, decays every frame
+	INT32 nJoltAge;			// frames since the knock started
+};
+
+static WheelPlayer WheelState[WHEEL_MAX_PLAYERS];
+static INT32 nWheelNumPlayers = 0;
+static bool bWheelInitted = false;
+
+static INT32 WheelValidPlayer(INT32 nPlayer)
+{
+	return bWheelInitted && nPlayer >= 0 && nPlayer < nWheelNumPlayers;
+}
+
+static INT32 WheelClamp(INT32 v, INT32 nMax)
+{
+	return (v < 0) ? 0 : ((v > nMax) ? nMax : v);
+}
+
+void BurnWheelFeedbackReset()
+{
+	if (!bWheelInitted) return;
+
+	memset(WheelState, 0, sizeof(WheelState));
+}
+
+void BurnWheelFeedbackInit(INT32 nNumPlayers)
+{
+	if (nNumPlayers > WHEEL_MAX_PLAYERS) nNumPlayers = WHEEL_MAX_PLAYERS;
+	if (nNumPlayers < 1) nNumPlayers = 1;
+
+	nWheelNumPlayers = nNumPlayers;
+	bWheelInitted = true;
+
+	BurnWheelFeedbackReset();
+}
+
+void BurnWheelFeedbackExit()
+{
+	if (!bWheelInitted) return;
+
+	for (INT32 i = 0; i < nWheelNumPlayers; i++) {
+		BurnRumble(i, 0, 0);
+	}
+
+	memset(WheelState, 0, sizeof(WheelState));
+	nWheelNumPlayers = 0;
+	bWheelInitted = false;
+}
+
+void BurnWheelFeedbackScan(INT32 nAction)
+{
+	if (!bWheelInitted) return;
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(WheelState);
+	}
+}
+
+void BurnWheelForce(INT32 nPlayer, INT32 nForce)
+{
+	if (!WheelValidPlayer(nPlayer)) return;
+
+	if (nForce < 0) nForce = -nForce;
+	WheelState[nPlayer].nForce = WheelClamp(nForce, 0x7fff);
+}
+
+void BurnWheelVibration(INT32 nPlayer, INT32 nLevel)
+{
+	if (!WheelValidPlayer(nPlayer)) return;
+
+	WheelState[nPlayer].nVibration = WheelClamp(nLevel, 0xffff);
+}
+
+void BurnWheelJolt(INT32 nPlayer, INT32 nStrength)
+{
+	if (!WheelValidPlayer(nPlayer)) return;
+
+	WheelPlayer* p = &WheelState[nPlayer];
+	nStrength = WheelClamp(nStrength, 0xffff);
+
+	if (nStrength >= p->nJolt) {		// a bigger knock restarts the decay, a smaller one is lost in it
+		p->nJolt = nStrength;
+		p->nJoltAge = 0;
+	}
+}
+
+void BurnWheelFeedbackUpdate()
+{
+	if (!bWheelInitted) return;
+
+	for (INT32 i = 0; i < nWheelNumPlayers; i++) {
+		WheelPlayer* p = &WheelState[i];
+
+		// strong motor: the wheel's drive level and the knocks, weak motor: vibration and the knock's rattle
+		INT32 nStrong = p->nForce * 2;
+		INT32 nWeak = p->nVibration;
+
+		if (p->nJolt) {
+			if (p->nJolt > nStrong) nStrong = p->nJolt;
+			const INT32 nRattle = (p->nJoltAge < 3) ? p->nJolt : (p->nJolt / 2);
+			if (nRattle > nWeak) nWeak = nRattle;
+
+			// full for 2 frames, then ~30% less every frame (gone after ~13 frames)
+			if (++p->nJoltAge > 2) p->nJolt = (INT32)(((UINT32)p->nJolt * 0xb000) >> 16);
+			if (p->nJolt < 0x0400) p->nJolt = 0;
+		}
+
+		BurnRumble(i, WheelClamp(nStrong, 0xffff), WheelClamp(nWeak, 0xffff));
+	}
+}

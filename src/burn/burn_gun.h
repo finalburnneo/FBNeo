@@ -135,3 +135,30 @@ void BurnRecoilLine(INT32 nPlayer, INT32 nState);
 void BurnRecoilFire(INT32 nPlayer);
 void BurnRecoilFireEx(INT32 nPlayer, INT32 nProfile);
 void BurnRecoilUpdate();
+
+// ---------------------------------------------------------------------------
+// Steering wheel feedback (force feedback through BurnRumble)
+//
+// Usage:
+//   Init:   BurnWheelFeedbackInit(1);                 (players 0..3)
+//   Reset:  BurnWheelFeedbackReset();
+//   Feed:   BurnWheelForce(player, force)       - the wheel motor's drive level from the hardware,
+//                                                 -0x7fff .. 0x7fff, held until changed (a rumble
+//                                                 motor has no direction, so only the size is used)
+//           BurnWheelVibration(player, level)   - road / engine vibration, 0 .. 0xffff, held until changed
+//           BurnWheelJolt(player, strength)     - a knock through the wheel (crash, kerb), 0 .. 0xffff,
+//                                                 decays over a few frames
+//   Frame:  BurnWheelFeedbackUpdate();          - once per frame, at the end of the frame function
+//   Scan:   BurnWheelFeedbackScan(nAction);     - in the driver's scan function
+//   Exit:   BurnWheelFeedbackExit();
+// All functions are safe to call when BurnWheelFeedbackInit() wasn't called (they do nothing).
+// Recoil and wheel feedback both drive BurnRumble, use one of them per player.
+
+void BurnWheelFeedbackInit(INT32 nNumPlayers);
+void BurnWheelFeedbackExit();
+void BurnWheelFeedbackReset();
+void BurnWheelFeedbackScan(INT32 nAction);
+void BurnWheelForce(INT32 nPlayer, INT32 nForce);
+void BurnWheelVibration(INT32 nPlayer, INT32 nLevel);
+void BurnWheelJolt(INT32 nPlayer, INT32 nStrength);
+void BurnWheelFeedbackUpdate();

@@ -186,7 +186,6 @@ static INT32 SingleScreenModeChangeCheck();
 
 static INT32 has_gun = 0;
 static INT32 clr_opposites = 0;
-static INT32 opaquey_hack = 0;
 
 static struct BurnInputInfo ArabfgtInputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	DrvJoy5 + 2,	"p1 coin"	},
@@ -2702,8 +2701,6 @@ static INT32 DrvExit()
 	can_modechange = 0;
 	clr_opposites = 0;
 
-	opaquey_hack = 0;
-
 	CURVE = NULL;
 
 	return 0;
@@ -2720,6 +2717,9 @@ static INT32 DrvExit()
 #define MIXER_LAYER_SPRITES_2   8   /* semi-kludge to have a frame buffer for sprite backlayer */
 #define MIXER_LAYER_MULTISPR    9
 #define MIXER_LAYER_MULTISPR_2  10
+
+/* set on an NBG layer pixel for an opaque pen 0 ($31FF8E bits 8-11) */
+#define OPAQUE_PEN0_FLAG        0x8000
 
 static void secty(clip_struct &a, clip_struct &b)
 {
@@ -3057,7 +3057,7 @@ static void update_tilemap_zoom(clip_struct cliprect, UINT16 *ram, INT32 destbmp
 		}
 	}
 
-	INT32 opaque = 0;
+	INT32 opaque = BIT(BURN_ENDIAN_SWAP_INT16(ram[0x1ff8e/2]), 8 + bgnum);
 	INT32 flipx, flipy;
 
 	// todo determine flipping
@@ -3135,8 +3135,14 @@ static void update_tilemap_zoom(clip_struct cliprect, UINT16 *ram, INT32 destbmp
 					{
 						UINT16 pix = src[(srcx >> 29) & 1][(srcx >> 20) & 0x1ff];
 						srcx += srcxstep;
-						if ((pix & 0x0f) == 0 && !opaque)
-							pix = 0, transparent++;
+						if ((pix & 0x0f) == 0)
+						{
+							/* a pixel of value 0 (color 0, pen 0) stays transparent (sonic's how to play screen) */
+							if (opaque && pix != 0)
+								pix |= OPAQUE_PEN0_FLAG;
+							else
+								pix = 0, transparent++;
+						}
 						dst[x] = BURN_ENDIAN_SWAP_INT16(pix);
 					}
 				}
@@ -3177,7 +3183,7 @@ static void update_tilemap_rowscroll(clip_struct cliprect, UINT16 *m_videoram, I
 		}
 	}
 
-	INT32 opaque = (opaquey_hack) ? ((BURN_ENDIAN_SWAP_INT16(m_videoram[0x1ff8e/2]) >> (8 + bgnum)) & 1) : 0;
+	INT32 opaque = BIT(BURN_ENDIAN_SWAP_INT16(m_videoram[0x1ff8e/2]), 8 + bgnum);
 	INT32 flipx, flipy;
 
 	compute_tilemap_flips(bgnum, flipx, flipy);
@@ -3256,8 +3262,13 @@ static void update_tilemap_rowscroll(clip_struct cliprect, UINT16 *m_videoram, I
 					for (INT32 x = extents[0]; x < extents[1]; x++, srcx += srcxstep)
 					{
 						UINT16 pix = src[(srcx >> 9) & 1][srcx & 0x1ff];
-						if ((pix & 0x0f) == 0 && !opaque)
-							pix = 0, transparent++;
+						if ((pix & 0x0f) == 0)
+						{
+							if (opaque)
+								pix |= OPAQUE_PEN0_FLAG;
+							else
+								pix = 0, transparent++;
+						}
 						dst[x] = BURN_ENDIAN_SWAP_INT16(pix);
 					}
 				}
@@ -3483,7 +3494,7 @@ static void update_bitmap(clip_struct cliprect, UINT16 *ram, INT32 destbmp)
 	/* determine x/y scroll */
 	INT32 xscroll = BURN_ENDIAN_SWAP_INT16(ram[0x1ff88/2]) & 0x1ff;
 	INT32 yscroll = BURN_ENDIAN_SWAP_INT16(ram[0x1ff8a/2]) & 0x1ff;
-	INT32 color = (BURN_ENDIAN_SWAP_INT16(ram[0x1ff8c/2]) << 4) & 0x1fff0 & ~((1 << bpp) - 1);
+	INT32 color = (BURN_ENDIAN_SWAP_INT16(ram[0x1ff8c/2]) << 4) & 0x1ff0 & ~((1 << bpp) - 1);
 
 	/* loop over target rows */
 	for (INT32 y = cliprect.nMiny; y <= cliprect.nMaxy; y++)
@@ -4186,6 +4197,11 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 		sprdy = 1;
 	}
 
+	/* NBG layers with an opaque pen 0 ($31FF8E bits 8-11) */
+	/* hidemask: layers hidden below an opaque NBG0-1 pen 0 (everything but the background and opaque NBGs) */
+	const INT32 opaquemask = (BURN_ENDIAN_SWAP_INT16(((UINT16*)DrvVidRAM)[0x1ff8e/2]) >> 8) & 0x0f;
+	const INT32 hidemask = 0xff & ~(1 << MIXER_LAYER_BACKGROUND) & ~(opaquemask << MIXER_LAYER_NBG0);
+
 	/* loop over rows */
 	for (INT32 y = cliprect.nMiny; y <= cliprect.nMaxy; y++, spry += sprdy)
 	{
@@ -4208,6 +4224,9 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 			mixer_layer_info const *first;
 			INT32 laynum, firstpix;
 			INT32 shadow = 0;
+			mixer_layer_info const *opaque = NULL;
+			INT32 opaquepix = 0;
+			bool hidden = false;
 
 			/* first grab the current sprite pixel and determine the group */
 			INT32 sprpix = layerbase[MIXER_LAYER_SPRITES][sprx];
@@ -4221,7 +4240,22 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 				/* non-sprite layers are treated similarly */
 				if (laynum != MIXER_LAYER_SPRITES)
 				{
-					firstpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]) & 0x1fff;
+					firstpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]);
+
+					/* an opaque pen 0 replaces the background color and goes behind everything else;
+					   on NBG0-1 it also hides the tilemap layers below it that aren't opaque themselves
+					   (the sprites stay in front) */
+					if (hidden && BIT(hidemask, laynum))
+						continue;
+					if (firstpix & OPAQUE_PEN0_FLAG)
+					{
+						if (!opaque)
+							opaque = first, opaquepix = firstpix & 0x1fff;
+						if (laynum == MIXER_LAYER_NBG0 || laynum == MIXER_LAYER_NBG1)
+							hidden = true;
+						continue;
+					}
+					firstpix &= 0x1fff;
 					if (firstpix != 0 || laynum == MIXER_LAYER_BACKGROUND)
 						break;
 				}
@@ -4241,8 +4275,12 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 				}
 			}
 
-			/* adjust the first pixel */
-			firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(first->palbase + ((firstpix >> first->mixshift) & 0xfff0) + (firstpix & 0x0f)) & 0x3fff]);
+			/* adjust the first pixel; an opaque pen 0 replaces the background color
+			   but keeps the background's color offset and blending (none) */
+			if (laynum == MIXER_LAYER_BACKGROUND && opaque)
+				firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(opaque->palbase + ((opaquepix >> opaque->mixshift) & 0xfff0)) & 0x3fff]);
+			else
+				firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(first->palbase + ((firstpix >> first->mixshift) & 0xfff0) + (firstpix & 0x0f)) & 0x3fff]);
 
 			/* compute R, G, B */
 			INT32 const *rgbdelta = &rgboffs[first->coloroffs][0];
@@ -4255,6 +4293,10 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 			{
 				mixer_layer_info const *second;
 				INT32 secondpix;
+				/* the highest priority opaque pen 0 may be above the first layer */
+				mixer_layer_info const *secondopaque = opaque;
+				INT32 secondopaquepix = opaquepix;
+				bool secondhidden = hidden;
 
 				/* now scan the layers to find the topmost non-transparent pixel */
 				for (second = first + 1; ; second++)
@@ -4264,7 +4306,18 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 					/* non-sprite layers are treated similarly */
 					if (laynum != MIXER_LAYER_SPRITES)
 					{
-						secondpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]) & 0x1fff;
+						secondpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]);
+						if (secondhidden && BIT(hidemask, laynum))
+							continue;
+						if (secondpix & OPAQUE_PEN0_FLAG)
+						{
+							if (!secondopaque)
+								secondopaque = second, secondopaquepix = secondpix & 0x1fff;
+							if (laynum == MIXER_LAYER_NBG0 || laynum == MIXER_LAYER_NBG1)
+								secondhidden = true;
+							continue;
+						}
+						secondpix &= 0x1fff;
 						if (secondpix != 0 || laynum == MIXER_LAYER_BACKGROUND)
 							break;
 					}
@@ -4289,7 +4342,10 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 					(laynum != MIXER_LAYER_SPRITES || (first->sprblendmask & (1 << sprgroup))))
 				{
 					/* adjust the second pixel */
-					secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(second->palbase + ((secondpix >> second->mixshift) & 0xfff0) + (secondpix & 0x0f)) & 0x3fff]);
+					if (laynum == MIXER_LAYER_BACKGROUND && secondopaque)
+						secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(secondopaque->palbase + ((secondopaquepix >> secondopaque->mixshift) & 0xfff0)) & 0x3fff]);
+					else
+						secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(second->palbase + ((secondpix >> second->mixshift) & 0xfff0) + (secondpix & 0x0f)) & 0x3fff]);
 
 					/* compute first RGB */
 					r *= 7 - blendfactor;
@@ -5432,8 +5488,6 @@ static INT32 DarkedgeInit()
 	system32_prot_vblank = darkedge_fd1149_vblank;
 
 	clr_opposites = 2;
-
-	opaquey_hack = 1;
 
 	DrvDoReset();
 
@@ -7002,8 +7056,6 @@ static INT32 RadrInit()
 
 	custom_io_write_0  = f1en_custom_io_write;
 	custom_io_read_0 = analog_custom_io_read;
-
-	opaquey_hack = 1;
 
 	DrvDoReset();
 

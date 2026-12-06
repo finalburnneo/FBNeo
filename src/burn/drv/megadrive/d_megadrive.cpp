@@ -38721,10 +38721,10 @@ struct BurnDriver BurnDrvmd_bioblade = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Black Tiger (HB, v1.9.6)
+// Black Tiger (HB, v2.0.1)
 // https://rester159.itch.io/black-tiger-md
 static struct BurnRomInfo md_blacktigerRomDesc[] = {
-	{ "Black Tiger v1.9.6 (2026)(rester159).bin", 4194304, 0xae0d7433, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Black Tiger v2.0.1 (2026)(rester159).bin", 4194304, 0x4268185b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_blacktiger)
@@ -38732,7 +38732,7 @@ STD_ROM_FN(md_blacktiger)
 
 struct BurnDriver BurnDrvmd_blacktiger = {
 	"md_blacktiger", NULL, NULL, NULL, "2026",
-	"Black Tiger (HB, v1.9.6)\0", NULL, "rester159", "Genesis / Mega Drive",
+	"Black Tiger (HB, v2.0.1)\0", NULL, "rester159", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
 	MegadriveGetZipName, md_blacktigerRomInfo, md_blacktigerRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -39936,10 +39936,10 @@ struct BurnDriver BurnDrvmd_doroppu = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Double Dragon Zeebo (English) (HB, v4)
+// Double Dragon Zeebo (English) (HB, v5 FIX)
 // https://carachapadu.itch.io/double-dragon-zeebo-md
 static struct BurnRomInfo md_ddragonzeRomDesc[] = {
-	{ "Double Dragon Zeebo EN v4 (2025-26)(carachapadu).bin", 4194304, 0x96e394c3, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Double Dragon Zeebo EN v5 FIX (2025-26)(carachapadu).bin", 4194304, 0xda11c8c3, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_ddragonze)
@@ -39947,7 +39947,7 @@ STD_ROM_FN(md_ddragonze)
 
 struct BurnDriver BurnDrvmd_ddragonze = {
 	"md_ddragonze", NULL, NULL, NULL, "2025-26",
-	"Double Dragon Zeebo (English) (HB, v4)\0", NULL, "carachapadu", "Genesis / Mega Drive",
+	"Double Dragon Zeebo (English) (HB, v5 FIX)\0", NULL, "carachapadu", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_ddragonzeRomInfo, md_ddragonzeRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -39955,10 +39955,10 @@ struct BurnDriver BurnDrvmd_ddragonze = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Double Dragon Zeebo (Portuguese) (HB, v4)
+// Double Dragon Zeebo (Portuguese) (HB, v5 FIX)
 // https://carachapadu.itch.io/double-dragon-zeebo-md
 static struct BurnRomInfo md_ddragonzpRomDesc[] = {
-	{ "Double Dragon Zeebo PT v4 (2025-26)(carachapadu).bin", 4194304, 0x395215fb, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Double Dragon Zeebo PT v5 FIX (2025-26)(carachapadu).bin", 4194304, 0x316160e6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_ddragonzp)
@@ -39966,7 +39966,7 @@ STD_ROM_FN(md_ddragonzp)
 
 struct BurnDriver BurnDrvmd_ddragonzp = {
 	"md_ddragonzp", "md_ddragonze", NULL, NULL, "2025-26",
-	"Double Dragon Zeebo (Portuguese) (HB, v4)\0", NULL, "carachapadu", "Genesis / Mega Drive",
+	"Double Dragon Zeebo (Portuguese) (HB, v5 FIX)\0", NULL, "carachapadu", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_ddragonzpRomInfo, md_ddragonzpRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -39974,10 +39974,10 @@ struct BurnDriver BurnDrvmd_ddragonzp = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Double Dragon Zeebo (Spanish) (HB, v4)
+// Double Dragon Zeebo (Spanish) (HB, v5 FIX)
 // https://carachapadu.itch.io/double-dragon-zeebo-md
 static struct BurnRomInfo md_ddragonzsRomDesc[] = {
-	{ "Double Dragon Zeebo ES v4 (2025-26)(carachapadu).bin", 4194304, 0xb6618f60, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Double Dragon Zeebo ES v5 FIX (2025-26)(carachapadu).bin", 4194304, 0x2dd6b7c5, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_ddragonzs)
@@ -39985,7 +39985,7 @@ STD_ROM_FN(md_ddragonzs)
 
 struct BurnDriver BurnDrvmd_ddragonzs = {
 	"md_ddragonzs", "md_ddragonze", NULL, NULL, "2025-26",
-	"Double Dragon Zeebo (Spanish) (HB, v4)\0", NULL, "carachapadu", "Genesis / Mega Drive",
+	"Double Dragon Zeebo (Spanish) (HB, v5 FIX)\0", NULL, "carachapadu", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_ddragonzsRomInfo, md_ddragonzsRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -40049,10 +40049,10 @@ struct BurnDriver BurnDrvmd_driftinrage = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Dungeon Durban (HB, v0.9.1)
+// Dungeon Durban (HB, v1.0.1)
 // https://tony123f.itch.io/dungeon-durban
 static struct BurnRomInfo md_dundurbanRomDesc[] = {
-	{ "Dungeon Durban v0.9.1 (2026)(Durban Games).bin", 1966080, 0xd2a02888, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Dungeon Durban v1.0.1 (2026)(Durban Games).bin", 2097152, 0xd9fceb29, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_dundurban)
@@ -40060,7 +40060,7 @@ STD_ROM_FN(md_dundurban)
 
 struct BurnDriver BurnDrvmd_dundurban = {
 	"md_dundurban", NULL, NULL, NULL, "2026",
-	"Dungeon Durban (HB, v0.9.1)\0", NULL, "Durban Games", "Genesis / Mega Drive",
+	"Dungeon Durban (HB, v1.0.1)\0", NULL, "Durban Games", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_MAZE, 0,
 	MegadriveGetZipName, md_dundurbanRomInfo, md_dundurbanRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -40981,9 +40981,9 @@ struct BurnDriver BurnDrvmd_handyharvy = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Hang-On (HB, v1.11T)
+// Hang-On (HB, v1.12)
 static struct BurnRomInfo md_hangonRomDesc[] = {
-	{ "Hang-On v1.11T (2026)(ShinobiZ).bin", 4194304, 0x7616cf34, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Hang-On v1.12 (2026)(ShinobiZ).bin", 4194304, 0x20709eac, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_hangon)
@@ -40991,7 +40991,7 @@ STD_ROM_FN(md_hangon)
 
 struct BurnDriver BurnDrvmd_hangon = {
 	"md_hangon", NULL, NULL, NULL, "2026",
-	"Hang-On (HB, v1.11T)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	"Hang-On (HB, v1.12)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
 	MegadriveGetZipName, md_hangonRomInfo, md_hangonRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -42933,10 +42933,9 @@ struct BurnDriver BurnDrvmd_parasol = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Phantom Gear (HB, v1.00 Demo)
-// https://bitsrulegames.itch.io/phantom-gear-demo
+// Phantom Gear (HB)
 static struct BurnRomInfo md_phantomgearRomDesc[] = {
-	{ "Phantom Gear v1.00 Demo (2026)(Bits Rule Games).bin", 2492316, 0x49662ded, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Phantom Gear (2026)(Bits Rule Games).bin", 3336069, 0xe50a6429, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_phantomgear)
@@ -42944,7 +42943,7 @@ STD_ROM_FN(md_phantomgear)
 
 struct BurnDriver BurnDrvmd_phantomgear = {
 	"md_phantomgear", NULL, NULL, NULL, "2026",
-	"Phantom Gear (HB, v1.00 Demo)\0", NULL, "Bits Rule Games", "Genesis / Mega Drive",
+	"Phantom Gear (HB)\0", NULL, "Bits Rule Games", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
 	MegadriveGetZipName, md_phantomgearRomInfo, md_phantomgearRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -44351,10 +44350,10 @@ struct BurnDriver BurnDrvmd_tanzer = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Teenage Mutant Ninja Turtles: The Arcade Game (HB, v0.3.9d)
+// Teenage Mutant Ninja Turtles Genesis (HB, v0.7.1a)
 // https://valenzuelagustavo.itch.io/tmnt-arcade-game-megadrive-port
 static struct BurnRomInfo md_tmntarcadeRomDesc[] = {
-	{ "Teenage Mutant Ninja Turtles - The Arcade Game v0.3.9d (2026)(Gustavo Valenzuela).bin", 3932160, 0x8c1caf2e, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Teenage Mutant Ninja Turtles Genesis v0.7.1a (2026)(Gustavo Valenzuela).bin", 5373952, 0xb62d0442, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_tmntarcade)
@@ -44362,9 +44361,9 @@ STD_ROM_FN(md_tmntarcade)
 
 struct BurnDriver BurnDrvmd_tmntarcade = {
 	"md_tmntarcade", NULL, NULL, NULL, "2026",
-	"Teenage Mutant Ninja Turtles: The Arcade Game (HB, v0.3.9d)\0", NULL, "Gustavo Valenzuela", "Genesis / Mega Drive",
+	"Teenage Mutant Ninja Turtles Genesis (HB, v0.7.1a)\0", NULL, "Gustavo Valenzuela", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_tmntarcadeRomInfo, md_tmntarcadeRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -44562,10 +44561,10 @@ struct BurnDriver BurnDrvmd_threestooges = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Tiger Road (hombreimaginario) (HB, 2026-10-29i)
+// Tiger Road (hombreimaginario) (HB, v1.4)
 // https://hombreimaginario.itch.io/tiger-road-md
 static struct BurnRomInfo md_tigeroadRomDesc[] = {
-	{ "Tiger Road 2026-10-29i (2026)(hombreimaginario).bin", 2490368, 0x1c68844f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Tiger Road v1.4 (2026)(hombreimaginario).bin", 2490368, 0xca9c339b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_tigeroad)
@@ -44573,7 +44572,7 @@ STD_ROM_FN(md_tigeroad)
 
 struct BurnDriver BurnDrvmd_tigeroad = {
 	"md_tigeroad", NULL, NULL, NULL, "2026",
-	"Tiger Road (hombreimaginario) (HB, 2026-10-29i)\0", NULL, "hombreimaginario", "Genesis / Mega Drive",
+	"Tiger Road (hombreimaginario) (HB, v1.4)\0", NULL, "hombreimaginario", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_tigeroadRomInfo, md_tigeroadRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -44853,10 +44852,10 @@ struct BurnDriver BurnDrvmd_wolfstn3d = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Wonder Boy - Arcade Port (HB, v1.5)
-// https://shinobiz72.itch.io/tetris-pce
+// Wonder Boy - Arcade Port (HB, v2.1)
+// https://shinobiz72.itch.io/wonderboy-for-amiga-megadrive
 static struct BurnRomInfo md_wboyarcRomDesc[] = {
-	{ "Wonder Boy - Arcade Port v1.5 (2026)(ShinobiZ).bin", 2097152, 0xbf96b19b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Wonder Boy - Arcade Port v2.1 (2026)(ShinobiZ).bin", 2097152, 0x4699d472, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_wboyarc)
@@ -44864,7 +44863,7 @@ STD_ROM_FN(md_wboyarc)
 
 struct BurnDriver BurnDrvmd_wboyarc = {
 	"md_wboyarc", NULL, NULL, NULL, "2026",
-	"Wonder Boy - Arcade Port (HB, v1.5)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	"Wonder Boy - Arcade Port (HB, v2.1)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_wboyarcRomInfo, md_wboyarcRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,

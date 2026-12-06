@@ -432,6 +432,25 @@ HOST_CXXFLAGS := $(CXXFLAGS) -mconsole
 HOST_LDFLAGS  := $(LDFLAGS)
 endif
 
+# While cross-compiling, tools need to be compiled for host so that they can be executed by host.
+# One of these tools is "build_details.exe" that generates "build_details.h" at compile time 
+# and requires some definitions to generate the correct info for the "About FB Neo" dialog.
+ifneq ($(HOST_CC),)
+ifdef UNICODE
+HOST_CFLAGS   := $(HOST_CFLAGS) -D_UNICODE
+HOST_CXXFLAGS := $(HOST_CXXFLAGS) -D_UNICODE
+endif
+ifdef BUILD_X64_EXE
+HOST_CFLAGS   := $(HOST_CFLAGS) -DBUILD_X64_EXE
+HOST_CXXFLAGS := $(HOST_CXXFLAGS) -DBUILD_X64_EXE
+else ifdef BUILD_ARM64_EXE
+CC_VERSION    := $(wordlist 1,2,$(filter-out version,$(shell $(CC) --version | head -n1)))
+HOST_CFLAGS   := $(HOST_CFLAGS) -DBUILD_ARM64_EXE -DCC_VERSION='"$(CC_VERSION)"'
+CXX_VERSION   := $(wordlist 1,2,$(filter-out version,$(shell $(CXX) --version | head -n1)))
+HOST_CXXFLAGS := $(HOST_CXXFLAGS) -DBUILD_ARM64_EXE -DCXX_VERSION='"$(CXX_VERSION)"'
+endif
+endif
+
 #
 #
 #	Specify paths

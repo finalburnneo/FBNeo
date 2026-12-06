@@ -281,6 +281,7 @@ typedef void (*GalSoundBoardScan)(INT32 nAction, INT32 *pnMin);
 extern GalSoundBoardScan GalSoundBoardScanFunction;
 typedef void (*GalSoundBoardExit)();
 extern GalSoundBoardExit GalSoundBoardExitFunction;
+extern INT32 GalAY8910Buffered; // optional CPU-synchronous AY, rendered once per frame
 
 extern UINT8 GalIrqType;
 extern UINT8 GalIrqFire;

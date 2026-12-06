@@ -50,6 +50,7 @@ struct sample_format
 	UINT8 flags;
 	UINT8 latch;
 	INT32 playback_rate; // 100 = 100%, 200 = 200%,
+	UINT32 playback_frequency; // optional absolute Hz; 0 uses playback_rate
 	double gain[2];
 	double gain_target[2]; // ramp gain up or down to gain_target (see BurnSampleSetRouteFade())
 	INT32 output_dir[2];
@@ -793,6 +794,7 @@ static void sample_free_data(sample_format *s)
 }
 
 static INT32 samples_buffered = 0;
+static bool samples_use_frequency = false;
 static INT32 (*pCPUTotalCycles)() = NULL;
 static UINT32 nDACCPUMHZ = 0;
 static INT32 nPosition = 0;
@@ -1113,6 +1115,15 @@ void BurnSampleSetPlaybackRate(INT32 sample, INT32 rate)
 
 	sample_ptr = &samples[sample];
 	sample_ptr->playback_rate = rate;
+	sample_ptr->playback_frequency = 0;
+}
+
+void BurnSampleSetPlaybackFrequency(INT32 sample, UINT32 frequency)
+{
+	samples_use_frequency = true;
+	if (sample < 0 || sample >= nTotalSamples) return;
+	BurnSampleSync();
+	samples[sample].playback_frequency = frequency;
 }
 
 void BurnSampleReset()
@@ -1462,6 +1473,14 @@ void BurnSampleSetRoute(INT32 sample, INT32 nIndex, double nVolume, INT32 nRoute
 	sample_ptr->output_dir[nIndex] = nRouteDir;
 }
 
+void BurnSampleSetRouteExact(INT32 sample, INT32 nIndex, double nVolume, INT32 nRouteDir)
+{
+	if (sample < 0 || sample >= nTotalSamples || nIndex < 0 || nIndex > 1) return;
+	samples[sample].gain[nIndex] = nVolume;
+	samples[sample].gain_target[nIndex] = nVolume;
+	samples[sample].output_dir[nIndex] = nRouteDir;
+}
+
 void BurnSampleSetRouteAllSamples(INT32 nIndex, double nVolume, INT32 nRouteDir)
 {
 #if defined FBNEO_DEBUG
@@ -1521,6 +1540,7 @@ void BurnSampleExit()
     }
 
 	sample_ptr = NULL;
+	samples_use_frequency = false;
 	pSampleSource = NULL;
 	nTotalSamples = 0;
 	bAddToStream = 0;
@@ -1630,6 +1650,9 @@ static void BurnSampleRender_INT(UINT32 pLen)
 		INT32 length = sample_ptr->length;
 		UINT64 pos = sample_ptr->position;
 		INT32 playback_rate = (0x10000 * sample_ptr->playback_rate) / 100;
+		if (sample_ptr->playback_frequency && sample_ptr->src_rate) {
+			playback_rate = (UINT64(0x10000) * sample_ptr->playback_frequency) / sample_ptr->src_rate;
+		}
 		INT16 *dst = pDest;
 		INT16 *dat = (INT16*)sample_ptr->data;
 
@@ -1749,6 +1772,7 @@ void BurnSampleScan(INT32 nAction, INT32 *pnMin)
 			SCAN_VAR(sample_ptr->loop);
 			SCAN_VAR(sample_ptr->position);
 			SCAN_VAR(sample_ptr->playback_rate);
+			if (samples_use_frequency) SCAN_VAR(sample_ptr->playback_frequency);
 			SCAN_VAR(sample_ptr->latch);
 			SCAN_VAR(sample_ptr->gain);
 			SCAN_VAR(sample_ptr->gain_target);

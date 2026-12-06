@@ -34,6 +34,9 @@ INT32 BurnSampleGetChannelSample(INT32 channel); // which sample is playing in t
 // how fast is playback for this sample? (0-400%)
 void BurnSampleSetPlaybackRate(INT32 sample, INT32 rate); 
 void BurnSampleChannelSetPlaybackRate(INT32 channel, INT32 rate);
+// Absolute file-frame frequency, avoiding integer-percent pitch quantisation.
+// Opt-in: frequency is scanned only for drivers using this API. Rate/reset clears it.
+void BurnSampleSetPlaybackFrequency(INT32 sample, UINT32 frequency);
 void BurnSampleReset();
 
 void BurnSampleInit(INT32 bAdd);
@@ -55,6 +58,8 @@ UINT32 BurnSampleGetLength(INT32 sample);		// frames at nBurnSoundRate (0 if not
 UINT32 BurnSampleGetSourceRate(INT32 sample);		// sample rate of the file, before resampling
 void BurnSampleSetLoopStart(INT32 sample, UINT32 frame);	// looping restarts here (frames at nBurnSoundRate), 0 = beginning
 void BurnSampleSetRoute(INT32 sample, INT32 nIndex, double nVolume, INT32 nRouteDir);
+// As SetRoute, without rounding gain to two decimal places. Caller synchronises first.
+void BurnSampleSetRouteExact(INT32 sample, INT32 nIndex, double nVolume, INT32 nRouteDir);
 
 // BurnSampleSetRouteFade() fades up/down to volume to eliminate clicks/pops
 // when a game changes volume often.

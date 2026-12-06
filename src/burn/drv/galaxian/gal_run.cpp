@@ -73,6 +73,7 @@ GalSoundBoardRun GalSoundBoardRunFunction = NULL;
 GalSoundBoardRender GalSoundBoardRenderFunction = NULL;
 GalSoundBoardScan GalSoundBoardScanFunction = NULL;
 GalSoundBoardExit GalSoundBoardExitFunction = NULL;
+INT32 GalAY8910Buffered = 0;
 
 // CPU Control
 UINT8 GalIrqType;
@@ -1730,6 +1731,7 @@ INT32 GalExit()
 	GalSoundBoardRenderFunction = NULL;
 	GalSoundBoardScanFunction = NULL;
 	GalSoundBoardExitFunction = NULL;
+	GalAY8910Buffered = 0;
 	GalRenderBackgroundFunction = NULL;
 	GalCalcPaletteFunction = NULL;
 	GalDrawBulletsFunction = NULL;
@@ -1910,7 +1912,7 @@ INT32 GalFrame()
 			if (pBurnSoundOut) {
 				INT32 nSegmentLength = nBurnSoundLen / nInterleave;
 				INT16* pSoundBuf = pBurnSoundOut + (nSoundBufferPos << 1);
-				AY8910Render(pSoundBuf, nSegmentLength);
+				if (!GalAY8910Buffered) AY8910Render(pSoundBuf, nSegmentLength);
 				nSoundBufferPos += nSegmentLength;
 			}
 		}
@@ -1979,7 +1981,7 @@ INT32 GalFrame()
 			INT32 nSegmentLength = nBurnSoundLen - nSoundBufferPos;
 			INT16* pSoundBuf = pBurnSoundOut + (nSoundBufferPos << 1);
 			if (nSegmentLength) {
-				AY8910Render(pSoundBuf, nSegmentLength);
+				if (!GalAY8910Buffered) AY8910Render(pSoundBuf, nSegmentLength);
  			}
 		}
 	}
@@ -2053,6 +2055,7 @@ INT32 GalFrame()
 		}
 	}
 	
+	if (GalAY8910Buffered && pBurnSoundOut) AY8910Render(pBurnSoundOut, nBurnSoundLen);
 	if (GalSoundBoardRenderFunction && pBurnSoundOut) GalSoundBoardRenderFunction(pBurnSoundOut, nBurnSoundLen);
 
 	if (pBurnDraw) GalDraw();

@@ -1,6 +1,7 @@
 #include "gal.h"
 #include "i8039.h"
 #include "sp0250.h"
+#include "samples.h"
 
 // FB Neo Galaxian driver module
 // Based on MAME driver by Aaron Giles, Couriersud,Stephane Humbert
@@ -15417,6 +15418,8 @@ static INT32 JumpbugInit()
 	return nRet;
 }
 
+#include "jumpbugse.h"
+
 static void LeversPostLoad()
 {
 	GalTempRom = (UINT8*)BurnMalloc(GalZ80Rom1Size);
@@ -15502,6 +15505,16 @@ struct BurnDriver BurnDrvJumpbug = {
 	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_GALAXIAN, GBF_HORSHOOT, 0,
 	NULL, JumpbugRomInfo, JumpbugRomName, NULL, NULL, NULL, NULL, JumpbugInputInfo, JumpbugDIPInfo,
 	JumpbugInit, GalExit, GalFrame, GalDraw, GalScan,
+	NULL, 392, 224, 256, 3, 4
+};
+
+struct BurnDriver BurnDrvJumpbugse = {
+	"jumpbugse", "jumpbug", NULL, "jumpbugse", "1981",
+	"Jump Bug (Sound Enhanced)\0", NULL, "Hoei (Rock-Ola license)", "Galaxian",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_GALAXIAN, GBF_HORSHOOT, 0,
+	NULL, JumpbugRomInfo, JumpbugRomName, NULL, NULL, JumpbugseSampleInfo, JumpbugseSampleName, JumpbugInputInfo, JumpbugDIPInfo,
+	JumpbugseInit, GalExit, GalFrame, GalDraw, GalScan,
 	NULL, 392, 224, 256, 3, 4
 };
 

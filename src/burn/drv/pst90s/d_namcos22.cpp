@@ -1133,7 +1133,7 @@ static UINT16 tilemapattr_read(INT32 offset);
 
 // super system 22 68k handlers
 
-static UINT16 ss22_read_word(UINT32 address);
+static UINT16 __fastcall ss22_read_word(UINT32 address);
 
 // The 68(EC)020 splits misaligned accesses into smaller ones, with every address
 // wrapping at the end of the address space (24-bit on super system 22). Adillor
@@ -1164,7 +1164,7 @@ static void misaligned_write_word(UINT32 a, UINT16 d)
 	SekWriteByte(a + 1, d);
 }
 
-static UINT32 ss22_read_long(UINT32 address)
+static UINT32 __fastcall ss22_read_long(UINT32 address)
 {
 	if (address & 3) return misaligned_read_long(address);
 
@@ -1179,7 +1179,7 @@ static UINT32 ss22_read_long(UINT32 address)
 
 static INT32 timecris_gun_x, timecris_gun_y;
 
-static UINT16 ss22_read_word(UINT32 address)
+static UINT16 __fastcall ss22_read_word(UINT32 address)
 {
 	if (address & 1) return misaligned_read_word(address);
 
@@ -1255,7 +1255,7 @@ static UINT16 ss22_read_word(UINT32 address)
 	return 0;
 }
 
-static UINT8 ss22_read_byte(UINT32 address)
+static UINT8 __fastcall ss22_read_byte(UINT32 address)
 {
 	address &= 0xffffff;
 
@@ -1326,7 +1326,7 @@ static void spotram_write(INT32 offset, UINT16 data)
 	}
 }
 
-static void ss22_write_word(UINT32 address, UINT16 data)
+static void __fastcall ss22_write_word(UINT32 address, UINT16 data)
 {
 	if (address & 1) { misaligned_write_word(address, data); return; }
 
@@ -1391,7 +1391,7 @@ static void ss22_write_word(UINT32 address, UINT16 data)
 	}
 }
 
-static void ss22_write_byte(UINT32 address, UINT8 data)
+static void __fastcall ss22_write_byte(UINT32 address, UINT8 data)
 {
 	address &= 0xffffff;
 
@@ -1451,7 +1451,7 @@ static void ss22_write_byte(UINT32 address, UINT8 data)
 	}
 }
 
-static void ss22_write_long(UINT32 address, UINT32 data)
+static void __fastcall ss22_write_long(UINT32 address, UINT32 data)
 {
 	if (address & 3) { misaligned_write_long(address, data); return; }
 
@@ -1490,9 +1490,9 @@ static void ss22_write_long(UINT32 address, UINT32 data)
 
 // system 22 68k handlers (68020, full 32-bit address bus)
 
-static UINT16 s22_read_word(UINT32 address);
+static UINT16 __fastcall s22_read_word(UINT32 address);
 
-static UINT32 s22_read_long(UINT32 address)
+static UINT32 __fastcall s22_read_long(UINT32 address)
 {
 	if (address & 3) return misaligned_read_long(address);
 
@@ -1509,7 +1509,7 @@ static UINT32 s22_read_long(UINT32 address)
 	return (s22_read_word(address) << 16) | s22_read_word(address + 2);
 }
 
-static UINT16 s22_read_word(UINT32 address)
+static UINT16 __fastcall s22_read_word(UINT32 address)
 {
 	if (address & 1) return misaligned_read_word(address);
 
@@ -1551,7 +1551,7 @@ static UINT16 s22_read_word(UINT32 address)
 	return 0;
 }
 
-static UINT8 s22_read_byte(UINT32 address)
+static UINT8 __fastcall s22_read_byte(UINT32 address)
 {
 	if ((address & 0xffffffe0) == 0x40000000) {
 		return syscontrol[address & 0x1f];
@@ -1573,7 +1573,7 @@ static UINT8 s22_read_byte(UINT32 address)
 	return (address & 1) ? (d & 0xff) : (d >> 8);
 }
 
-static void s22_write_word(UINT32 address, UINT16 data)
+static void __fastcall s22_write_word(UINT32 address, UINT16 data)
 {
 	if (address & 1) { misaligned_write_word(address, data); return; }
 
@@ -1602,7 +1602,7 @@ static void s22_write_word(UINT32 address, UINT16 data)
 	}
 }
 
-static void s22_write_byte(UINT32 address, UINT8 data)
+static void __fastcall s22_write_byte(UINT32 address, UINT8 data)
 {
 	if ((address & 0xfffe0000) == 0x70000000) {
 		polyram_write_byte(address, data);
@@ -1628,7 +1628,7 @@ static void s22_write_byte(UINT32 address, UINT8 data)
 	}
 }
 
-static void s22_write_long(UINT32 address, UINT32 data)
+static void __fastcall s22_write_long(UINT32 address, UINT32 data)
 {
 	if (address & 3) { misaligned_write_long(address, data); return; }
 

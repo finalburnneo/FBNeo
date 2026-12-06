@@ -13,7 +13,14 @@
 
 static void sh3_internal_high_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 {
+	sh4_timers_sync();
 	COMBINE_DATA(&m_sh3internal_upper[offset]);
+
+	if (offset == SH3_CCN_CCR) {
+		// CF only triggers the invalidation, it isn't stored
+		sh7709s_ccr_w(data & mem_mask);
+		m_sh3internal_upper[offset] &= ~0x8;
+	}
 
 	switch (offset)
 	{
@@ -125,6 +132,7 @@ static void sh3_internal_high_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 
 static UINT32 sh3_internal_high_r(UINT32 offset, UINT32 mem_mask)
 {
+	sh4_timers_sync();
 	UINT32 ret = 0;
 
 	switch (offset)
@@ -188,6 +196,7 @@ static UINT32 sh3_internal_high_r(UINT32 offset, UINT32 mem_mask)
 
 static UINT32 sh3_internal_r(UINT32 offset, UINT32 mem_mask)
 {
+	sh4_timers_sync();
 	if (offset<0x1000)
 	{
 		switch (offset)
@@ -427,6 +436,7 @@ static UINT32 sh3_internal_r(UINT32 offset, UINT32 mem_mask)
 
 static void sh3_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 {
+	sh4_timers_sync();
 	if (offset<0x1000)
 	{
 		//UINT32 old = m_sh3internal_lower[offset];

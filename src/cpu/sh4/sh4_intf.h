@@ -23,7 +23,17 @@ void sh4_set_cave_blitter_delay_timer(int cycles);
 INT32 sh4_get_cpu_speed();
 void Sh3SetClockCV1k(INT32 clock);
 
-void Sh3SetTimerGranularity(INT32 timergransh); // speedhack
+
+// to call when a driver writes into executable memory without going through the cpu
+void Sh3CacheInvalidate(UINT32 nStart, UINT32 nEnd);
+
+// SH7709S cache / bus timing (cv1k slowdown), off by default
+void Sh3SetCacheTiming(INT32 enable);
+// stall cycles of an access made by a device handler (address with its region bits)
+void Sh3UpdateAccessCycles(UINT32 address, INT32 write);
+INT32 Sh3GetCacheTiming();
+// cpu cycles lost to a device using the bus (only with cache timing)
+void Sh3BusStall(INT32 cycles);
 
 void Sh3Open(const INT32 i);
 void Sh3Close();

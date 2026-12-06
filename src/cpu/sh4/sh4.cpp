@@ -192,7 +192,13 @@ static UINT32  area_cur = 0;
 static UINT32  area_write = 0;
 
 // Wait state config (WCR2 -> AreaWS[7]) - see sh3comn.c
-#define EAT(c) { m_sh4_icount -= c; sh3_total_cycles += c; }
+#define EAT(c) { sh3_total_cycles += c; }
+
+// cycles left in the slice: the slice ends at sh3_run_end, only sh3_total_cycles moves
+static INT32 sh3_run_end;
+#define SH3_ICOUNT	(sh3_run_end - sh3_total_cycles)
+
+#include "sh7709s.inc"
 static INT32  AreaWS1[7];
 static INT32  AreaWS2[7];
 //extern int counter;
@@ -224,14 +230,6 @@ static TCHAR *tag() { static TCHAR id[10] = _T("sh-3\0"); return &id[0]; }
 #else
 #define NATIVE_ENDIAN_VALUE_LE_BE(le, be) (be)
 #endif
-
-// timer granularity speedhack
-static INT32 timer_granularity = 0;
-
-void Sh3SetTimerGranularity(INT32 timergransh)
-{
-	timer_granularity = timergransh;
-}
 
 //-- timer jibbajabba --------------------+1
 // simple timer system -dink 2019, v2 (2022-upgreydde ver.)
@@ -283,35 +281,59 @@ struct sh4_dtimer
 	}
 
 	void run_prescale(INT32 cyc) {
-		prescale_counter += cyc * m_ratio;
-		while (prescale_counter >= timer_prescaler) {
-			prescale_counter -= timer_prescaler;
+		// 64-bit accumulator: timers are now advanced in batches (see sh4_timers_sync)
+		UINT64 acc = (UINT64)prescale_counter + (UINT64)cyc * m_ratio;
 
-			// note: we can't optimize this, f.ex:
-			//run(prescale_counter / timer_prescaler); prescale_counter %= timer_prescaler;
-			// why? when the timer hits, the prescaler can & will change.
+		for (;;) {
+			// note: the callback can & will restart the timer and change the prescaler
+			UINT32 prescaler = (UINT32)timer_prescaler;
+			if (acc < prescaler) break;
 
-			// note2:
-			//run(1);  this is just the contents of run(1) from below
-			if (running) {
-				time_current += 1;
+			UINT64 ticks = acc / prescaler;
 
-				if (time_current >= time_trig) { // should be while (retrig needs this, not used by sh4)
-					//if (counter) bprintf(0, _T("timer %d hits @ %d\n"), timer_param, time_current);
+			if (running == 0) {
+				acc -= ticks * prescaler;
+				break;
+			}
 
-					if (retrig == 0) {
-						running = 0;
-						//time_trig = -1;
-						//stop();
-						//break;
-					}
-					if (timer_exec) {
-						timer_exec(timer_param); // NOTE: this cb _might_ re-start/init the timer!
-					}
-					//time_current -= time_trig;
+			// ticks that can be skipped without reaching the trigger
+			UINT32 left = (time_current < time_trig) ? (time_trig - time_current) : 0;
+			if (left > 1) {
+				UINT64 skip = ((UINT64)(left - 1) < ticks) ? (UINT64)(left - 1) : ticks;
+				time_current += (UINT32)skip;
+				acc -= skip * prescaler;
+				continue;
+			}
+
+			acc -= prescaler;
+			time_current += 1;
+
+			if (time_current >= time_trig) { // should be while (retrig needs this, not used by sh4)
+				if (retrig == 0) {
+					running = 0;
+				}
+				if (timer_exec) {
+					timer_exec(timer_param); // NOTE: this cb _might_ re-start/init the timer!
 				}
 			}
 		}
+
+		prescale_counter = (UINT32)acc;
+	}
+
+	// cpu cycles until the next call of the callback (0: on the next run, capped)
+	UINT32 cycles_to_fire_prescale() {
+		if (running == 0 || m_ratio <= 0) return 0x20000000;
+		UINT64 ticks = (time_current < time_trig) ? (time_trig - time_current) : 1;
+		UINT64 need = ticks * (UINT32)timer_prescaler - prescale_counter;
+		UINT64 cyc = (need + m_ratio - 1) / m_ratio;
+		return (cyc < 0x20000000) ? (UINT32)cyc : 0x20000000;
+	}
+
+	UINT32 cycles_to_fire() {
+		if (running == 0) return 0x20000000;
+		UINT32 left = (time_current < time_trig) ? (time_trig - time_current) : 0;
+		return (left < 0x20000000) ? left : 0x20000000;
 	}
 
 	void run(INT32 cyc) {
@@ -369,6 +391,60 @@ static void sh4_run_timers(INT32 cycles) {
 	cave_blitter_delay.run(cycles);
 }
 
+// Timers are advanced lazily: only when one of them is due, when the cpu touches the
+// timer/dma registers, or when a device restarts a timer. The result is identical to
+// running them after every instruction.
+static INT32 tmr_last;			// sh3_total_cycles up to which the timers have run
+static INT32 tmr_deadline;		// sh3_total_cycles at which a timer may fire (0: check now)
+static INT32 sh3_step_start;	// sh3_total_cycles before the current instruction
+static INT32 sh3_in_run;
+static INT32 sh3_stop;			// min(tmr_deadline, sh3_run_end): leave the block when reached
+
+#define SH3_STOP_UPDATE() { sh3_stop = (tmr_deadline < sh3_run_end) ? tmr_deadline : sh3_run_end; }
+
+static void sh4_timers_sync_to(INT32 t)
+{
+	INT32 cyc = t - tmr_last;
+	if (cyc > 0) {
+		tmr_last = t;
+		sh4_run_timers(cyc);
+	}
+}
+
+static void sh4_timers_deadline()
+{
+	UINT32 c = m_timer[0].cycles_to_fire_prescale();
+	UINT32 t;
+	t = m_timer[1].cycles_to_fire_prescale(); if (t < c) c = t;
+	t = m_timer[2].cycles_to_fire_prescale(); if (t < c) c = t;
+	for (INT32 i = 0; i < 4; i++) {
+		t = m_dma_timer[i].cycles_to_fire(); if (t < c) c = t;
+	}
+	t = cave_blitter_delay.cycles_to_fire(); if (t < c) c = t;
+
+	tmr_deadline = tmr_last + (INT32)c;
+	SH3_STOP_UPDATE();
+}
+
+// end of an instruction that reached the deadline
+static void sh4_timers_step()
+{
+	sh4_timers_sync_to(sh3_step_start);
+	sh4_timers_sync_to(sh3_total_cycles);
+	sh4_timers_deadline();
+}
+
+// the cpu (or a device) is about to read or change timer state in the middle of an instruction
+static void sh4_timers_sync()
+{
+	if (sh3_in_run) {
+		sh4_timers_sync_to(sh3_step_start);
+		tmr_deadline = 0;
+	sh3_stop = 0;
+		sh3_stop = 0;
+	}
+}
+
 static void (*pCaveBlitterDelayFunc)(int);
 
 void sh4_set_cave_blitter_delay_func(void (*pfunc)(int))
@@ -378,6 +454,7 @@ void sh4_set_cave_blitter_delay_func(void (*pfunc)(int))
 
 void sh4_set_cave_blitter_delay_timer(int cycles)
 {
+	sh4_timers_sync();
 	cave_blitter_delay.start(cycles, -1, 1, 0);
 }
 
@@ -403,6 +480,9 @@ void Sh3SetClockCV1k(INT32 clock)
 INT32 sh4_get_cpu_speed() {
 	return c_clock;
 }
+
+static void Sh3CacheFlushWritable();
+static void Sh3BuildOpTable();
 
 INT32 Sh3Scan(INT32 nAction)
 {
@@ -539,6 +619,12 @@ INT32 Sh3Scan(INT32 nAction)
 
 	cave_blitter_delay.scan();
 
+	sh7709s_scan();
+
+	if (nAction & ACB_WRITE) {
+		Sh3CacheFlushWritable();
+	}
+
 	return 0;
 }
 
@@ -567,6 +653,165 @@ static pSh3WriteLongHandler WriteLong[SH3_MAXHANDLER];
 static pSh3ReadLongHandler ReadPort;
 static pSh3WriteLongHandler WritePort;
 
+//-- cached interpreter -------------------------------------------------------
+// Decoded instructions are kept in blocks (straight-line code from an entry point up to an
+// unconditional branch + its delay slot, TRAPA/SLEEP, a 64k page boundary or SH3_BLOCK_MAX).
+// Each entry holds the final handler of the opcode, so replaying a block skips the fetch and
+// both levels of the decode switch. Conditional branches don't end a block: the replay leaves
+// as soon as the pc doesn't follow the block anymore.
+// Define SH3_CACHED_INTERPRETER to 0 to fetch/decode every instruction (same handlers).
+
+#ifndef SH3_CACHED_INTERPRETER
+#define SH3_CACHED_INTERPRETER	1
+#endif
+
+#define SH3_BLOCK_MAX		64
+#define SH3_FAST_ENTRIES	8192
+#define SH3_ARENA_SIZE		(4 * 1024 * 1024)
+#define SH3_CHUNK_SHIFT		6		// write invalidation granularity: 64 bytes
+
+typedef void (*Sh3OpHandler)(const UINT16 opcode);
+
+static Sh3OpHandler *Sh3OpTable = NULL;	// opcode -> final handler
+static UINT8 *Sh3OpClass = NULL;		// opcode -> SH3_OP_PLAIN / SH3_OP_FLOW
+#define SH3_OP_PLAIN	1
+#define SH3_OP_FLOW		2
+
+struct Sh3Insn {
+	Sh3OpHandler fn;
+	UINT16 op;
+	UINT8 flow;		// can change pc / start a delay slot
+	UINT8 run;		// number of "plain" instructions starting here (1 cycle, registers only)
+};
+
+struct Sh3Block {
+	UINT16 start;	// offset in the 64k page
+	UINT16 count;
+	UINT32 checked;	// nLoadGen when its opcodes were last known to match memory
+	Sh3Insn insn[1];
+};
+
+// one per distinct host memory page that code is fetched from (mirrors share it)
+struct Sh3BlockPage {
+	UINT8 *host;
+	INT32 writable;							// the cpu can write this memory
+	Sh3Block **sub[SH3_PAGE_SIZE / 0x1000];	// 2048 slots per 4k, allocated on first use
+	UINT8 chunk[SH3_PAGE_SIZE >> SH3_CHUNK_SHIFT];	// chunks holding cached code
+};
+
+struct Sh3FastEntry {
+	UINT32 pc;
+	UINT32 gen;
+	Sh3Block *b;
+};
+
+static Sh3BlockPage **CodeF = NULL;		// address page -> code page (fetch)
+static Sh3BlockPage **CodeW = NULL;		// address page -> code page hit by writes there
+static Sh3BlockPage **BlockPages = NULL;
+static INT32 nBlockPages = 0;
+static UINT8 *Arena = NULL;
+static UINT32 ArenaUsed = 0;
+static Sh3FastEntry *FastCache = NULL;
+static UINT32 nFastGen = 1;
+static UINT32 nLoadGen = 1;		// bumped by state loads
+
+// state load (runahead does it every frame): writable memory may have changed behind our back.
+// Blocks there are kept, and checked against memory the next time they are looked up.
+static void Sh3CacheFlushWritable()
+{
+	nLoadGen++;
+	nFastGen++;
+	tmr_deadline = 0;
+	sh3_stop = 0;
+}
+
+static void Sh3CacheFlush()
+{
+	for (INT32 i = 0; i < nBlockPages; i++) {
+		Sh3BlockPage *bp = BlockPages[i];
+		for (INT32 j = 0; j < SH3_PAGE_SIZE / 0x1000; j++) {
+			if (bp->sub[j]) memset(bp->sub[j], 0, 2048 * sizeof(Sh3Block*));
+		}
+		memset(bp->chunk, 0, sizeof(bp->chunk));
+	}
+	ArenaUsed = 0;
+	nFastGen++;
+	tmr_deadline = 0; // leave the running block, if any
+	sh3_stop = 0;
+}
+
+// the memory map changed: forget which pages hold code
+static void Sh3CacheRemap()
+{
+	if (CodeF == NULL) return;
+	Sh3CacheFlush();
+	memset(CodeF, 0, SH3_PAGE_COUNT * sizeof(Sh3BlockPage*));
+	memset(CodeW, 0, SH3_PAGE_COUNT * sizeof(Sh3BlockPage*));
+}
+
+static Sh3BlockPage *Sh3RegisterPage(UINT32 page, UINT8 *host)
+{
+	Sh3BlockPage *bp = NULL;
+	for (INT32 i = 0; i < nBlockPages; i++) {
+		if (BlockPages[i]->host == host) { bp = BlockPages[i]; break; }
+	}
+
+	if (bp == NULL) {
+		bp = (Sh3BlockPage*)calloc(1, sizeof(Sh3BlockPage));
+		bp->host = host;
+		BlockPages = (Sh3BlockPage**)realloc(BlockPages, (nBlockPages + 1) * sizeof(Sh3BlockPage*));
+		BlockPages[nBlockPages++] = bp;
+	}
+
+	CodeF[page] = bp;
+
+	// every page whose writes can land in this memory: direct mirrors, and handler-written fetch pages
+	for (UINT32 p = 0; p < SH3_PAGE_COUNT; p++) {
+		UINT8 *w = MemMapW[p];
+		if (w == host || ((uintptr_t)w < SH3_MAXHANDLER && MemMapF[p] == host)) {
+			CodeW[p] = bp;
+			bp->writable = 1;
+		}
+	}
+
+	return bp;
+}
+
+static void Sh3CodeWrite(Sh3BlockPage *bp, UINT32 off)
+{
+	INT32 c0 = off & ~((1 << SH3_CHUNK_SHIFT) - 1);
+	INT32 first = c0 - (SH3_BLOCK_MAX - 1) * 2;
+	if (first < 0) first = 0;
+
+	for (INT32 o = first; o < c0 + (1 << SH3_CHUNK_SHIFT); o += 2) {
+		Sh3Block **sub = bp->sub[o >> 12];
+		if (sub == NULL) { o |= 0xffe; continue; }
+		Sh3Block *b = sub[(o & 0xfff) >> 1];
+		if (b && b->start + b->count * 2 > c0) sub[(o & 0xfff) >> 1] = NULL;
+	}
+
+	bp->chunk[off >> SH3_CHUNK_SHIFT] = 0;
+	nFastGen++;
+	tmr_deadline = 0; // the running block may be stale now
+	sh3_stop = 0;
+}
+
+#if SH3_CACHED_INTERPRETER
+#define SH3_CODE_CHECK(A) { Sh3BlockPage *cp_ = CodeW[(A) >> SH3_SHIFT]; if (cp_ && cp_->chunk[((A) & SH3_PAGEM) >> SH3_CHUNK_SHIFT]) Sh3CodeWrite(cp_, (A) & SH3_PAGEM); }
+#else
+#define SH3_CODE_CHECK(A)
+#endif
+
+void Sh3CacheInvalidate(UINT32 nStart, UINT32 nEnd)
+{
+#if SH3_CACHED_INTERPRETER
+	if (CodeW == NULL) return;
+	for (UINT64 a = nStart & ~((1 << SH3_CHUNK_SHIFT) - 1); a <= nEnd; a += (1 << SH3_CHUNK_SHIFT)) {
+		SH3_CODE_CHECK((UINT32)a);
+	}
+#endif
+}
+
 static UINT32 __fastcall Sh3DummyReadLong(UINT32) { return 0; }
 static void __fastcall Sh3DummyWriteLong(UINT32, UINT32) { }
 
@@ -576,6 +821,8 @@ static INT32 Sh3MapInit()
 	memset(MemMapR, 0, sizeof(MemMapR));
 	memset(MemMapW, 0, sizeof(MemMapW));
 	memset(MemMapF, 0, sizeof(MemMapF));
+
+	Sh3CacheRemap();
 
 	return 0;
 }
@@ -593,6 +840,8 @@ INT32 Sh3MapMemory(UINT8* pMemory, UINT32 nStart, UINT32 nEnd, INT32 nType)
 		if (nType & MAP_FETCHOP)  pMemMapF[0] = Ptr + i;
 	}
 
+	Sh3CacheRemap();
+
 	return 0;
 }
 
@@ -607,6 +856,9 @@ INT32 Sh3MapHandler(uintptr_t nHandler, UINT32 nStart, UINT32 nEnd, INT32 nType)
 		if (nType & MAP_WRITE)	 pMemMapW[0] = (UINT8*)nHandler;
 		if (nType & MAP_FETCHOP) pMemMapF[0] = (UINT8*)nHandler;
 	}
+
+	Sh3CacheRemap();
+
 	return 0;
 }
 
@@ -711,18 +963,17 @@ INT32 Sh3TotalCycles()
 
 void Sh3NewFrame()
 {
+	sh7709s_cycle_base += sh3_total_cycles;
 	sh3_total_cycles = 0;
 }
 
 void Sh3BurnCycles(INT32 cycles)
 {
-	m_sh4_icount -= cycles;
 	sh3_total_cycles += cycles;
 }
 
 INT32 Sh3Idle(INT32 cycles)
 {
-	m_sh4_icount -= cycles;
 	sh3_total_cycles += cycles;
 
 	return cycles;
@@ -788,17 +1039,17 @@ static void __fastcall Sh3UpperWriteLong(UINT32 a, UINT32 d)
 	sh3_internal_high_w((a - SH3_UPPER_REGBASE)>>2, d, 0xffffffff);
 }
 
-static inline void WB(UINT32 A, UINT8 V); // forward
-static inline UINT8 RB(UINT32 A); // forward
+static inline void WB_nt(UINT32 A, UINT8 V); // forward
+static inline UINT8 RB_nt(UINT32 A); // forward
 
 static void cheat_write(UINT32 a, UINT8 d)
 {
-	WB(a, d);
+	WB_nt(a, d);
 }
 
 static UINT8 cheat_read(UINT32 a)
 {
-	return RB(a);
+	return RB_nt(a);
 }
 
 void Sh3CheatSetIRQLine(INT32 cpunum, INT32 line, INT32 state)
@@ -846,6 +1097,16 @@ void Sh3Init(INT32 num, INT32 hz, char md0, char md1, char md2, char md3, char m
 	Sh3SetReadPortHandler(Sh3DummyReadLong);
 	Sh3SetWritePortHandler(Sh3DummyWriteLong);
 
+	Sh3BuildOpTable();
+
+#if SH3_CACHED_INTERPRETER
+	CodeF = (Sh3BlockPage**)calloc(SH3_PAGE_COUNT, sizeof(Sh3BlockPage*));
+	CodeW = (Sh3BlockPage**)calloc(SH3_PAGE_COUNT, sizeof(Sh3BlockPage*));
+	FastCache = (Sh3FastEntry*)calloc(SH3_FAST_ENTRIES, sizeof(Sh3FastEntry));
+	Arena = (UINT8*)malloc(SH3_ARENA_SIZE);
+	ArenaUsed = 0;
+#endif
+
 	Sh3MapInit();
 
 	Sh3MapHandler(SH3_MAXHANDLER - 1, SH3_LOWER_REGBASE, SH3_LOWER_REGEND, MAP_READ | MAP_WRITE);
@@ -889,6 +1150,17 @@ void Sh3Init(INT32 num, INT32 hz, char md0, char md1, char md2, char md3, char m
 
 void Sh3Exit()
 {
+	for (INT32 i = 0; i < nBlockPages; i++) {
+		for (INT32 j = 0; j < SH3_PAGE_SIZE / 0x1000; j++) free(BlockPages[i]->sub[j]);
+		free(BlockPages[i]);
+	}
+	free(BlockPages); BlockPages = NULL; nBlockPages = 0;
+	free(CodeF); CodeF = NULL;
+	free(CodeW); CodeW = NULL;
+	free(FastCache); FastCache = NULL;
+	free(Arena); Arena = NULL;
+	free(Sh3OpTable); Sh3OpTable = NULL;
+	free(Sh3OpClass); Sh3OpClass = NULL;
 }
 
 void Sh3Open(const INT32 i)
@@ -921,7 +1193,7 @@ static inline UINT16 sh3_cpu_readop16(UINT32 A)
 	return *((UINT16 *)(pr + (A & SH3_PAGEM)));
 }
 
-static inline UINT8 RB(UINT32 A)
+static inline UINT8 RB_nt(UINT32 A)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
@@ -938,7 +1210,7 @@ static inline UINT8 RB(UINT32 A)
 	return ReadByte[(uintptr_t)pr](A);
 }
 
-static inline UINT16 RW(UINT32 A)
+static inline UINT16 RW_nt(UINT32 A)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
@@ -956,7 +1228,7 @@ static inline UINT16 RW(UINT32 A)
 	return ReadWord[(uintptr_t)pr](A);
 }
 
-static inline UINT32 RL(UINT32 A)
+static inline UINT32 RL_nt(UINT32 A)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
@@ -974,12 +1246,14 @@ static inline UINT32 RL(UINT32 A)
 	return ReadLong[(uintptr_t)pr](A);
 }
 
-static inline void WB(UINT32 A, UINT8 V)
+static inline void WB_nt(UINT32 A, UINT8 V)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
 		WaitState(A, 1);
 	}
+
+	SH3_CODE_CHECK(A);
 
 	UINT8 *pr = MemMapW[ A >> SH3_SHIFT ];
 	if ((uintptr_t)pr >= SH3_MAXHANDLER) {
@@ -992,12 +1266,14 @@ static inline void WB(UINT32 A, UINT8 V)
 	WriteByte[(uintptr_t)pr](A, V);
 }
 
-static inline void WW(UINT32 A, UINT16 V)
+static inline void WW_nt(UINT32 A, UINT16 V)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
 		WaitState(A, 1);
 	}
+
+	SH3_CODE_CHECK(A);
 
 	UINT8 *pr = MemMapW[ A >> SH3_SHIFT ];
 	if ((uintptr_t)pr >= SH3_MAXHANDLER) {
@@ -1010,12 +1286,14 @@ static inline void WW(UINT32 A, UINT16 V)
 	WriteWord[(uintptr_t)pr](A, V);
 }
 
-static inline void WL(UINT32 A, UINT32 V)
+static inline void WL_nt(UINT32 A, UINT32 V)
 {
 	if (A < 0xe0000000) {
 		A &= AM;
 		WaitState(A, 1);
 	}
+
+	SH3_CODE_CHECK(A);
 
 	UINT8 *pr = MemMapW[ A >> SH3_SHIFT ];
 	if ((uintptr_t)pr >= SH3_MAXHANDLER) {
@@ -1026,6 +1304,61 @@ static inline void WL(UINT32 A, UINT32 V)
 		return;
 	}
 	WriteLong[(uintptr_t)pr](A, V);
+}
+
+// accesses made by instructions: they pay the cache / bus timing when enabled
+static void sh7709s_data_access(UINT32 A, INT32 write)
+{
+	if (A < 0xe0000000) sh7709s_access_addr = A;
+	sh7709s_update_access_cycles(sh7709s_access_addr, write);
+}
+
+static inline UINT8 RB(UINT32 A)
+{
+	UINT8 V = RB_nt(A);
+	if (sh7709s_enabled) sh7709s_data_access(A, 0);
+	return V;
+}
+
+static inline UINT16 RW(UINT32 A)
+{
+	UINT16 V = RW_nt(A);
+	if (sh7709s_enabled) sh7709s_data_access(A, 0);
+	return V;
+}
+
+static inline UINT32 RL(UINT32 A)
+{
+	UINT32 V = RL_nt(A);
+	if (sh7709s_enabled) sh7709s_data_access(A, 0);
+	return V;
+}
+
+static inline void WB(UINT32 A, UINT8 V)
+{
+	WB_nt(A, V);
+	if (sh7709s_enabled) {
+		SH7709S_ARRAY_WRITE(A, (UINT32)V << ((3 - (A & 3)) * 8));
+		sh7709s_data_access(A, 1);
+	}
+}
+
+static inline void WW(UINT32 A, UINT16 V)
+{
+	WW_nt(A, V);
+	if (sh7709s_enabled) {
+		SH7709S_ARRAY_WRITE(A, (UINT32)V << ((2 - (A & 2)) * 8));
+		sh7709s_data_access(A, 1);
+	}
+}
+
+static inline void WL(UINT32 A, UINT32 V)
+{
+	WL_nt(A, V);
+	if (sh7709s_enabled) {
+		SH7709S_ARRAY_WRITE(A, V);
+		sh7709s_data_access(A, 1);
+	}
 }
 
 #include "sh4comn.inc"
@@ -1136,7 +1469,6 @@ static inline void ANDM(const UINT16 opcode)
 	m_ea = m_gbr + m_r[0];
 	temp = (opcode&0xff) & RB( m_ea );
 	WB(m_ea, temp );
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -1150,7 +1482,6 @@ static inline void BF(const UINT16 opcode)
 	{
 		INT32 disp = ((INT32)(opcode&0xff) << 24) >> 24;
 		m_pc = m_ea = m_pc + disp * 2 + 2;
-		m_sh4_icount -= 2;
 		sh3_total_cycles += 2;
 	}
 }
@@ -1166,7 +1497,6 @@ static inline void BFS(const UINT16 opcode)
 		INT32 disp = ((INT32)(opcode&0xff) << 24) >> 24;
 		m_delay = m_pc;
 		m_pc = m_ea = m_pc + disp * 2 + 2;
-		m_sh4_icount--;
 		sh3_total_cycles += 1;
 	}
 }
@@ -1182,18 +1512,19 @@ static inline void BRA(const UINT16 opcode)
 #if BUSY_LOOP_HACKS
 	if (disp == -2)
 	{
-		UINT32 next_opcode = RW(m_ppc & AM);
+		UINT32 next_opcode = RW_nt(m_pc & AM);
 		/* BRA  $
 		 * NOP
 		 */
 		if (next_opcode == 0x0009) {
-			m_sh4_icount %= 3;   /* cycles for BRA $ and NOP taken (3) */
+			INT32 left = SH3_ICOUNT;
+			sh3_run_end -= left - left % 3;   /* cycles for BRA $ and NOP taken (3) */
+			SH3_STOP_UPDATE();
 		}
 	}
 #endif
 	m_delay = m_pc;
 	m_pc = m_ea = m_pc + disp * 2 + 2;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1205,7 +1536,6 @@ static inline void BRAF(const UINT16 opcode)
 {
 	m_delay = m_pc;
 	m_pc += m_r[Rn] + 2;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1220,7 +1550,6 @@ static inline void BSR(const UINT16 opcode)
 	m_pr = m_pc + 2;
 	m_delay = m_pc;
 	m_pc = m_ea = m_pc + disp * 2 + 2;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1233,7 +1562,6 @@ static inline void BSRF(const UINT16 opcode)
 	m_pr = m_pc + 2;
 	m_delay = m_pc;
 	m_pc += m_r[Rn] + 2;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1247,7 +1575,6 @@ static inline void BT(const UINT16 opcode)
 	{
 		INT32 disp = ((INT32)(opcode&0xff) << 24) >> 24;
 		m_pc = m_ea = m_pc + disp * 2 + 2;
-		m_sh4_icount -= 2;
 		sh3_total_cycles += 2;
 	}
 }
@@ -1263,7 +1590,6 @@ static inline void BTS(const UINT16 opcode)
 		INT32 disp = ((INT32)(opcode&0xff) << 24) >> 24;
 		m_delay = m_pc;
 		m_pc = m_ea = m_pc + disp * 2 + 2;
-		m_sh4_icount--;
 		sh3_total_cycles += 1;
 	}
 }
@@ -1582,7 +1908,6 @@ static inline void DMULS(const UINT16 opcode)
 	}
 	m_mach = Res2;
 	m_macl = Res0;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1613,7 +1938,6 @@ static inline void DMULU(const UINT16 opcode)
 	Res2 = Res2 + ((Res1 >> 16) & 0x0000ffff) + temp3;
 	m_mach = Res2;
 	m_macl = Res0;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1629,17 +1953,16 @@ static inline void DT(const UINT16 opcode)
 		m_sr &= ~T;
 #if BUSY_LOOP_HACKS
 	{
-		UINT32 next_opcode = RW(m_ppc & AM);
+		UINT32 next_opcode = RW_nt(m_pc & AM);
 		/* DT   Rn
 		 * BF   $-2
 		 */
 		if (next_opcode == 0x8bfd)
 		{
-			while (m_r[n] > 1 && m_sh4_icount > 4)
+			while (m_r[n] > 1 && SH3_ICOUNT > 4)
 			{
 				m_r[n]--;
-				m_sh4_icount -= 4;   /* cycles for DT (1) and BF taken (3) */
-				sh3_total_cycles += 4;
+				sh3_total_cycles += 4;   /* cycles for DT (1) and BF taken (3) */
 			}
 		}
 	}
@@ -1675,6 +1998,7 @@ static inline void JMP(const UINT16 opcode)
 {
 	m_delay = m_pc;
 	m_pc = m_ea = m_r[Rn];
+	sh3_total_cycles += 1;
 }
 
 /*  JSR     @Rm */
@@ -1683,7 +2007,6 @@ static inline void JSR(const UINT16 opcode)
 	m_delay = m_pc;
 	m_pr = m_pc + 2;
 	m_pc = m_ea = m_r[Rn];
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -1727,7 +2050,6 @@ static inline void LDCMSR(const UINT16 opcode)
 	if ((old & sRB) != (m_sr & sRB))
 		sh4_change_register_bank(m_sr & sRB ? 1 : 0);
 	m_r[Rn] += 4;
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 	sh4_exception_recompute();
 }
@@ -1738,7 +2060,6 @@ static inline void LDCMGBR(const UINT16 opcode)
 	m_ea = m_r[Rn];
 	m_gbr = RL(m_ea );
 	m_r[Rn] += 4;
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -1748,7 +2069,6 @@ static inline void LDCMVBR(const UINT16 opcode)
 	m_ea = m_r[Rn];
 	m_vbr = RL(m_ea );
 	m_r[Rn] += 4;
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -1870,7 +2190,6 @@ static inline void MAC_L(const UINT16 opcode)
 		m_mach = Res2;
 		m_macl = Res0;
 	}
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -1925,7 +2244,6 @@ static inline void MAC_W(const UINT16 opcode)
 		if (templ > m_macl)
 			m_mach += 1;
 	}
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -2212,7 +2530,6 @@ void MOVT(const UINT16 opcode)
 static inline void MULL(const UINT16 opcode)
 {
 	m_macl = m_r[Rn] * m_r[Rm];
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -2268,8 +2585,6 @@ static inline void OR(const UINT16 opcode)
 static inline void ORI(const UINT16 opcode)
 {
 	m_r[0] |= (opcode&0xff);
-	m_sh4_icount -= 2;
-	sh3_total_cycles += 2;
 }
 
 /*  OR.B    #imm,@(R0,GBR) */
@@ -2281,6 +2596,7 @@ static inline void ORM(const UINT16 opcode)
 	temp = RB( m_ea );
 	temp |= (opcode&0xff);
 	WB(m_ea, temp );
+	sh3_total_cycles += 2;
 }
 
 /*  ROTCL   Rn */
@@ -2337,8 +2653,7 @@ static inline void RTE(const UINT16 opcode)
 	if ((m_ssr & sRB) != (m_sr & sRB))
 		sh4_change_register_bank(m_ssr & sRB ? 1 : 0);
 	m_sr = m_ssr;
-	m_sh4_icount--;
-	sh3_total_cycles += 1;
+	sh3_total_cycles += 3;
 	sh4_exception_recompute();
 }
 
@@ -2347,7 +2662,6 @@ static inline void RTS(const UINT16 opcode)
 {
 	m_delay = m_pc;
 	m_pc = m_ea = m_pr;
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -2437,7 +2751,6 @@ static inline void SLEEP(const UINT16 opcode)
 	/* 2 = go out the power-down mode after an exception */
 	if(m_sleep_mode != 2)
 		m_pc -= 2;
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 	/* Wait_for_exception; */
 	if(m_sleep_mode == 0)
@@ -2472,7 +2785,6 @@ static inline void STCMSR(const UINT16 opcode)
 	m_r[n] -= 4;
 	m_ea = m_r[n];
 	WL(m_ea, m_sr );
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -2484,7 +2796,6 @@ static inline void STCMGBR(const UINT16 opcode)
 	m_r[n] -= 4;
 	m_ea = m_r[n];
 	WL(m_ea, m_gbr );
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -2496,7 +2807,6 @@ static inline void STCMVBR(const UINT16 opcode)
 	m_r[n] -= 4;
 	m_ea = m_r[n];
 	WL(m_ea, m_vbr );
-	m_sh4_icount--;
 	sh3_total_cycles += 1;
 }
 
@@ -2645,7 +2955,6 @@ static inline void TAS(const UINT16 opcode)
 	temp |= 0x80;
 	/* Bus Lock disable */
 	WB(m_ea, temp );
-	m_sh4_icount -= 3;
 	sh3_total_cycles += 3;
 }
 
@@ -2688,7 +2997,6 @@ static inline void TRAPA(const UINT16 opcode)
 
 	m_pc = m_vbr + 0x00000100;
 
-	m_sh4_icount -= 7;
 	sh3_total_cycles += 7;
 }
 
@@ -2722,7 +3030,6 @@ static inline void TSTM(const UINT16 opcode)
 		m_sr |= T;
 	else
 		m_sr &= ~T;
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -2749,7 +3056,6 @@ static inline void XORM(const UINT16 opcode)
 	temp = RB( m_ea );
 	temp ^= imm;
 	WB(m_ea, temp );
-	m_sh4_icount -= 2;
 	sh3_total_cycles += 2;
 }
 
@@ -2817,8 +3123,6 @@ static inline void STCMRBANK(const UINT16 opcode)
 	m_r[n] -= 4;
 	m_ea = m_r[n];
 	WL(m_ea, m_rbnk[m_sr&sRB ? 0 : 1][m & 7]);
-	m_sh4_icount--;
-	sh3_total_cycles += 1;
 }
 
 /*  MOVCA.L     R0,@Rn */
@@ -3816,7 +4120,7 @@ static void sh34_device_reset()
 	//m_rtc_timer->adjust(attotime::from_hz(128)); sh4 only.
 
 	m_pc = 0xa0000000;
-	m_r[15] = RL(4);
+	m_r[15] = RL_nt(4);
 	m_sr = 0x700000f0;
 	m_fpscr = 0x00040001;
 	m_fpu_sz = (m_fpscr & SZ) ? 1 : 0;
@@ -3847,7 +4151,11 @@ static void sh34_device_reset()
 
 void Sh3Reset()
 {
+	Sh3CacheFlush(); // the driver may have rewritten ram behind our back
+
 	sh34_device_reset();
+	sh7709s_reset();
+	sh7709s_power_on_registers();
 
 	m_SH4_TCOR0 = 0xffffffff;
 	m_SH4_TCNT0 = 0xffffffff;
@@ -4645,107 +4953,995 @@ static inline void execute_one(const UINT16 opcode)
 	}
 
 
-static int Sh3Run_timerhack(int cycles)
+// generated from the execute_one() switches: returns the final handler of an opcode
+
+static Sh3OpHandler Sh3Resolve_execute_one_0000(const UINT16 opcode)
 {
-	m_sh4_icount = cycles;
-	sh3_end_run = 0;
-
-	if (m_cpu_off)
+	switch(opcode & 0xff)
 	{
-		m_sh4_icount = 0;
-		sh3_total_cycles += cycles;
-		return cycles;
+		// 0x00
+		case 0x00:  return NOP;
+		case 0x10:  return NOP;
+		case 0x20:  return NOP;
+		case 0x30:  return NOP;
+		case 0x40:  return NOP;
+		case 0x50:  return NOP;
+		case 0x60:  return NOP;
+		case 0x70:  return NOP;
+		case 0x80:  return NOP;
+		case 0x90:  return NOP;
+		case 0xa0:  return NOP;
+		case 0xb0:  return NOP;
+		case 0xc0:  return NOP;
+		case 0xd0:  return NOP;
+		case 0xe0:  return NOP;
+		case 0xf0:  return NOP;
+		// 0x10
+		case 0x01:  return NOP;
+		case 0x11:  return NOP;
+		case 0x21:  return NOP;
+		case 0x31:  return NOP;
+		case 0x41:  return NOP;
+		case 0x51:  return NOP;
+		case 0x61:  return NOP;
+		case 0x71:  return NOP;
+		case 0x81:  return NOP;
+		case 0x91:  return NOP;
+		case 0xa1:  return NOP;
+		case 0xb1:  return NOP;
+		case 0xc1:  return NOP;
+		case 0xd1:  return NOP;
+		case 0xe1:  return NOP;
+		case 0xf1:  return NOP;
+		// 0x20
+		case 0x02:  return STCSR;
+		case 0x12:  return STCGBR;
+		case 0x22:  return STCVBR;
+		case 0x32:  return STCSSR;
+		case 0x42:  return STCSPC;
+		case 0x52:  return NOP;
+		case 0x62:  return NOP;
+		case 0x72:  return NOP;
+		case 0x82:  return STCRBANK;
+		case 0x92:  return STCRBANK;
+		case 0xa2:  return STCRBANK;
+		case 0xb2:  return STCRBANK;
+		case 0xc2:  return STCRBANK;
+		case 0xd2:  return STCRBANK;
+		case 0xe2:  return STCRBANK;
+		case 0xf2:  return STCRBANK;
+		// 0x30
+		case 0x03:  return BSRF;
+		case 0x13:  return NOP;
+		case 0x23:  return BRAF;
+		case 0x33:  return NOP;
+		case 0x43:  return NOP;
+		case 0x53:  return NOP;
+		case 0x63:  return NOP;
+		case 0x73:  return NOP;
+		case 0x83:  return PREFM;
+		case 0x93:  return TODO;
+		case 0xa3:  return TODO;
+		case 0xb3:  return TODO;
+		case 0xc3:  return MOVCAL;
+		case 0xd3:  return NOP;
+		case 0xe3:  return NOP;
+		case 0xf3:  return NOP;
+		// 0x40
+		case 0x04:  return MOVBS0;
+		case 0x14:  return MOVBS0;
+		case 0x24:  return MOVBS0;
+		case 0x34:  return MOVBS0;
+		case 0x44:  return MOVBS0;
+		case 0x54:  return MOVBS0;
+		case 0x64:  return MOVBS0;
+		case 0x74:  return MOVBS0;
+		case 0x84:  return MOVBS0;
+		case 0x94:  return MOVBS0;
+		case 0xa4:  return MOVBS0;
+		case 0xb4:  return MOVBS0;
+		case 0xc4:  return MOVBS0;
+		case 0xd4:  return MOVBS0;
+		case 0xe4:  return MOVBS0;
+		case 0xf4:  return MOVBS0;
+		// 0x50
+		case 0x05:  return MOVWS0;
+		case 0x15:  return MOVWS0;
+		case 0x25:  return MOVWS0;
+		case 0x35:  return MOVWS0;
+		case 0x45:  return MOVWS0;
+		case 0x55:  return MOVWS0;
+		case 0x65:  return MOVWS0;
+		case 0x75:  return MOVWS0;
+		case 0x85:  return MOVWS0;
+		case 0x95:  return MOVWS0;
+		case 0xa5:  return MOVWS0;
+		case 0xb5:  return MOVWS0;
+		case 0xc5:  return MOVWS0;
+		case 0xd5:  return MOVWS0;
+		case 0xe5:  return MOVWS0;
+		case 0xf5:  return MOVWS0;
+		// 0x60
+		case 0x06:  return MOVLS0;
+		case 0x16:  return MOVLS0;
+		case 0x26:  return MOVLS0;
+		case 0x36:  return MOVLS0;
+		case 0x46:  return MOVLS0;
+		case 0x56:  return MOVLS0;
+		case 0x66:  return MOVLS0;
+		case 0x76:  return MOVLS0;
+		case 0x86:  return MOVLS0;
+		case 0x96:  return MOVLS0;
+		case 0xa6:  return MOVLS0;
+		case 0xb6:  return MOVLS0;
+		case 0xc6:  return MOVLS0;
+		case 0xd6:  return MOVLS0;
+		case 0xe6:  return MOVLS0;
+		case 0xf6:  return MOVLS0;
+		// 0x70
+		case 0x07:  return MULL;
+		case 0x17:  return MULL;
+		case 0x27:  return MULL;
+		case 0x37:  return MULL;
+		case 0x47:  return MULL;
+		case 0x57:  return MULL;
+		case 0x67:  return MULL;
+		case 0x77:  return MULL;
+		case 0x87:  return MULL;
+		case 0x97:  return MULL;
+		case 0xa7:  return MULL;
+		case 0xb7:  return MULL;
+		case 0xc7:  return MULL;
+		case 0xd7:  return MULL;
+		case 0xe7:  return MULL;
+		case 0xf7:  return MULL;
+		// 0x80
+		case 0x08:  return CLRT;
+		case 0x18:  return SETT;
+		case 0x28:  return CLRMAC;
+		case 0x38:  return TODO;
+		case 0x48:  return CLRS;
+		case 0x58:  return SETS;
+		case 0x68:  return NOP;
+		case 0x78:  return NOP;
+		case 0x88:  return CLRT;
+		case 0x98:  return SETT;
+		case 0xa8:  return CLRMAC;
+		case 0xb8:  return TODO;
+		case 0xc8:  return CLRS;
+		case 0xd8:  return SETS;
+		case 0xe8:  return NOP;
+		case 0xf8:  return NOP;
+		// 0x90
+		case 0x09:  return NOP;
+		case 0x19:  return DIV0U;
+		case 0x29:  return MOVT;
+		case 0x39:  return NOP;
+		case 0x49:  return NOP;
+		case 0x59:  return DIV0U;
+		case 0x69:  return MOVT;
+		case 0x79:  return NOP;
+		case 0x89:  return NOP;
+		case 0x99:  return DIV0U;
+		case 0xa9:  return MOVT;
+		case 0xb9:  return NOP;
+		case 0xc9:  return NOP;
+		case 0xd9:  return DIV0U;
+		case 0xe9:  return MOVT;
+		case 0xf9:  return NOP;
+		// 0xa0
+		case 0x0a:  return STSMACH;
+		case 0x1a:  return STSMACL;
+		case 0x2a:  return STSPR;
+		case 0x3a:  return STCSGR;
+		case 0x4a:  return NOP;
+		case 0x5a:  return STSFPUL;
+		case 0x6a:  return STSFPSCR;
+		case 0x7a:  return STCDBR;
+		case 0x8a:  return STSMACH;
+		case 0x9a:  return STSMACL;
+		case 0xaa:  return STSPR;
+		case 0xba:  return STCSGR;
+		case 0xca:  return NOP;
+		case 0xda:  return STSFPUL;
+		case 0xea:  return STSFPSCR;
+		case 0xfa:  return STCDBR;
+		// 0xb0
+		case 0x0b:  return RTS;
+		case 0x1b:  return SLEEP;
+		case 0x2b:  return RTE;
+		case 0x3b:  return NOP;
+		case 0x4b:  return RTS;
+		case 0x5b:  return SLEEP;
+		case 0x6b:  return RTE;
+		case 0x7b:  return NOP;
+		case 0x8b:  return RTS;
+		case 0x9b:  return SLEEP;
+		case 0xab:  return RTE;
+		case 0xbb:  return NOP;
+		case 0xcb:  return RTS;
+		case 0xdb:  return SLEEP;
+		case 0xeb:  return RTE;
+		case 0xfb:  return NOP;
+		// 0xc0
+		case 0x0c:  return MOVBL0;
+		case 0x1c:  return MOVBL0;
+		case 0x2c:  return MOVBL0;
+		case 0x3c:  return MOVBL0;
+		case 0x4c:  return MOVBL0;
+		case 0x5c:  return MOVBL0;
+		case 0x6c:  return MOVBL0;
+		case 0x7c:  return MOVBL0;
+		case 0x8c:  return MOVBL0;
+		case 0x9c:  return MOVBL0;
+		case 0xac:  return MOVBL0;
+		case 0xbc:  return MOVBL0;
+		case 0xcc:  return MOVBL0;
+		case 0xdc:  return MOVBL0;
+		case 0xec:  return MOVBL0;
+		case 0xfc:  return MOVBL0;
+		// 0xd0
+		case 0x0d:  return MOVWL0;
+		case 0x1d:  return MOVWL0;
+		case 0x2d:  return MOVWL0;
+		case 0x3d:  return MOVWL0;
+		case 0x4d:  return MOVWL0;
+		case 0x5d:  return MOVWL0;
+		case 0x6d:  return MOVWL0;
+		case 0x7d:  return MOVWL0;
+		case 0x8d:  return MOVWL0;
+		case 0x9d:  return MOVWL0;
+		case 0xad:  return MOVWL0;
+		case 0xbd:  return MOVWL0;
+		case 0xcd:  return MOVWL0;
+		case 0xdd:  return MOVWL0;
+		case 0xed:  return MOVWL0;
+		case 0xfd:  return MOVWL0;
+		// 0xe0
+		case 0x0e:  return MOVLL0;
+		case 0x1e:  return MOVLL0;
+		case 0x2e:  return MOVLL0;
+		case 0x3e:  return MOVLL0;
+		case 0x4e:  return MOVLL0;
+		case 0x5e:  return MOVLL0;
+		case 0x6e:  return MOVLL0;
+		case 0x7e:  return MOVLL0;
+		case 0x8e:  return MOVLL0;
+		case 0x9e:  return MOVLL0;
+		case 0xae:  return MOVLL0;
+		case 0xbe:  return MOVLL0;
+		case 0xce:  return MOVLL0;
+		case 0xde:  return MOVLL0;
+		case 0xee:  return MOVLL0;
+		case 0xfe:  return MOVLL0;
+		// 0xf0
+		case 0x0f:  return MAC_L;
+		case 0x1f:  return MAC_L;
+		case 0x2f:  return MAC_L;
+		case 0x3f:  return MAC_L;
+		case 0x4f:  return MAC_L;
+		case 0x5f:  return MAC_L;
+		case 0x6f:  return MAC_L;
+		case 0x7f:  return MAC_L;
+		case 0x8f:  return MAC_L;
+		case 0x9f:  return MAC_L;
+		case 0xaf:  return MAC_L;
+		case 0xbf:  return MAC_L;
+		case 0xcf:  return MAC_L;
+		case 0xdf:  return MAC_L;
+		case 0xef:  return MAC_L;
+		case 0xff:  return MAC_L;
 	}
-
-	do
-	{
-		if (m_delay)
-		{
-			const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_delay & AM));
-
-			m_delay = 0;
-			m_ppc = m_pc;
-
-			execute_one(opcode);
-		}
-		else
-		{
-			const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_pc & AM));
-
-			m_pc += 2;
-			m_ppc = m_pc;
-
-			execute_one(opcode);
-		}
-		if (m_test_irq && !m_delay)
-		{
-			sh4_check_pending_irq(/*"mame_sh4_execute"*/);
-		}
-
-		EAT(1);
-	} while( m_sh4_icount > 0);// && !sh3_end_run );
-
-	cycles = cycles - m_sh4_icount;
-
-	sh4_run_timers(cycles);
-
-	m_sh4_icount = 0;
-
-	return cycles;
+	return NOP;
 }
 
-static int Sh3Run_normal(int cycles)
+static Sh3OpHandler Sh3Resolve_execute_one_4000(const UINT16 opcode)
 {
-	m_sh4_icount = cycles;
-	sh3_end_run = 0;
-
-	if (m_cpu_off)
+	switch(opcode & 0xff)
 	{
-		m_sh4_icount = 0;
-		sh3_total_cycles += cycles;
-		return cycles;
+		// 0x00
+		case 0x00:  return SHLL;
+		case 0x10:  return DT;
+		case 0x20:  return SHAL;
+		case 0x30:  return NOP;
+		case 0x40:  return SHLL;
+		case 0x50:  return DT;
+		case 0x60:  return SHAL;
+		case 0x70:  return NOP;
+		case 0x80:  return SHLL;
+		case 0x90:  return DT;
+		case 0xa0:  return SHAL;
+		case 0xb0:  return NOP;
+		case 0xc0:  return SHLL;
+		case 0xd0:  return DT;
+		case 0xe0:  return SHAL;
+		case 0xf0:  return NOP;
+		// 0x10
+		case 0x01:  return SHLR;
+		case 0x11:  return CMPPZ;
+		case 0x21:  return SHAR;
+		case 0x31:  return NOP;
+		case 0x41:  return SHLR;
+		case 0x51:  return CMPPZ;
+		case 0x61:  return SHAR;
+		case 0x71:  return NOP;
+		case 0x81:  return SHLR;
+		case 0x91:  return CMPPZ;
+		case 0xa1:  return SHAR;
+		case 0xb1:  return NOP;
+		case 0xc1:  return SHLR;
+		case 0xd1:  return CMPPZ;
+		case 0xe1:  return SHAR;
+		case 0xf1:  return NOP;
+		// 0x20
+		case 0x02:  return STSMMACH;
+		case 0x12:  return STSMMACL;
+		case 0x22:  return STSMPR;
+		case 0x32:  return STCMSGR;
+		case 0x42:  return NOP;
+		case 0x52:  return STSMFPUL;
+		case 0x62:  return STSMFPSCR;
+		case 0x72:  return NOP;
+		case 0x82:  return NOP;
+		case 0x92:  return NOP;
+		case 0xa2:  return NOP;
+		case 0xb2:  return NOP;
+		case 0xc2:  return NOP;
+		case 0xd2:  return NOP;
+		case 0xe2:  return NOP;
+		case 0xf2:  return STCMDBR;
+		// 0x30
+		case 0x03:  return STCMSR;
+		case 0x13:  return STCMGBR;
+		case 0x23:  return STCMVBR;
+		case 0x33:  return STCMSSR;
+		case 0x43:  return STCMSPC;
+		case 0x53:  return NOP;
+		case 0x63:  return NOP;
+		case 0x73:  return NOP;
+		case 0x83:  return STCMRBANK;
+		case 0x93:  return STCMRBANK;
+		case 0xa3:  return STCMRBANK;
+		case 0xb3:  return STCMRBANK;
+		case 0xc3:  return STCMRBANK;
+		case 0xd3:  return STCMRBANK;
+		case 0xe3:  return STCMRBANK;
+		case 0xf3:  return STCMRBANK;
+		// 0x40
+		case 0x04:  return ROTL;
+		case 0x14:  return NOP;
+		case 0x24:  return ROTCL;
+		case 0x34:  return NOP;
+		case 0x44:  return ROTL;
+		case 0x54:  return NOP;
+		case 0x64:  return ROTCL;
+		case 0x74:  return NOP;
+		case 0x84:  return ROTL;
+		case 0x94:  return NOP;
+		case 0xa4:  return ROTCL;
+		case 0xb4:  return NOP;
+		case 0xc4:  return ROTL;
+		case 0xd4:  return NOP;
+		case 0xe4:  return ROTCL;
+		case 0xf4:  return NOP;
+		// 0x50
+		case 0x05:  return ROTR;
+		case 0x15:  return CMPPL;
+		case 0x25:  return ROTCR;
+		case 0x35:  return NOP;
+		case 0x45:  return ROTR;
+		case 0x55:  return CMPPL;
+		case 0x65:  return ROTCR;
+		case 0x75:  return NOP;
+		case 0x85:  return ROTR;
+		case 0x95:  return CMPPL;
+		case 0xa5:  return ROTCR;
+		case 0xb5:  return NOP;
+		case 0xc5:  return ROTR;
+		case 0xd5:  return CMPPL;
+		case 0xe5:  return ROTCR;
+		case 0xf5:  return NOP;
+		// 0x60
+		case 0x06:  return LDSMMACH;
+		case 0x16:  return LDSMMACL;
+		case 0x26:  return LDSMPR;
+		case 0x36:  return NOP;
+		case 0x46:  return NOP;
+		case 0x56:  return LDSMFPUL;
+		case 0x66:  return LDSMFPSCR;
+		case 0x76:  return NOP;
+		case 0x86:  return NOP;
+		case 0x96:  return NOP;
+		case 0xa6:  return NOP;
+		case 0xb6:  return NOP;
+		case 0xc6:  return NOP;
+		case 0xd6:  return NOP;
+		case 0xe6:  return NOP;
+		case 0xf6:  return LDCMDBR;
+		// 0x70
+		case 0x07:  return LDCMSR;
+		case 0x17:  return LDCMGBR;
+		case 0x27:  return LDCMVBR;
+		case 0x37:  return LDCMSSR;
+		case 0x47:  return LDCMSPC;
+		case 0x57:  return NOP;
+		case 0x67:  return NOP;
+		case 0x77:  return NOP;
+		case 0x87:  return LDCMRBANK;
+		case 0x97:  return LDCMRBANK;
+		case 0xa7:  return LDCMRBANK;
+		case 0xb7:  return LDCMRBANK;
+		case 0xc7:  return LDCMRBANK;
+		case 0xd7:  return LDCMRBANK;
+		case 0xe7:  return LDCMRBANK;
+		case 0xf7:  return LDCMRBANK;
+		// 0x80
+		case 0x08:  return SHLL2;
+		case 0x18:  return SHLL8;
+		case 0x28:  return SHLL16;
+		case 0x38:  return NOP;
+		case 0x48:  return SHLL2;
+		case 0x58:  return SHLL8;
+		case 0x68:  return SHLL16;
+		case 0x78:  return NOP;
+		case 0x88:  return SHLL2;
+		case 0x98:  return SHLL8;
+		case 0xa8:  return SHLL16;
+		case 0xb8:  return NOP;
+		case 0xc8:  return SHLL2;
+		case 0xd8:  return SHLL8;
+		case 0xe8:  return SHLL16;
+		case 0xf8:  return NOP;
+		// 0x90
+		case 0x09:  return SHLR2;
+		case 0x19:  return SHLR8;
+		case 0x29:  return SHLR16;
+		case 0x39:  return NOP;
+		case 0x49:  return SHLR2;
+		case 0x59:  return SHLR8;
+		case 0x69:  return SHLR16;
+		case 0x79:  return NOP;
+		case 0x89:  return SHLR2;
+		case 0x99:  return SHLR8;
+		case 0xa9:  return SHLR16;
+		case 0xb9:  return NOP;
+		case 0xc9:  return SHLR2;
+		case 0xd9:  return SHLR8;
+		case 0xe9:  return SHLR16;
+		case 0xf9:  return NOP;
+		// 0xa0
+		case 0x0a:  return LDSMACH;
+		case 0x1a:  return LDSMACL;
+		case 0x2a:  return LDSPR;
+		case 0x3a:  return NOP;
+		case 0x4a:  return NOP;
+		case 0x5a:  return LDSFPUL;
+		case 0x6a:  return LDSFPSCR;
+		case 0x7a:  return NOP;
+		case 0x8a:  return NOP;
+		case 0x9a:  return NOP;
+		case 0xaa:  return NOP;
+		case 0xba:  return NOP;
+		case 0xca:  return NOP;
+		case 0xda:  return NOP;
+		case 0xea:  return NOP;
+		case 0xfa:  return LDCDBR;
+		// 0xb0
+		case 0x0b:  return JSR;
+		case 0x1b:  return TAS;
+		case 0x2b:  return JMP;
+		case 0x3b:  return NOP;
+		case 0x4b:  return JSR;
+		case 0x5b:  return TAS;
+		case 0x6b:  return JMP;
+		case 0x7b:  return NOP;
+		case 0x8b:  return JSR;
+		case 0x9b:  return TAS;
+		case 0xab:  return JMP;
+		case 0xbb:  return NOP;
+		case 0xcb:  return JSR;
+		case 0xdb:  return TAS;
+		case 0xeb:  return JMP;
+		case 0xfb:  return NOP;
+		// 0xc0
+		case 0x0c:  return SHAD;
+		case 0x1c:  return SHAD;
+		case 0x2c:  return SHAD;
+		case 0x3c:  return SHAD;
+		case 0x4c:  return SHAD;
+		case 0x5c:  return SHAD;
+		case 0x6c:  return SHAD;
+		case 0x7c:  return SHAD;
+		case 0x8c:  return SHAD;
+		case 0x9c:  return SHAD;
+		case 0xac:  return SHAD;
+		case 0xbc:  return SHAD;
+		case 0xcc:  return SHAD;
+		case 0xdc:  return SHAD;
+		case 0xec:  return SHAD;
+		case 0xfc:  return SHAD;
+		// 0xd0
+		case 0x0d:  return SHLD;
+		case 0x1d:  return SHLD;
+		case 0x2d:  return SHLD;
+		case 0x3d:  return SHLD;
+		case 0x4d:  return SHLD;
+		case 0x5d:  return SHLD;
+		case 0x6d:  return SHLD;
+		case 0x7d:  return SHLD;
+		case 0x8d:  return SHLD;
+		case 0x9d:  return SHLD;
+		case 0xad:  return SHLD;
+		case 0xbd:  return SHLD;
+		case 0xcd:  return SHLD;
+		case 0xdd:  return SHLD;
+		case 0xed:  return SHLD;
+		case 0xfd:  return SHLD;
+		// 0xe0
+		case 0x0e:  return LDCSR;
+		case 0x1e:  return LDCGBR;
+		case 0x2e:  return LDCVBR;
+		case 0x3e:  return LDCSSR;
+		case 0x4e:  return LDCSPC;
+		case 0x5e:  return NOP;
+		case 0x6e:  return NOP;
+		case 0x7e:  return NOP;
+		case 0x8e:  return LDCRBANK;
+		case 0x9e:  return LDCRBANK;
+		case 0xae:  return LDCRBANK;
+		case 0xbe:  return LDCRBANK;
+		case 0xce:  return LDCRBANK;
+		case 0xde:  return LDCRBANK;
+		case 0xee:  return LDCRBANK;
+		case 0xfe:  return LDCRBANK;
+		// 0xf0
+		case 0x0f:  return MAC_W;
+		case 0x1f:  return MAC_W;
+		case 0x2f:  return MAC_W;
+		case 0x3f:  return MAC_W;
+		case 0x4f:  return MAC_W;
+		case 0x5f:  return MAC_W;
+		case 0x6f:  return MAC_W;
+		case 0x7f:  return MAC_W;
+		case 0x8f:  return MAC_W;
+		case 0x9f:  return MAC_W;
+		case 0xaf:  return MAC_W;
+		case 0xbf:  return MAC_W;
+		case 0xcf:  return MAC_W;
+		case 0xdf:  return MAC_W;
+		case 0xef:  return MAC_W;
+		case 0xff:  return MAC_W;
+	}
+	return NOP;
+}
+
+static Sh3OpHandler Sh3Resolve_op1111_0x13(const UINT16 opcode)
+{
+	switch((opcode >> 4) & 0x0f)
+	{
+		case 0x00:  return FSTS;
+		case 0x01:  return FLDS;
+		case 0x02:  return FLOAT;
+		case 0x03:  return FTRC;
+		case 0x04:  return FNEG;
+		case 0x05:  return FABS;
+		case 0x06:  return FSQRT;
+		case 0x07:  return FSRRA;
+		case 0x08:  return FLDI0;
+		case 0x09:  return FLDI1;
+		case 0x0a:  return FCNVSD;
+		case 0x0b:  return FCNVDS;
+		case 0x0c:  return dbreak;
+		case 0x0d:  return dbreak;
+		case 0x0e:  return FIPR;
+		case 0x0f:  return op1111_0xf13;
+	}
+	return NOP;
+}
+
+static Sh3OpHandler Sh3Resolve_execute_one(const UINT16 opcode)
+{
+	switch(opcode & 0xf000)
+	{
+		case 0x0000:
+			return Sh3Resolve_execute_one_0000(opcode);
+
+		case 0x1000:
+			return MOVLS4;
+
+		case 0x2000:
+			switch(opcode & 0x0f)
+			{
+				case 0x00:  return MOVBS;
+				case 0x01:  return MOVWS;
+				case 0x02:  return MOVLS;
+				case 0x03:  return NOP;
+				case 0x04:  return MOVBM;
+				case 0x05:  return MOVWM;
+				case 0x06:  return MOVLM;
+				case 0x07:  return DIV0S;
+				case 0x08:  return TST;
+				case 0x09:  return AND;
+				case 0x0a:  return XOR;
+				case 0x0b:  return OR;
+				case 0x0c:  return CMPSTR;
+				case 0x0d:  return XTRCT;
+				case 0x0e:  return MULU;
+				case 0x0f:  return MULS;
+			}
+			break;
+
+		case 0x3000:
+			switch(opcode & 0x0f)
+			{
+				case 0x00:  return CMPEQ;
+				case 0x01:  return NOP;
+				case 0x02:  return CMPHS;
+				case 0x03:  return CMPGE;
+				case 0x04:  return DIV1;
+				case 0x05:  return DMULU;
+				case 0x06:  return CMPHI;
+				case 0x07:  return CMPGT;
+				case 0x08:  return SUB;
+				case 0x09:  return NOP;
+				case 0x0a:  return SUBC;
+				case 0x0b:  return SUBV;
+				case 0x0c:  return ADD;
+				case 0x0d:  return DMULS;
+				case 0x0e:  return ADDC;
+				case 0x0f:  return ADDV;
+			}
+			break;
+
+		case 0x4000:
+			return Sh3Resolve_execute_one_4000(opcode);
+
+		case 0x5000:
+			return MOVLL4;
+
+		case 0x6000:
+			switch(opcode & 0x0f)
+			{
+				case 0x00:  return MOVBL;
+				case 0x01:  return MOVWL;
+				case 0x02:  return MOVLL;
+				case 0x03:  return MOV;
+				case 0x04:  return MOVBP;
+				case 0x05:  return MOVWP;
+				case 0x06:  return MOVLP;
+				case 0x07:  return NOT;
+				case 0x08:  return SWAPB;
+				case 0x09:  return SWAPW;
+				case 0x0a:  return NEGC;
+				case 0x0b:  return NEG;
+				case 0x0c:  return EXTUB;
+				case 0x0d:  return EXTUW;
+				case 0x0e:  return EXTSB;
+				case 0x0f:  return EXTSW;
+			}
+			break;
+
+		case 0x7000:
+			return ADDI;
+
+		case 0x8000:
+			switch((opcode >> 8) & 0x0f)
+			{
+				case 0x00:  return MOVBS4;
+				case 0x01:  return MOVWS4;
+				case 0x02:  return NOP;
+				case 0x03:  return NOP;
+				case 0x04:  return MOVBL4;
+				case 0x05:  return MOVWL4;
+				case 0x06:  return NOP;
+				case 0x07:  return NOP;
+				case 0x08:  return CMPIM;
+				case 0x09:  return BT;
+				case 0x0a:  return NOP;
+				case 0x0b:  return BF;
+				case 0x0c:  return NOP;
+				case 0x0d:  return BTS;
+				case 0x0e:  return NOP;
+				case 0x0f:  return BFS;
+			}
+			break;
+
+		case 0x9000:
+			return MOVWI;
+
+		case 0xa000:
+			return BRA;
+
+		case 0xb000:
+			return BSR;
+
+		case 0xc000:
+			switch((opcode >> 8) & 0x0f)
+			{
+				case 0x00:  return MOVBSG;
+				case 0x01:  return MOVWSG;
+				case 0x02:  return MOVLSG;
+				case 0x03:  return TRAPA;
+				case 0x04:  return MOVBLG;
+				case 0x05:  return MOVWLG;
+				case 0x06:  return MOVLLG;
+				case 0x07:  return MOVA;
+				case 0x08:  return TSTI;
+				case 0x09:  return ANDI;
+				case 0x0a:  return XORI;
+				case 0x0b:  return ORI;
+				case 0x0c:  return TSTM;
+				case 0x0d:  return ANDM;
+				case 0x0e:  return XORM;
+				case 0x0f:  return ORM;
+			}
+			break;
+
+		case 0xd000:
+			return MOVLI;
+
+		case 0xe000:
+			return MOVI;
+
+		case 0xf000:
+			switch(opcode & 0x0f)
+			{
+				case 0x00:  return FADD;
+				case 0x01:  return FSUB;
+				case 0x02:  return FMUL;
+				case 0x03:  return FDIV;
+				case 0x04:  return FCMP_EQ;
+				case 0x05:  return FCMP_GT;
+				case 0x06:  return FMOVS0FR;
+				case 0x07:  return FMOVFRS0;
+				case 0x08:  return FMOVMRFR;
+				case 0x09:  return FMOVMRIFR;
+				case 0x0a:  return FMOVFRMR;
+				case 0x0b:  return FMOVFRMDR;
+				case 0x0c:  return FMOVFR;
+				case 0x0d:  return Sh3Resolve_op1111_0x13(opcode);
+				case 0x0e:  return FMAC;
+				case 0x0f:  return dbreak;
+			}
+			break;
+	}
+	return NOP;
+}
+
+static void Sh3BuildOpTable()
+{
+	// register-only, single cycle handlers: can be replayed back to back
+	static const Sh3OpHandler plain[] = { ADD, ADDI, ADDC, ADDV, AND, ANDI, OR, ORI, XOR, XORI, NOT, NEG, NEGC, SUB, SUBC, SUBV, MOV, MOVI, EXTSB, EXTSW, EXTUB, EXTUW, SHAL, SHAR, SHLL, SHLL2, SHLL8, SHLL16, SHLR, SHLR2, SHLR8, SHLR16, ROTL, ROTR, ROTCL, ROTCR, CMPEQ, CMPGE, CMPGT, CMPHI, CMPHS, CMPPL, CMPPZ, CMPSTR, CMPIM, TST, TSTI, DIV0S, DIV0U, DIV1, MULU, MULS, SWAPB, SWAPW, XTRCT, CLRT, SETT, CLRMAC, MOVT, STSMACH, STSMACL, STSPR, STCGBR, LDCGBR, LDSMACH, LDSMACL, LDSPR, SHAD, SHLD, NOP };
+	// handlers that change the pc or start a delay slot
+	static const Sh3OpHandler flow[] = { BF, BFS, BRA, BRAF, BSR, BSRF, BT, BTS, JMP, JSR, RTE, RTS, SLEEP, TRAPA };
+
+	if (Sh3OpTable == NULL) Sh3OpTable = (Sh3OpHandler*)malloc(0x10000 * sizeof(Sh3OpHandler));
+	if (Sh3OpClass == NULL) Sh3OpClass = (UINT8*)malloc(0x10000);
+
+	for (INT32 i = 0; i < 0x10000; i++) {
+		Sh3OpHandler fn = Sh3Resolve_execute_one(i);
+		Sh3OpTable[i] = fn;
+		Sh3OpClass[i] = 0;
+		for (UINT32 j = 0; j < sizeof(plain) / sizeof(plain[0]); j++) if (fn == plain[j]) Sh3OpClass[i] = SH3_OP_PLAIN;
+		for (UINT32 j = 0; j < sizeof(flow) / sizeof(flow[0]); j++) if (fn == flow[j]) Sh3OpClass[i] = SH3_OP_FLOW;
+	}
+}
+
+// one instruction, fetched and decoded
+static inline void Sh3Step()
+{
+	sh3_step_start = sh3_total_cycles;
+
+	if (m_delay)
+	{
+		const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_delay & AM));
+
+		SH7709S_PC(m_delay);
+		m_delay = 0;
+		m_ppc = m_pc;
+
+		Sh3OpTable[opcode](opcode);
+	}
+	else
+	{
+		const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_pc & AM));
+
+		SH7709S_PC(m_pc);
+		m_pc += 2;
+		m_ppc = m_pc;
+
+		Sh3OpTable[opcode](opcode);
 	}
 
-	do
+	if (m_test_irq && !m_delay)
 	{
-		INT32 tot_cyc_start = sh3_total_cycles;
-		if (m_delay)
-		{
-			const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_delay & AM));
+		sh4_check_pending_irq();
+	}
 
-			m_delay = 0;
-			m_ppc = m_pc;
-
-			execute_one(opcode);
-		}
-		else
-		{
-			const UINT16 opcode = sh3_cpu_readop16((UINT32)(m_pc & AM));
-
-			m_pc += 2;
-			m_ppc = m_pc;
-
-			execute_one(opcode);
-		}
-		if (m_test_irq && !m_delay)
-		{
-			sh4_check_pending_irq(/*"mame_sh4_execute"*/);
-		}
-
-		EAT(1);
-		sh4_run_timers((sh3_total_cycles - tot_cyc_start));
-	} while( m_sh4_icount > 0);// && !sh3_end_run );
-
-	cycles = cycles - m_sh4_icount;
-
-	m_sh4_icount = 0;
-
-	return cycles;
+	EAT(1);
 }
+
+#if SH3_CACHED_INTERPRETER
+static Sh3Block *Sh3BuildBlock(Sh3BlockPage *bp, UINT8 *host, UINT32 off)
+{
+	Sh3Insn tmp[SH3_BLOCK_MAX + 1];
+	INT32 n = 0;
+	UINT32 o = off;
+
+	for (;;) {
+		UINT16 op = *((UINT16*)(host + o));
+		Sh3OpHandler fn = Sh3OpTable[op];
+		tmp[n].fn = fn;
+		tmp[n].op = op;
+		tmp[n].flow = (Sh3OpClass[op] == SH3_OP_FLOW);
+		n++;
+		o += 2;
+
+		if (fn == BRA || fn == BSR || fn == BRAF || fn == BSRF || fn == JMP || fn == JSR || fn == RTS || fn == RTE) {
+			if (o < SH3_PAGE_SIZE) {
+				op = *((UINT16*)(host + o));
+				tmp[n].fn = Sh3OpTable[op];
+				tmp[n].op = op;
+				tmp[n].flow = (Sh3OpClass[op] == SH3_OP_FLOW);
+				n++;
+				o += 2;
+			}
+			break;
+		}
+
+		if (fn == TRAPA || fn == SLEEP) break;
+
+		if (o >= SH3_PAGE_SIZE || n >= SH3_BLOCK_MAX) break;
+	}
+
+	INT32 run = 0;
+	for (INT32 i = n - 1; i >= 0; i--) {
+		run = (Sh3OpClass[tmp[i].op] == SH3_OP_PLAIN) ? run + 1 : 0;
+		tmp[i].run = run;
+	}
+
+	UINT32 size = (sizeof(Sh3Block) - sizeof(Sh3Insn) + n * sizeof(Sh3Insn) + 15) & ~15;
+	if (ArenaUsed + size > SH3_ARENA_SIZE) Sh3CacheFlush();
+
+	Sh3Block *b = (Sh3Block*)(Arena + ArenaUsed);
+	ArenaUsed += size;
+
+	b->start = off;
+	b->count = n;
+	b->checked = nLoadGen;
+	memcpy(b->insn, tmp, n * sizeof(Sh3Insn));
+
+	Sh3Block **sub = bp->sub[off >> 12];
+	if (sub == NULL) sub = bp->sub[off >> 12] = (Sh3Block**)calloc(2048, sizeof(Sh3Block*));
+	sub[(off & 0xfff) >> 1] = b;
+
+	for (UINT32 c = off >> SH3_CHUNK_SHIFT; c <= ((o - 1) >> SH3_CHUNK_SHIFT); c++) bp->chunk[c] = 1;
+
+	return b;
+}
+
+static inline Sh3Block *Sh3GetBlock(UINT32 pc)
+{
+	Sh3FastEntry *fe = &FastCache[(pc >> 1) & (SH3_FAST_ENTRIES - 1)];
+	if (fe->pc == pc && fe->gen == nFastGen) return fe->b;
+
+	UINT32 a = pc & AM;
+	UINT32 page = a >> SH3_SHIFT;
+	UINT8 *host = MemMapF[page];
+	if ((uintptr_t)host < SH3_MAXHANDLER || (a & 1)) return NULL;
+
+	Sh3BlockPage *bp = CodeF[page];
+	if (bp == NULL) bp = Sh3RegisterPage(page, host);
+
+	UINT32 off = a & SH3_PAGEM;
+	Sh3Block **sub = bp->sub[off >> 12];
+	Sh3Block *b = sub ? sub[(off & 0xfff) >> 1] : NULL;
+	if (b && b->checked != nLoadGen && bp->writable) {
+		// a block is made from its opcodes only: same opcodes, same block
+		const UINT16 *mem = (const UINT16*)(host + b->start);
+		for (INT32 i = 0; i < b->count; i++) {
+			if (b->insn[i].op != mem[i]) { b = NULL; break; }
+		}
+		if (b) b->checked = nLoadGen;
+	}
+	if (b == NULL) b = Sh3BuildBlock(bp, host, off);
+
+	fe->pc = pc;
+	fe->gen = nFastGen;
+	fe->b = b;
+	return b;
+}
+
+// same sequence as Sh3Step() for every instruction, without the fetch/decode
+static void Sh3ExecBlock(Sh3Block *b)
+{
+	const Sh3Insn *op = b->insn;
+	const Sh3Insn *end = op + b->count;
+
+	for (;;) {
+		// a run of plain instructions that can't reach the end of the slice or a timer:
+		// the per-instruction checks can't trigger, do them once
+		const INT32 run = op->run;
+		if (run > 1 && sh3_total_cycles + run < sh3_stop && !m_test_irq) {
+			const Sh3Insn *e = op + run;
+			m_pc += run * 2;
+			do {
+				op->fn(op->op);
+			} while (++op < e);
+			sh3_total_cycles += run;
+			if (op >= end) return;
+			continue;
+		}
+
+		const UINT32 npc = m_pc + 2;
+		sh3_step_start = sh3_total_cycles;
+		SH7709S_PC(m_pc);
+		m_pc = npc;
+
+		op->fn(op->op);
+
+		if (op->flow && m_delay) {
+			// taken delayed branch: its slot is the next entry
+			sh3_total_cycles++;
+			op++;
+			if (op >= end || m_delay != npc || sh3_total_cycles >= sh3_stop) return;
+
+			sh3_step_start = sh3_total_cycles;
+			SH7709S_PC(npc);
+			m_delay = 0;
+
+			op->fn(op->op);
+
+			if (m_test_irq && !m_delay) sh4_check_pending_irq();
+			sh3_total_cycles++;
+			return;
+		}
+
+		if (m_test_irq) sh4_check_pending_irq();
+		sh3_total_cycles++;
+		op++;
+
+		if (m_pc != npc || op >= end || sh3_total_cycles >= sh3_stop) return;
+	}
+}
+#endif
 
 int Sh3Run(int cycles)
 {
-	return (timer_granularity == 0) ? Sh3Run_normal(cycles) : Sh3Run_timerhack(cycles);
+	sh3_end_run = 0;
+
+	if (m_cpu_off)
+	{
+		sh3_total_cycles += cycles;
+		return cycles;
+	}
+
+	sh3_run_end = sh3_total_cycles + cycles;
+	sh3_in_run = 1;
+	tmr_last = sh3_total_cycles;
+	sh4_timers_deadline();
+
+	do
+	{
+#if SH3_CACHED_INTERPRETER
+		if (m_delay == 0) {
+			Sh3Block *b = Sh3GetBlock(m_pc);
+			if (b) {
+				Sh3ExecBlock(b);
+				m_ppc = m_pc;
+				if (sh3_total_cycles >= tmr_deadline) sh4_timers_step();
+				continue;
+			}
+		}
+#endif
+		Sh3Step();
+		if (sh3_total_cycles >= tmr_deadline) sh4_timers_step();
+	} while (SH3_ICOUNT > 0);
+
+	sh4_timers_sync_to(sh3_total_cycles);
+	sh3_in_run = 0;
+
+	return cycles - SH3_ICOUNT;
 }
 
 #if 0

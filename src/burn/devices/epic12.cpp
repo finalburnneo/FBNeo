@@ -80,6 +80,27 @@ static UINT16 *pal16 = NULL; // palette lut for 16bpp video emulation
 
 #include "epic12.h"
 
+#include "burn_simd.h"
+
+#if defined(BURN_SIMD)
+// 4 pixels at a time. Colour channels are handled in 16-bit lanes:
+// blue in the low half of each pixel, red in the high half, green alone.
+#define EPIC12_SIMD
+
+// pixels with the transparency bit set
+static inline v128 v_tbit(v128 p)				{ const v128 t = v128_set32(0x20000000); return v128_cmpeq32(v128_and(p, t), t); }
+// (a * b) / 31 is ((a * b) * 2115) >> 16 for a * b < 2262
+static inline v128 v_mul31(v128 a, v128 b)		{ return v128_mulhi16u(v128_mullo16(a, b), v128_set16(2115)); }
+
+// source pixels of a row, reversed for flipx
+#define V_SRC(FLIP, g)	((FLIP) ? v128_rev32(v128_load((g) - 3)) : v128_load(g))
+// a row can be done 4 pixels at a time unless its source and destination overlap
+#define V_ROW_OK(FLIP)	(gfx2 + (end - bmp) + 4 <= bmp || bmp + (end - bmp) + 4 <= gfx2 - ((FLIP) ? (end - bmp) : 0))
+#define V_RB(v)			v128_and(V128_SRL32(v, 3), v128_set32(0x001f001f))
+#define V_G(v)			v128_and(V128_SRL32(v, 11), v128_set32(0x1f))
+#define V_PEN(rb, g)	v128_or(V128_SLL32(rb, 3), V128_SLL32(g, 11))
+#endif
+
 struct _clr_t
 {
 	UINT8 b,g,r,t;
@@ -93,8 +114,18 @@ union colour_t
 	UINT32 u32;
 };
 
+// clip rectangle of a draw, plus the pixel count used by the old blitter delay method
+struct blit_clip
+{
+	INT32 min_x;
+	INT32 max_x;
+	INT32 min_y;
+	INT32 max_y;
+	UINT64 delay;
+};
+
 typedef const void (*epic12_device_blitfunction)(
-						const rectangle *,
+						blit_clip *,
 						UINT32 *, /* gfx */
 						int , /* src_x */
 						int , /* src_y */
@@ -108,7 +139,7 @@ typedef const void (*epic12_device_blitfunction)(
 						//int , /* tint */
 						const clr_t * );
 
-#define BLIT_PARAMS const rectangle *clip, UINT32 *gfx, int src_x, int src_y, const int dst_x_start, const int dst_y_start, int dimx, int dimy, const int flipy, const UINT8 s_alpha, const UINT8 d_alpha, const clr_t *tint_clr
+#define BLIT_PARAMS blit_clip *clip, UINT32 *gfx, int src_x, int src_y, const int dst_x_start, const int dst_y_start, int dimx, int dimy, const int flipy, const UINT8 s_alpha, const UINT8 d_alpha, const clr_t *tint_clr
 
 	static inline void pen_to_clr(UINT32 pen, clr_t *clr)
 	{
@@ -288,6 +319,188 @@ typedef const void (*epic12_device_blitfunction)(
 #include "epic12_blit7.inc"
 #include "epic12_blit8.inc"
 
+// blended draws, except d_mode 2 (its g/b results depend on the source red channel): SIMD for
+// rows that allow it, otherwise a per-channel result table built by the main thread when it
+// first meets the mode/alpha combination while copying the list
+#undef FLIPX
+#undef TINT
+#undef TRANSPARENT
+
+#if defined(EPIC12_SIMD)
+// one blend on 16-bit lanes holding channels 0..31, same operations as blend_channel()
+static inline v128 blend_simd(v128 s, v128 d, v128 sa, v128 da, INT32 s_mode, INT32 d_mode)
+{
+	const v128 k31 = v128_set16(0x1f);
+	v128 c0, t;
+
+	switch (s_mode) {
+		case 0: c0 = v_mul31(sa, s); break;
+		case 1: c0 = v_mul31(s, s); break;
+		case 2: c0 = v_mul31(d, s); break;
+		case 4: c0 = v_mul31(v128_xor(sa, k31), s); break;
+		case 5: c0 = v_mul31(v128_xor(s, k31), s); break;
+		case 6: c0 = v_mul31(v128_xor(d, k31), s); break;
+		default: c0 = s; break;	// 3, 7
+	}
+
+	switch (d_mode) {
+		case 0: t = v_mul31(da, d); break;
+		case 1: t = v_mul31(s, d); break;
+		case 4: t = v_mul31(v128_xor(da, k31), d); break;
+		case 5: t = v_mul31(v128_xor(s, k31), d); break;
+		case 6: t = v_mul31(v128_xor(d, k31), d); break;
+		default: t = d; break;	// 3, 7 (2 never comes here)
+	}
+
+	return v128_min16(v128_add16(c0, t), k31);
+}
+#endif
+
+#define FLIPX 0
+#define TINT 0
+#define TRANSPARENT 1
+#define FUNCNAME draw_sprite_tab_f0_ti0_tr1
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#define TRANSPARENT 0
+#define FUNCNAME draw_sprite_tab_f0_ti0_tr0
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#undef TINT
+#define TINT 1
+#define TRANSPARENT 1
+#define FUNCNAME draw_sprite_tab_f0_ti1_tr1
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#define TRANSPARENT 0
+#define FUNCNAME draw_sprite_tab_f0_ti1_tr0
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#undef TINT
+#undef FLIPX
+
+#define FLIPX 1
+#define TINT 0
+#define TRANSPARENT 1
+#define FUNCNAME draw_sprite_tab_f1_ti0_tr1
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#define TRANSPARENT 0
+#define FUNCNAME draw_sprite_tab_f1_ti0_tr0
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#undef TINT
+#define TINT 1
+#define TRANSPARENT 1
+#define FUNCNAME draw_sprite_tab_f1_ti1_tr1
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#define TRANSPARENT 0
+#define FUNCNAME draw_sprite_tab_f1_ti1_tr0
+#include "epic12tab.inc"
+#undef FUNCNAME
+#undef TRANSPARENT
+#undef TINT
+#undef FLIPX
+
+typedef void (*epic12_tab_blitfunction)(BLIT_PARAMS, const UINT8 *tab, INT32 simd);
+
+// [flipx][tinted][transparent]
+static const epic12_tab_blitfunction epic12_tab_blit_funcs[2][2][2] =
+{
+	{ { draw_sprite_tab_f0_ti0_tr0, draw_sprite_tab_f0_ti0_tr1 }, { draw_sprite_tab_f0_ti1_tr0, draw_sprite_tab_f0_ti1_tr1 } },
+	{ { draw_sprite_tab_f1_ti0_tr0, draw_sprite_tab_f1_ti0_tr1 }, { draw_sprite_tab_f1_ti1_tr0, draw_sprite_tab_f1_ti1_tr1 } },
+};
+
+#define BLEND_TAB_KEY(s_mode, d_mode, s_alpha, d_alpha)	((s_mode) | ((d_mode) << 3) | ((s_alpha) << 6) | ((d_alpha) << 11))
+
+static UINT8 *blend_tabs[0x10000];
+
+// one channel of the blend, same operations as epic12pixel.inc
+static UINT8 blend_channel(INT32 s_mode, INT32 d_mode, INT32 sa, INT32 da, INT32 s, INT32 d)
+{
+	const UINT8 (*colr)[0x40] = epic12_device_colrtable;
+	const UINT8 (*rev)[0x40] = epic12_device_colrtable_rev;
+	const UINT8 (*add)[0x20] = epic12_device_colrtable_add;
+
+	if (s_mode == 0) {
+		const INT32 c0 = colr[sa][s];
+		switch (d_mode) {
+			case 0: return add[c0][colr[da][d]];
+			case 1: return add[c0][colr[s][d]];
+			case 3: return add[c0][d];
+			case 4: return add[c0][rev[da][d]];
+			case 5: return add[c0][rev[s][d]];
+			case 6: return add[c0][rev[d][d]];
+			default: return add[c0][d];
+		}
+	}
+
+	if (s_mode == 2) {
+		const INT32 c0 = colr[d][s];
+		switch (d_mode) {
+			case 0: return add[c0][colr[da][d]];
+			case 1: return add[c0][colr[s][d]];
+			case 3: return add[c0][d];
+			case 4: return add[c0][rev[da][d]];
+			case 5: return add[c0][rev[s][d]];
+			case 6: return add[c0][rev[d][d]];
+			default: return add[c0][d];
+		}
+	}
+
+	INT32 c0;
+	switch (s_mode) {
+		case 1: c0 = colr[s][s]; break;
+		case 4: c0 = rev[sa][s]; break;
+		case 5: c0 = rev[s][s]; break;
+		case 6: c0 = rev[d][s]; break;
+		default: c0 = s; break;	// 3, 7
+	}
+
+	switch (d_mode) {
+		case 0: return add[c0][colr[d][da]];
+		case 1: return add[c0][colr[s][d]];
+		case 3: return add[c0][d];
+		case 4: return add[c0][rev[da][d]];
+		case 5: return add[c0][rev[s][d]];
+		case 6: return add[c0][rev[d][d]];
+		default: return add[c0][d];
+	}
+}
+
+static void blend_tab_prepare(INT32 s_mode, INT32 d_mode, INT32 s_alpha, INT32 d_alpha)
+{
+	UINT8 **t = &blend_tabs[BLEND_TAB_KEY(s_mode, d_mode, s_alpha, d_alpha)];
+	if (*t) return;
+
+	UINT8 *tab = (UINT8*)malloc(32 * 32);
+	if (tab == NULL) return;
+
+	for (INT32 s = 0; s < 32; s++)
+		for (INT32 d = 0; d < 32; d++)
+			tab[s * 32 + d] = blend_channel(s_mode, d_mode, s_alpha, d_alpha, s, d);
+
+	*t = tab;
+}
+
+static void blend_tabs_free()
+{
+	for (INT32 i = 0; i < 0x10000; i++) {
+		if (blend_tabs[i]) {
+			free(blend_tabs[i]);
+			blend_tabs[i] = NULL;
+		}
+	}
+}
+
 static UINT8 *dips; // pointer to cv1k's dips
 
 static void blitter_delay_callback(int)
@@ -296,7 +509,13 @@ static void blitter_delay_callback(int)
 	//bprintf(0, _T("cyc @ blitdelay callback: %d\n"), Sh3TotalCycles());
 }
 
+#define EPIC12_MAX_BANDS	4
+
 static void gfx_exec(); // forward
+static INT32 blit_cpu_count();
+static void blit_workers_init(INT32 bands);
+static void blit_workers_exit();
+static INT32 blit_bands_enabled;
 
 static void run_blitter_cb()
 {
@@ -307,6 +526,8 @@ static void run_blitter_cb()
 void epic12_exit()
 {
 	thready.exit();
+	blit_workers_exit();
+	blend_tabs_free();
 
 	BurnFree(m_bitmaps);
 	BurnFree(m_ram16_copy);
@@ -354,12 +575,19 @@ void epic12_init(INT32 ram_size, UINT16 *ram, UINT8 *dippy)
 
 	thready.init(run_blitter_cb);
 
+	// the main thread runs the cpu, the blitter thread takes the first band
+	INT32 bands = blit_cpu_count() - 1;
+	if (bands > EPIC12_MAX_BANDS) bands = EPIC12_MAX_BANDS;
+	if (bands < 1) bands = 1;
+	blit_workers_init(bands);
+
 	sh4_set_cave_blitter_delay_func(blitter_delay_callback);
 }
 
 void epic12_set_blitterthreading(INT32 value)
 {
 	thready.set_threading(value);
+	blit_bands_enabled = value;
 }
 
 void epic12_set_blitterdelay(INT32 delay, INT32 burn_cycles)
@@ -473,11 +701,13 @@ static void gfx_upload_shadow_copy(UINT32 *addr)
 	// TODO: There's additional overhead to these request thats are not included. The BREQ
 	// assertion also puts CPU into WAIT, if it needs uncached RAM accesses.
 	int num_sram_clk = (16 + dimx * dimy * 2 ) / 4;
+	// the cpu loses these bus cycles (2 cpu cycles each), as in MAME's sh7709s timing
+	Sh3BusStall(num_sram_clk * 2);
 	m_blit_delay_ns += num_sram_clk * EP1C_SRAM_CLK_NANOSEC;
 	m_blit_idle_op_bytes = 0;
 }
 
-static void gfx_upload(UINT32 *addr)
+static void gfx_upload(UINT32 *addr, INT32 band_y0, INT32 band_y1)
 {
 	UINT32 x,y, dst_p,dst_x_start,dst_y_start, dimx,dimy;
 	UINT32 *dst;
@@ -504,6 +734,12 @@ static void gfx_upload(UINT32 *addr)
 
 	for (y = 0; y < dimy; y++)
 	{
+		INT32 row = dst_y_start + y;
+		if (row < band_y0 || row >= band_y1) {
+			*addr += dimx * 2;
+			continue;
+		}
+
 		//dst = &m_bitmaps->pix(dst_y_start + y, 0);
 		dst = m_bitmaps + (dst_y_start + y) * 0x2000;
 
@@ -520,7 +756,7 @@ static void gfx_upload(UINT32 *addr)
 	}
 }
 
-#define draw_params &m_clip, m_bitmaps,src_x,src_y, x,y, dimx,dimy, flipy, s_alpha, d_alpha, &tint_clr
+#define draw_params clip, m_bitmaps,src_x,src_y, x,y, dimx,dimy, flipy, s_alpha, d_alpha, &tint_clr
 
 
 
@@ -653,8 +889,16 @@ inline UINT16 calculate_vram_accesses(UINT16 start_x, UINT16 start_y, UINT16 dim
 
 static void gfx_draw_shadow_copy(UINT32 *addr)
 {
-	COPY_NEXT_WORD(addr);
-	COPY_NEXT_WORD(addr);
+	const UINT16 attr = COPY_NEXT_WORD(addr);
+	const UINT16 alpha = COPY_NEXT_WORD(addr);
+
+	if (attr & 0x0200) {
+		const INT32 d_mode = attr & 7, s_mode = (attr >> 4) & 7;
+		const INT32 d_alpha = (alpha & 0xff) >> 3, s_alpha = (alpha >> 8) >> 3;
+		if (d_mode != 2 && !(s_mode == 0 && s_alpha == 0x1f && d_mode == 4 && d_alpha == 0x1f))
+			blend_tab_prepare(s_mode, d_mode, s_alpha, d_alpha);
+	}
+
 	UINT16 src_x_start = COPY_NEXT_WORD(addr);
 	UINT16 src_y_start = COPY_NEXT_WORD(addr);
 	UINT16 dst_x_start = COPY_NEXT_WORD(addr);
@@ -722,7 +966,7 @@ static void gfx_draw_shadow_copy(UINT32 *addr)
 	m_blit_delay_ns += num_vram_clk * EP1C_VRAM_CLK_NANOSEC;
 }
 
-static void gfx_draw(UINT32 *addr)
+static void gfx_draw(UINT32 *addr, blit_clip *clip)
 {
 	int x,y, dimx,dimy, flipx,flipy;//, src_p;
 	int trans,blend, s_mode, d_mode;
@@ -792,6 +1036,15 @@ static void gfx_draw(UINT32 *addr)
 	// surprisingly frequent, need to verify if it produces a worthwhile speedup tho.
 	if ((s_mode==0 && s_alpha==0x1f) && (d_mode==4 && d_alpha==0x1f))
 		blend = 0;
+
+	if (blend && d_mode != 2) {
+		const UINT8 *tab = blend_tabs[BLEND_TAB_KEY(s_mode, d_mode, s_alpha, d_alpha)];
+		if (tab) {
+			const INT32 simd = 1 + s_mode + (d_mode << 3);
+			epic12_tab_blit_funcs[flipx ? 1 : 0][tinted][trans ? 1 : 0](draw_params, tab, simd);
+			return;
+		}
+	}
 
 	if (tinted)
 	{
@@ -934,6 +1187,149 @@ static void gfx_draw(UINT32 *addr)
 	}
 }
 
+//-- multi-threaded blitting ----------------------------------------------------
+// The display list is executed by several threads, each one owning a horizontal band of VRAM
+// rows (a draw only touches pixels of its destination rows). While copying the list, the
+// main thread tracks the 32x32 VRAM tiles read (sources) and written (destinations) by the
+// draws: a draw that reads tiles written earlier in the list, or writes tiles read earlier,
+// starts a new segment, and every band finishes a segment before the next one starts. A draw
+// reading its own destination runs alone. The result is identical to a single-threaded blit.
+
+#define EPIC12_MAX_SEGS		64
+#define BAND_ALL_Y0			(-0x7fffffff)
+#define BAND_ALL_Y1			(0x7fffffff)
+
+struct blit_seg
+{
+	UINT32 addr;
+	INT32 clip_screen;	// clip type at the start of the segment
+	INT32 serial;		// run by a single thread
+};
+
+static blit_seg blit_segs[EPIC12_MAX_SEGS];
+static INT32 blit_nsegs;
+static INT32 blit_segs_overflow;
+static INT32 blit_cur_clip_screen;
+static INT32 blit_after_serial;
+
+#define TILE_ROWS	(0x1000 / 32)
+#define TILE_COLS	(0x2000 / 32)
+// pixel work per vram row (difference array), used to balance the bands
+static INT32 row_cost[0x1000 + 1];
+
+static void row_cost_add(INT32 y0, INT32 y1, INT32 cost)
+{
+	row_cost[y0] += cost;
+	row_cost[y1 + 1] -= cost;
+}
+
+static UINT32 tiles_read[TILE_ROWS * TILE_COLS / 32];
+static UINT32 tiles_written[TILE_ROWS * TILE_COLS / 32];
+
+static INT32 tiles_check_mark(UINT32 *test, UINT32 *mark, INT32 x0, INT32 x1, INT32 y0, INT32 y1)
+{
+	INT32 hit = 0;
+	for (INT32 ty = y0 >> 5; ty <= (y1 >> 5); ty++) {
+		for (INT32 tx = x0 >> 5; tx <= (x1 >> 5); tx++) {
+			INT32 t = ty * TILE_COLS + tx;
+			if (test && (test[t >> 5] & (1 << (t & 31)))) hit = 1;
+			if (mark) mark[t >> 5] |= 1 << (t & 31);
+		}
+	}
+	return hit;
+}
+
+static void seg_new(UINT32 addr, INT32 serial)
+{
+	if (blit_nsegs >= EPIC12_MAX_SEGS) {
+		blit_segs_overflow = 1;
+		return;
+	}
+	blit_segs[blit_nsegs].addr = addr;
+	blit_segs[blit_nsegs].clip_screen = blit_cur_clip_screen;
+	blit_segs[blit_nsegs].serial = serial;
+	blit_nsegs++;
+
+	memset(tiles_read, 0, sizeof(tiles_read));
+	memset(tiles_written, 0, sizeof(tiles_written));
+}
+
+static inline UINT16 PEEK_WORD(UINT32 addr)
+{
+	return m_ram16[((addr & m_main_rammask) >> 1)];
+}
+
+static void seg_track_upload(UINT32 op_addr)
+{
+	INT32 dst_x = PEEK_WORD(op_addr + 8) & 0x1fff;
+	INT32 dst_y = PEEK_WORD(op_addr + 10) & 0x0fff;
+	INT32 dimx = (PEEK_WORD(op_addr + 12) & 0x1fff) + 1;
+	INT32 dimy = (PEEK_WORD(op_addr + 14) & 0x0fff) + 1;
+
+	if (dst_x + dimx > 0x2000 || dst_y + dimy > 0x1000) {
+		// spills over the next row / past the end of vram: keep the original behaviour
+		seg_new(op_addr, 1);
+		blit_after_serial = 1;
+		return;
+	}
+
+	row_cost_add(dst_y, dst_y + dimy - 1, dimx);
+
+	if (tiles_check_mark(tiles_read, NULL, dst_x, dst_x + dimx - 1, dst_y, dst_y + dimy - 1)) {
+		seg_new(op_addr, 0);
+	}
+	tiles_check_mark(NULL, tiles_written, dst_x, dst_x + dimx - 1, dst_y, dst_y + dimy - 1);
+}
+
+static void seg_track_draw(UINT32 op_addr)
+{
+	INT32 src_x = PEEK_WORD(op_addr + 4) & 0x1fff;
+	INT32 src_y = PEEK_WORD(op_addr + 6) & 0x0fff;
+	UINT16 dx = PEEK_WORD(op_addr + 8);
+	UINT16 dy = PEEK_WORD(op_addr + 10);
+	INT32 dimx = (PEEK_WORD(op_addr + 12) & 0x1fff) + 1;
+	INT32 dimy = (PEEK_WORD(op_addr + 14) & 0x0fff) + 1;
+	INT32 x = (dx & 0x7fff) - (dx & 0x8000);
+	INT32 y = (dy & 0x7fff) - (dy & 0x8000);
+
+	// sources wrapping around the vram width are not drawn
+	if (src_x + dimx > 0x2000) return;
+
+	INT32 dx0 = MAX(x, m_clip.min_x), dx1 = MIN(x + dimx - 1, m_clip.max_x);
+	INT32 dy0 = MAX(y, m_clip.min_y), dy1 = MIN(y + dimy - 1, m_clip.max_y);
+	dx0 = MAX(dx0, 0); dx1 = MIN(dx1, 0x1fff);
+	dy0 = MAX(dy0, 0); dy1 = MIN(dy1, 0x0fff);
+	if (dx0 > dx1 || dy0 > dy1) return;
+
+	row_cost_add(dy0, dy1, (dx1 - dx0 + 1) * ((PEEK_WORD(op_addr) & 0x0200) ? 3 : 1));
+
+	// source rows wrap around the vram height
+	INT32 sy0 = src_y, sy1 = src_y + dimy - 1, sy2 = -1, sy3 = -1;
+	if (sy1 > 0xfff) { sy2 = 0; sy3 = sy1 - 0x1000; sy1 = 0xfff; }
+	INT32 sx1 = src_x + dimx - 1;
+
+	// reads its own destination (tile granularity)
+	INT32 ov = !((sx1 >> 5) < (dx0 >> 5) || (src_x >> 5) > (dx1 >> 5)) &&
+		(!((sy1 >> 5) < (dy0 >> 5) || (sy0 >> 5) > (dy1 >> 5)) ||
+		 (sy2 >= 0 && !((sy3 >> 5) < (dy0 >> 5) || (sy2 >> 5) > (dy1 >> 5))));
+
+	if (ov) {
+		seg_new(op_addr, 1);
+		blit_after_serial = 1;
+		return;
+	}
+
+	INT32 hazard = tiles_check_mark(tiles_written, NULL, src_x, sx1, sy0, sy1);
+	if (sy2 >= 0) hazard |= tiles_check_mark(tiles_written, NULL, src_x, sx1, sy2, sy3);
+	hazard |= tiles_check_mark(tiles_read, NULL, dx0, dx1, dy0, dy1);
+
+	if (hazard) seg_new(op_addr, 0);
+
+	tiles_check_mark(NULL, tiles_read, src_x, sx1, sy0, sy1);
+	if (sy2 >= 0) tiles_check_mark(NULL, tiles_read, src_x, sx1, sy2, sy3);
+	tiles_check_mark(NULL, tiles_written, dx0, dx1, dy0, dy1);
+}
+
 static void gfx_create_shadow_copy()
 {
 	UINT32 addr = m_gfx_addr & 0x1fffffff;
@@ -941,8 +1337,22 @@ static void gfx_create_shadow_copy()
 	m_clip.set(m_gfx_clip_x_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_x_shadowcopy + 320 - 1 + EP1C_CLIP_MARGIN,
 			   m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_y_shadowcopy + 240 - 1 + EP1C_CLIP_MARGIN);
 
+	memset(row_cost, 0, sizeof(row_cost));
+	blit_nsegs = 0;
+	blit_segs_overflow = 0;
+	blit_cur_clip_screen = 1;
+	blit_after_serial = 0;
+	seg_new(addr, 0);
+
 	while (1)
 	{
+		if (blit_after_serial) {
+			blit_after_serial = 0;
+			seg_new(addr, 0);
+		}
+
+		const UINT32 op_addr = addr;
+
 		// request commands from main CPU RAM
 		const UINT16 data = COPY_NEXT_WORD(&addr);
 
@@ -953,7 +1363,8 @@ static void gfx_create_shadow_copy()
 				return;
 
 			case 0xc000:
-				if (COPY_NEXT_WORD(&addr)) // cliptype
+				blit_cur_clip_screen = COPY_NEXT_WORD(&addr) ? 1 : 0; // cliptype
+				if (blit_cur_clip_screen)
 					m_clip.set(m_gfx_clip_x_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_x_shadowcopy + 320 - 1 + EP1C_CLIP_MARGIN,
 							   m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_y_shadowcopy + 240 - 1 + EP1C_CLIP_MARGIN);
 				else
@@ -963,11 +1374,13 @@ static void gfx_create_shadow_copy()
 
 			case 0x2000:
 				addr -= 2;
+				seg_track_upload(op_addr);
 				gfx_upload_shadow_copy(&addr);
 				break;
 
 			case 0x1000:
 				addr -= 2;
+				seg_track_draw(op_addr);
 				gfx_draw_shadow_copy(&addr);
 				break;
 
@@ -978,16 +1391,32 @@ static void gfx_create_shadow_copy()
 	}
 }
 
-
-static void gfx_exec()
+static void blit_set_clip(blit_clip *clip, INT32 clip_screen, INT32 band_y0, INT32 band_y1)
 {
-	UINT32 addr = m_gfx_addr_shadowcopy & 0x1fffffff;
-	m_clip.set(m_gfx_clip_x_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_x_shadowcopy + 320 - 1 + EP1C_CLIP_MARGIN,
-			   m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_y_shadowcopy + 240 - 1 + EP1C_CLIP_MARGIN);
+	if (clip_screen) {
+		clip->min_x = m_gfx_clip_x_shadowcopy - EP1C_CLIP_MARGIN;
+		clip->max_x = m_gfx_clip_x_shadowcopy + 320 - 1 + EP1C_CLIP_MARGIN;
+		clip->min_y = m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN;
+		clip->max_y = m_gfx_clip_y_shadowcopy + 240 - 1 + EP1C_CLIP_MARGIN;
+	} else {
+		clip->min_x = 0;
+		clip->max_x = 0x2000 - 1;
+		clip->min_y = 0;
+		clip->max_y = 0x1000 - 1;
+	}
 
-//  logerror("GFX EXEC: %08X\n", addr);
+	if (clip->min_y < band_y0) clip->min_y = band_y0;
+	if (clip->max_y > band_y1 - 1) clip->max_y = band_y1 - 1;
+}
 
-	while (1)
+// executes the list from addr up to (not including) the op at end, only for rows band_y0 .. band_y1-1
+static UINT64 gfx_exec_range(UINT32 addr, UINT32 end, INT32 clip_screen, INT32 band_y0, INT32 band_y1)
+{
+	blit_clip clip;
+	clip.delay = 0;
+	blit_set_clip(&clip, clip_screen, band_y0, band_y1);
+
+	while (addr != end)
 	{
 		UINT16 data = READ_NEXT_WORD(&addr);
 
@@ -995,30 +1424,149 @@ static void gfx_exec()
 		{
 			case 0x0000:
 			case 0xf000:
-				return;
+				return clip.delay;
 
 			case 0xc000:
-				if (READ_NEXT_WORD(&addr)) // cliptype
-					m_clip.set(m_gfx_clip_x_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_x_shadowcopy + 320 - 1 + EP1C_CLIP_MARGIN,
-							   m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN, m_gfx_clip_y_shadowcopy + 240 - 1 + EP1C_CLIP_MARGIN);
-				else
-					m_clip.set(0, 0x2000-1, 0, 0x1000-1);
+				blit_set_clip(&clip, READ_NEXT_WORD(&addr) ? 1 : 0, band_y0, band_y1); // cliptype
 				break;
 
 			case 0x2000:
 				addr -= 2;
-				gfx_upload(&addr);
+				gfx_upload(&addr, band_y0, band_y1);
 				break;
 
 			case 0x1000:
 				addr -= 2;
-				gfx_draw(&addr);
+				gfx_draw(&addr, &clip);
 				break;
 
 			default:
 				//popmessage("GFX op = %04X", data);
-				return;
+				return clip.delay;
 		}
+	}
+
+	return clip.delay;
+}
+
+struct blit_band_job
+{
+	UINT32 addr;
+	UINT32 end;
+	INT32 clip_screen;
+	INT32 y0, y1;
+	UINT64 delay;
+};
+
+static blit_band_job blit_jobs[EPIC12_MAX_BANDS];
+static INT32 blit_nbands = 1;		// worker threads + the blitter thread
+
+static void blit_run_job(INT32 i)
+{
+	blit_band_job *j = &blit_jobs[i];
+	j->delay = gfx_exec_range(j->addr, j->end, j->clip_screen, j->y0, j->y1);
+}
+
+// band 0 runs on the blitter thread, the other bands on their own thready
+static threadystruct blit_workers[EPIC12_MAX_BANDS];
+
+static void blit_job1() { blit_run_job(1); }
+static void blit_job2() { blit_run_job(2); }
+static void blit_job3() { blit_run_job(3); }
+static void (*const blit_job_cb[EPIC12_MAX_BANDS])() = { NULL, blit_job1, blit_job2, blit_job3 };
+
+static INT32 blit_cpu_count()
+{
+	return thready_cpu_count();
+}
+
+static void blit_workers_init(INT32 bands)
+{
+	blit_nbands = 1;
+	for (INT32 i = 1; i < bands; i++) {
+		blit_workers[i].init(blit_job_cb[i]);
+		if (!blit_workers[i].is_threaded()) {
+			blit_workers[i].exit();
+			break;
+		}
+		blit_nbands = i + 1;
+	}
+}
+
+static void blit_workers_exit()
+{
+	for (INT32 i = 1; i < blit_nbands; i++) blit_workers[i].exit();
+	blit_nbands = 1;
+}
+
+static void blit_workers_run(INT32 bands)
+{
+	for (INT32 i = 1; i < bands; i++) blit_workers[i].notify();
+	blit_run_job(0);
+	for (INT32 i = 1; i < bands; i++) blit_workers[i].notify_wait();
+}
+
+static void gfx_exec()
+{
+	UINT32 addr = m_gfx_addr_shadowcopy & 0x1fffffff;
+
+	if (blit_nbands <= 1 || !blit_bands_enabled || blit_segs_overflow) {
+		epic12_device_blit_delay += gfx_exec_range(addr, 0xffffffff, 1, BAND_ALL_Y0, BAND_ALL_Y1);
+		return;
+	}
+
+	// band limits: same amount of pixel work in each band
+	const INT32 bands = blit_nbands;
+	INT32 bound[EPIC12_MAX_BANDS + 1];
+	bound[0] = BAND_ALL_Y0;
+	bound[bands] = BAND_ALL_Y1;
+
+	INT64 total = 0, run = 0;
+	for (INT32 y = 0; y < 0x1000; y++) {
+		run += row_cost[y];
+		total += run;
+	}
+
+	if (total == 0) {
+		const INT32 area_y = m_gfx_clip_y_shadowcopy - EP1C_CLIP_MARGIN;
+		const INT32 area_h = 240 + EP1C_CLIP_MARGIN * 2;
+		for (INT32 i = 1; i < bands; i++) bound[i] = area_y + area_h * i / bands;
+	} else {
+		INT64 cum = 0;
+		INT32 next = 1;
+		run = 0;
+		for (INT32 y = 0; y < 0x1000 && next < bands; y++) {
+			run += row_cost[y];
+			cum += run;
+			while (next < bands && cum * bands >= total * next) bound[next++] = y + 1;
+		}
+		while (next < bands) bound[next++] = 0x1000;
+	}
+
+	for (INT32 s = 0; s < blit_nsegs; s++)
+	{
+		const blit_seg *seg = &blit_segs[s];
+		const UINT32 end = (s + 1 < blit_nsegs) ? blit_segs[s + 1].addr : 0xffffffff;
+
+		if (seg->addr == end) continue;
+
+		if (seg->serial) {
+			epic12_device_blit_delay += gfx_exec_range(seg->addr, end, seg->clip_screen, BAND_ALL_Y0, BAND_ALL_Y1);
+			continue;
+		}
+
+		for (INT32 i = 0; i < bands; i++) {
+			blit_jobs[i].addr = seg->addr;
+			blit_jobs[i].end = end;
+			blit_jobs[i].clip_screen = seg->clip_screen;
+			blit_jobs[i].y0 = bound[i];
+			blit_jobs[i].y1 = bound[i + 1];
+			blit_jobs[i].delay = 0;
+		}
+
+		blit_workers_run(bands);
+
+		for (INT32 i = 0; i < bands; i++) epic12_device_blit_delay += blit_jobs[i].delay;
 	}
 }
 

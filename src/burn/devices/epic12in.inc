@@ -84,9 +84,8 @@ static const void FUNCNAME(BLIT_PARAMS)
 // wrong/unsafe slowdown sim
 	if (dimy > starty && dimx > startx)
 	{
-		epic12_device_blit_delay += (dimy - starty)*(dimx - startx);
+		clip->delay += (dimy - starty)*(dimx - startx);
 
-		//printf("delay is now %d\n", epic12_device_blit_delay);
 	}
 
 #if BLENDED == 1
@@ -153,6 +152,40 @@ static const void FUNCNAME(BLIT_PARAMS)
 			#include "epic12pixel.inc"
 
 			bigblocks--;
+		}
+#endif
+#if REALLY_SIMPLE == 1 && TRANSPARENT == 1 && defined(EPIC12_SIMD)
+		if (V_ROW_OK(FLIPX))
+		{
+			while (bmp + 4 <= end)
+			{
+				const v128 p = V_SRC(FLIPX, gfx2);
+				v128_store(bmp, v128_sel(v_tbit(p), p, v128_load(bmp)));
+				gfx2 += FLIPX ? -4 : 4;
+				bmp += 4;
+			}
+		}
+#endif
+#if REALLY_SIMPLE == 0 && BLENDED == 0 && TINT == 1 && defined(EPIC12_SIMD)
+		// tinted, unblended
+		if (V_ROW_OK(FLIPX))
+		{
+			const v128 k31 = v128_set16(0x1f);
+			const v128 trb = v128_set32(tint_clr->b | (tint_clr->r << 16));
+			const v128 tg = v128_set32(tint_clr->g);
+			while (bmp + 4 <= end)
+			{
+				const v128 p = V_SRC(FLIPX, gfx2);
+				const v128 rb = v128_min16(v_mul31(V_RB(p), trb), k31);
+				const v128 g = v128_min16(v_mul31(V_G(p), tg), k31);
+				v128 o = v128_or(V_PEN(rb, g), v128_and(p, v128_set32(0x20000000)));
+#if TRANSPARENT == 1
+				o = v128_sel(v_tbit(p), o, v128_load(bmp));
+#endif
+				v128_store(bmp, o);
+				gfx2 += FLIPX ? -4 : 4;
+				bmp += 4;
+			}
 		}
 #endif
 		while (bmp<end)

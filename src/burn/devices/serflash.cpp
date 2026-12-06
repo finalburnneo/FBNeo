@@ -38,6 +38,11 @@ static UINT32 m_flash_addr;
 
 static UINT8 *m_flash_page_data;
 
+// page read busy time (tR), from MAME's nandflash: off unless a driver sets it
+static INT64 (*m_time_cb)() = NULL;
+static INT64 m_read_time = 0;
+static INT64 m_busy_until = -1;
+
 static void flash_change_state(UINT8 state); // forward
 
 //-------------------------------------------------
@@ -65,6 +70,7 @@ void serflash_scan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(m_last_flash_cmd);
 
 		SCAN_VAR(m_flash_addr);
+		SCAN_VAR(m_busy_until);
 
 		ScanVar(m_flash_page_data, m_flash_page_size, "FlashPageData");
 	}
@@ -96,6 +102,8 @@ void serflash_init(UINT8 *rom, INT32 length)
 
 void serflash_exit()
 {
+	m_time_cb = NULL;
+	m_busy_until = -1;
 	BurnFree(m_flashwritemap);
 	BurnFree(m_flash_page_data);
 }
@@ -122,6 +130,7 @@ static void serflash_hard_reset()
 
 void serflash_reset()
 {
+	m_busy_until = -1;
 	m_flash_enab = 0;
 	serflash_hard_reset();
 
@@ -241,6 +250,7 @@ void serflash_cmd_write(UINT8 data)
 
 			case 0xff:  // RESET
 				flash_change_state( IDLE );
+				m_busy_until = -1;
 				break;
 
 			default:
@@ -263,6 +273,10 @@ void serflash_cmd_write(UINT8 data)
 						m_flash_page_index = m_flash_row;
 					}
 					flash_change_state( READ );
+
+					if (m_time_cb && m_read_time) {
+						m_busy_until = m_time_cb() + m_read_time;
+					}
 
 					//logerror("%08x FLASH: caching page = %04X\n", m_maincpu->pc(), m_flash_row);
 				}
@@ -421,7 +435,18 @@ UINT8 serflash_io_read()
 
 UINT8 serflash_ready_read()
 {
+	if (m_time_cb && m_busy_until >= 0 && m_time_cb() < m_busy_until) {
+		return 0;
+	}
+
 	return 1;
+}
+
+void serflash_set_read_timing(INT64 (*time_cb)(), INT64 read_time)
+{
+	m_time_cb = time_cb;
+	m_read_time = read_time;
+	if (time_cb == NULL) m_busy_until = -1;
 }
 
 

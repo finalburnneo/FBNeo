@@ -79,19 +79,27 @@ static struct BurnInputInfo Cv1kInputList[] = {
 
 STDINPUTINFO(Cv1k)
 
+// shown only when "Blitter Timing" is "Antiquity"
+#define BLITTER_DELAY_DIP(val, name) \
+	{0x02, 0x02, 0x1f, val , name				}, \
+	{0x02, 0x00, 0x20, 0x20, NULL				},
+
 static struct BurnDIPInfo DefaultDIPList[]=
 {
 	{0   , 0xfd, 0   ,    2, "Thread Blitter"	},
 	{0x01, 0x01, 0x01, 0x00, "Off"				},
 	{0x01, 0x01, 0x01, 0x01, "On"				},
 
-	{0   , 0xfd, 0   ,    2, "Speed Hacks"		},
-	{0x01, 0x01, 0x02, 0x00, "Off"				},
-	{0x01, 0x01, 0x02, 0x02, "On"				},
-
+	// only with Thread Blitter on
 	{0   , 0xfd, 0   ,    2, "Thread Sync"		},
-	{0x01, 0x01, 0x04, 0x00, "Before Exec"		},
-	{0x01, 0x01, 0x04, 0x04, "Before Draw"		},
+	{0x01, 0x02, 0x04, 0x00, "Before Exec"		},
+	{0x01, 0x00, 0x01, 0x01, NULL				},
+	{0x01, 0x02, 0x04, 0x04, "Before Draw"		},
+	{0x01, 0x00, 0x01, 0x01, NULL				},
+
+	{0   , 0xfd, 0   ,    2, "SH7709S Timing"	},
+	{0x01, 0x01, 0x08, 0x00, "Off"				},
+	{0x01, 0x01, 0x08, 0x08, "On"				},
 
 	{0   , 0xfd, 0   ,    2, "Blitter Timing"	},
 	{0x02, 0x01, 0x20, 0x00, "Accurate (Buffis)"},
@@ -106,38 +114,38 @@ static struct BurnDIPInfo DefaultDIPList[]=
 	{0x02, 0x01, 0x80, 0x00, "On"				},
 
 	{0   , 0xfd, 0   , 0x20, "Blitter Delay"	},
-	{0x02, 0x01, 0x1f, 0x00, "Off"				},
-	{0x02, 0x01, 0x1f, 0x01, "50"				},
-	{0x02, 0x01, 0x1f, 0x02, "51"				},
-	{0x02, 0x01, 0x1f, 0x03, "52"				},
-	{0x02, 0x01, 0x1f, 0x04, "53"				},
-	{0x02, 0x01, 0x1f, 0x05, "54"				},
-	{0x02, 0x01, 0x1f, 0x06, "55"				},
-	{0x02, 0x01, 0x1f, 0x07, "56"				},
-	{0x02, 0x01, 0x1f, 0x08, "57"				},
-	{0x02, 0x01, 0x1f, 0x09, "58"				},
-	{0x02, 0x01, 0x1f, 0x0a, "59"				},
-	{0x02, 0x01, 0x1f, 0x0b, "60"				},
-	{0x02, 0x01, 0x1f, 0x0c, "61"				},
-	{0x02, 0x01, 0x1f, 0x0d, "62"				},
-	{0x02, 0x01, 0x1f, 0x0e, "63"				},
-	{0x02, 0x01, 0x1f, 0x0f, "64"				},
-	{0x02, 0x01, 0x1f, 0x10, "65"				},
-	{0x02, 0x01, 0x1f, 0x11, "66"				},
-	{0x02, 0x01, 0x1f, 0x12, "67"				},
-	{0x02, 0x01, 0x1f, 0x13, "68"				},
-	{0x02, 0x01, 0x1f, 0x14, "69"				},
-	{0x02, 0x01, 0x1f, 0x15, "70"				},
-	{0x02, 0x01, 0x1f, 0x16, "71"				},
-	{0x02, 0x01, 0x1f, 0x17, "72"				},
-	{0x02, 0x01, 0x1f, 0x18, "73"				},
-	{0x02, 0x01, 0x1f, 0x19, "74"				},
-	{0x02, 0x01, 0x1f, 0x1a, "75"				},
-	{0x02, 0x01, 0x1f, 0x1b, "76"				},
-	{0x02, 0x01, 0x1f, 0x1c, "77"				},
-	{0x02, 0x01, 0x1f, 0x1d, "78"				},
-	{0x02, 0x01, 0x1f, 0x1e, "79"				},
-	{0x02, 0x01, 0x1f, 0x1f, "80"				},
+	BLITTER_DELAY_DIP(0x00, "Off")
+	BLITTER_DELAY_DIP(0x01, "50")
+	BLITTER_DELAY_DIP(0x02, "51")
+	BLITTER_DELAY_DIP(0x03, "52")
+	BLITTER_DELAY_DIP(0x04, "53")
+	BLITTER_DELAY_DIP(0x05, "54")
+	BLITTER_DELAY_DIP(0x06, "55")
+	BLITTER_DELAY_DIP(0x07, "56")
+	BLITTER_DELAY_DIP(0x08, "57")
+	BLITTER_DELAY_DIP(0x09, "58")
+	BLITTER_DELAY_DIP(0x0a, "59")
+	BLITTER_DELAY_DIP(0x0b, "60")
+	BLITTER_DELAY_DIP(0x0c, "61")
+	BLITTER_DELAY_DIP(0x0d, "62")
+	BLITTER_DELAY_DIP(0x0e, "63")
+	BLITTER_DELAY_DIP(0x0f, "64")
+	BLITTER_DELAY_DIP(0x10, "65")
+	BLITTER_DELAY_DIP(0x11, "66")
+	BLITTER_DELAY_DIP(0x12, "67")
+	BLITTER_DELAY_DIP(0x13, "68")
+	BLITTER_DELAY_DIP(0x14, "69")
+	BLITTER_DELAY_DIP(0x15, "70")
+	BLITTER_DELAY_DIP(0x16, "71")
+	BLITTER_DELAY_DIP(0x17, "72")
+	BLITTER_DELAY_DIP(0x18, "73")
+	BLITTER_DELAY_DIP(0x19, "74")
+	BLITTER_DELAY_DIP(0x1a, "75")
+	BLITTER_DELAY_DIP(0x1b, "76")
+	BLITTER_DELAY_DIP(0x1c, "77")
+	BLITTER_DELAY_DIP(0x1d, "78")
+	BLITTER_DELAY_DIP(0x1e, "79")
+	BLITTER_DELAY_DIP(0x1f, "80")
 
 	{0   , 0xfd, 0   ,   10, "el_rika's CPU Rate tenth-percent adjust"},
 	{0x03, 0x01, 0x0f, 0x00, ".0"				},
@@ -156,7 +164,7 @@ static struct BurnDIPInfo Cv1kDIPList[]=
 {
 	DIP_OFFSET(0x18)
 	{0x00, 0xff, 0xff, 0x00, NULL				},
-	{0x01, 0xff, 0xff, 0x07, NULL				},
+	{0x01, 0xff, 0xff, 0x05, NULL				},
 	{0x02, 0xff, 0xff, 0x00, NULL				},
 	{0x03, 0xff, 0xff, 0x00, NULL				},
 
@@ -181,7 +189,7 @@ static struct BurnDIPInfo Cv1ksDIPList[]=
 {
 	DIP_OFFSET(0x18)
 	{0x00, 0xff, 0xff, 0x00, NULL				},
-	{0x01, 0xff, 0xff, 0x07, NULL				},
+	{0x01, 0xff, 0xff, 0x05, NULL				},
 	{0x02, 0xff, 0xff, 0x00, NULL				},
 	{0x03, 0xff, 0xff, 0x00, NULL				},
 
@@ -197,9 +205,16 @@ static struct BurnDIPInfo Cv1ksDIPList[]=
 STDDIPINFOEXT(Cv1k, Cv1k, Default)
 STDDIPINFOEXT(Cv1ks, Cv1ks, Default)
 
+// devices are accessed through the uncached region, they pay the bus timing (as in MAME)
+static inline void device_access(UINT32 offset, INT32 write)
+{
+	Sh3UpdateAccessCycles(0xa0000000 | offset, write);
+}
+
 static void __fastcall main_write_long(UINT32 offset, UINT32 data)
 {
 	if ((offset & 0xffffff80) == 0x18000000) { // 0x18000000 - 0x18000057
+		device_access(offset, 1);
 		epic12_blitter_write(offset & 0xff, data);
 		return;
 	}
@@ -213,8 +228,13 @@ static void __fastcall main_write_word(UINT32 offset, UINT16 data)
 static void __fastcall main_write_byte(UINT32 offset, UINT8 data)
 {
 	if ((offset & 0xffffff80) == 0x18000000) {
+		device_access(offset, 1);
 		epic12_blitter_write(offset & 0xff, data);
 		return;
+	}
+
+	switch (offset & ~7) {
+		case 0x10000000: case 0x10400000: case 0x10c00000: device_access(offset, 1); break;
 	}
 
 	switch (offset) {
@@ -244,6 +264,7 @@ static void __fastcall main_write_byte(UINT32 offset, UINT8 data)
 static UINT32 __fastcall main_read_long(UINT32 offset)
 {
 	if ((offset & 0xffffff80) == 0x18000000) {
+		device_access(offset, 0);
 		return epic12_blitter_read(offset & 0xff);
 	}
 
@@ -254,6 +275,7 @@ static UINT32 __fastcall main_read_long(UINT32 offset)
 static UINT16 __fastcall main_read_word(UINT32 offset)
 {
 	if ((offset & 0xffffff80) == 0x18000000) {
+		device_access(offset, 0);
 		return epic12_blitter_read(offset & 0xff);
 	}
 
@@ -264,7 +286,12 @@ static UINT16 __fastcall main_read_word(UINT32 offset)
 static UINT8 __fastcall main_read_byte(UINT32 offset)
 {
 	if ((offset & 0xffffff80) == 0x18000000) {
+		device_access(offset, 0);
 		return epic12_blitter_read(offset & 0xff);
+	}
+
+	switch (offset & ~7) {
+		case 0x10000000: case 0x10c00000: device_access(offset, 0); break;
 	}
 
 	switch (offset) {
@@ -287,7 +314,7 @@ static UINT32 __fastcall main_read_port(UINT32 offset)
 	switch (offset & ~7) {
 		case SH3_PORT_C: return DrvInputs[0];
 		case SH3_PORT_D: return DrvInputs[1];
-		case SH3_PORT_E: return 0xdf | 0x20; // flash ready
+		case SH3_PORT_E: return 0xdf | (serflash_ready_read() ? 0x20 : 0x00); // flash ready
 		case SH3_PORT_F: return DrvInputs[2];
 		case SH3_PORT_L: return DrvInputs[3];
 		case SH3_PORT_J: return 0xff; // blitter(?)
@@ -364,6 +391,14 @@ static void speedhack_set(UINT32 ram, UINT32 pc)
 	Sh3SetReadLongHandler (1, speedhack_read_long);
 }
 
+// cpu time that keeps counting across frames (Sh3TotalCycles() restarts every frame)
+static INT64 flash_cycle_base;
+
+static INT64 flash_time()
+{
+	return flash_cycle_base + Sh3TotalCycles();
+}
+
 static INT32 DrvDoReset()
 {
 	memset (AllRam, 0, RamEnd - AllRam);
@@ -378,6 +413,7 @@ static INT32 DrvDoReset()
 	ymz770_reset();
 
 	nExtraCycles[0] = 0;
+	flash_cycle_base = 0;
 
 	nPrevBurnCPUSpeedAdjust = -1;
 	nPrevCPUTenth = 0xff;
@@ -586,7 +622,9 @@ static INT32 DrvFrame()
 		epic12_set_blitterdelay_method(DrvDips[2] & 0x20);
 		epic12_set_blitterdelay((delay) ? ((delay - 1) + 50) : 0, speedhack_burn);
 		epic12_set_blitterthreading(DrvDips[1] & 1);
-		Sh3SetTimerGranularity(DrvDips[1] & 2);
+		// MAME's slowdown model: cpu cache / bus timing and the flash page read time (25us)
+		Sh3SetCacheTiming(DrvDips[1] & 8);
+		serflash_set_read_timing((DrvDips[1] & 8) ? flash_time : NULL, (INT64)DriverClock * 25 / 1000000);
 
 		// test stuff for el_rika
 		epic12_set_blitter_clipping_margin(!(DrvDips[2] & 0x40));
@@ -610,6 +648,7 @@ static INT32 DrvFrame()
 		hold_coin.checklow(1, DrvInputs[0], 1<<3, 2);
 	}
 
+	flash_cycle_base += Sh3TotalCycles();
 	Sh3NewFrame();
 
 	INT32 nInterleave = 240;
@@ -664,6 +703,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		epic12_scan(nAction, pnMin);
 
 		SCAN_VAR(nExtraCycles);
+		SCAN_VAR(flash_cycle_base);
 
 		hold_coin.scan();
 	}

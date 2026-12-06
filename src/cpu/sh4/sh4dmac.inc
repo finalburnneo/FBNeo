@@ -134,8 +134,9 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 #endif
 			UINT8 *pw = MemMapW[ dst >> SH3_SHIFT ];
 			pw[(dst^x_or) & SH3_PAGEM] = serflash_io_read();
+			SH3_CODE_CHECK(dst);
 
-			//WB(dst, serflash_io_read());
+			//WB_nt(dst, serflash_io_read());
 
 			if(incs == 1)
 				src ++;
@@ -154,7 +155,7 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 			if(incd == 2)
 				dst --;
 			//m_program->write_byte(dst, m_program->read_byte(src));
-			WB(dst, RB(src));
+			WB_nt(dst, RB_nt(src));
 			if(incs == 1)
 				src ++;
 			if(incd == 1)
@@ -171,7 +172,7 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 			if(incd == 2)
 				dst -= 2;
 			//m_program->write_word(dst, m_program->read_word(src));
-			WW(dst, RW(src));
+			WW_nt(dst, RW_nt(src));
 			if(incs == 1)
 				src += 2;
 			if(incd == 1)
@@ -188,8 +189,8 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 			if(incd == 2)
 				dst -= 8;
 			//m_program->write_qword(dst, m_program->read_qword(src));
-			WL(dst, RL(src));
-			WL(dst+4, RL(src+4));
+			WL_nt(dst, RL_nt(src));
+			WL_nt(dst+4, RL_nt(src+4));
 			if(incs == 1)
 				src += 8;
 			if(incd == 1)
@@ -207,7 +208,7 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 			if(incd == 2)
 				dst -= 4;
 			//m_program->write_dword(dst, m_program->read_dword(src));
-			WL(dst, RL(src));
+			WL_nt(dst, RL_nt(src));
 			if(incs == 1)
 				src += 4;
 			if(incd == 1)
@@ -228,10 +229,10 @@ static int sh4_dma_transfer(int channel, int timermode, UINT32 chcr, UINT32 *sar
 			//m_program->write_qword(dst+8, m_program->read_qword(src+8));
 			//m_program->write_qword(dst+16, m_program->read_qword(src+16));
 			//m_program->write_qword(dst+24, m_program->read_qword(src+24));
-			WL(dst, RL(src));		WL(dst+4, RL(src+4));
-			WL(dst+8, RL(src+8));	WL(dst+12, RL(src+12));
-			WL(dst+16, RL(src+16));	WL(dst+20, RL(src+20));
-			WL(dst+24, RL(src+24));	WL(dst+28, RL(src+28));
+			WL_nt(dst, RL_nt(src));		WL_nt(dst+4, RL_nt(src+4));
+			WL_nt(dst+8, RL_nt(src+8));	WL_nt(dst+12, RL_nt(src+12));
+			WL_nt(dst+16, RL_nt(src+16));	WL_nt(dst+20, RL_nt(src+20));
+			WL_nt(dst+24, RL_nt(src+24));	WL_nt(dst+28, RL_nt(src+28));
 			if(incs == 1)
 				src += 32;
 			if(incd == 1)

@@ -57,7 +57,6 @@ void mpeg_audio::scan()
 	SCAN_VAR(subbuffer);
 	SCAN_VAR(audio_buffer);
 	SCAN_VAR(audio_buffer_pos);
-	SCAN_VAR(m_cos_cache);
 
 	SCAN_VAR(current_pos);
 	SCAN_VAR(current_limit);

@@ -1462,6 +1462,16 @@ static struct BurnDIPInfo TopskatrDIPList[]=
 
 STDDIPINFO(Topskatr)
 
+static struct BurnDIPInfo SkisuprgDIPList[]=
+{
+    {0x0c, 0xff, 0xff, 0xff, NULL       },
+    {0x0d, 0xff, 0xff, 0x00, NULL       },
+
+    RESOLUTION_DIPS(0x0d)
+};
+
+STDDIPINFO(Skisuprg)
+
 static struct BurnDIPInfo PltkidsDIPList[]=
 {
     {0x13, 0xff, 0xff, 0xff, NULL       },
@@ -10938,7 +10948,7 @@ struct BurnDriver BurnDrvSkisuprg = {
     "Sega Ski Super G\0", NULL, "Sega", "Model 2C",
     NULL, NULL, NULL, NULL,
     BDF_GAME_WORKING, 1, HARDWARE_SEGA_MISC, GBF_SPORTSMISC, 0,
-    NULL, skisuprgRomInfo, skisuprgRomName, NULL, NULL, NULL, NULL, SkisuprgInputInfo, TopskatrDIPInfo,
+    NULL, skisuprgRomInfo, skisuprgRomName, NULL, NULL, NULL, NULL, SkisuprgInputInfo, SkisuprgDIPInfo,
     SkisuprgInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
     496, 384, 4, 3
 };

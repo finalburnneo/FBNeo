@@ -69,13 +69,13 @@ static struct BurnInputInfo LordgunInputList[] = {
 	{"P1 Start",			BIT_DIGITAL,	DrvJoy1 + 0,	"p1 start"		},
 	A("P1 Right / left",	BIT_ANALOG_REL, DrvAxis + 0,	"mouse x-axis"	),
 	A("P1 Up / Down",		BIT_ANALOG_REL, DrvAxis + 1,	"mouse y-axis"	),
-	{"P1 Button 1",			BIT_DIGITAL,	DrvJoy5 + 4,	"mouse button"	},
+	{"P1 Button 1",			BIT_DIGITAL,	DrvJoy5 + 4,	"mouse button 1"},
 
 	{"P2 Coin",				BIT_DIGITAL,	DrvJoy4 + 1,	"p2 coin"		},
 	{"P2 Start",			BIT_DIGITAL,	DrvJoy2 + 0,	"p2 start"		},
 	A("P2 Right / left",	BIT_ANALOG_REL, DrvAxis + 2,	"mouse x-axis"	),
 	A("P2 Up / Down",		BIT_ANALOG_REL, DrvAxis + 3,	"mouse y-axis"	),
-	{"P2 Button 1",			BIT_DIGITAL,	DrvJoy5 + 5,	"mouse button"	},
+	{"P2 Button 1",			BIT_DIGITAL,	DrvJoy5 + 5,	"mouse button 1"},
 
 	{"Reset",				BIT_DIGITAL,	&DrvReset,		"reset"			},
 	{"Service",				BIT_DIGITAL,	DrvJoy3 + 4,	"service"		},

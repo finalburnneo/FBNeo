@@ -1134,7 +1134,7 @@ void SlapsticScan(INT32 nAction)
 	if (!DebugDev_SlapsticInitted) bprintf(PRINT_ERROR, _T("SlapsticScan called without init\n"));
 #endif
 
-	if (nAction & ACB_NVRAM) {
+	if (nAction & ACB_DRIVER_DATA) {
 		SCAN_VAR(state);
 		SCAN_VAR(current_bank);
 		SCAN_VAR(alt_bank);

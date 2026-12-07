@@ -4484,7 +4484,7 @@ struct BurnDriver BurnDrvSquij = {
 // https://tardis.dk/wordpress/?page_id=1930
 
 static struct BurnRomInfo jetpacRomDesc[] = {
-    { "jp-ic10",                  0x0f000, 0xf06281c4, 1 | BRF_PRG | BRF_ESS }, //  0 main z80 code
+    { "jp-ic10",                  0x0f000, 0x16c71f9e, 1 | BRF_PRG | BRF_ESS }, //  0 main z80 code
 
     { "jp-b96-07.ic9",            0x10000, 0x83e284a4, 4 | BRF_GRA },           //  1 graphics data
     { "jp-b96-08.ic8",            0x10000, 0xd714c279, 4 | BRF_GRA },           //  2

@@ -16,6 +16,7 @@ void BurnYM2610SetLeftVolume(INT32 nIndex, double nLeftVolume);
 void BurnYM2610SetRightVolume(INT32 nIndex, double nRightVolume);
 void BurnYM2610Reset();
 void BurnYM2610Exit();
+void BurnYM2610SetYM2610B(INT32 bEnable);
 extern void (*BurnYM2610Update)(INT16* pSoundBuf, INT32 nSegmentEnd);
 void BurnYM2610Scan(INT32 nAction, INT32* pnMin);
 

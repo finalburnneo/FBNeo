@@ -9,6 +9,7 @@ static INT32 nBurnYM2610SoundRate;
 
 static INT16* pBuffer;
 static INT16* pYM2610Buffer[6];
+static INT32 bYM2610B = 0;		// YM2610B: all 6 FM channels
 
 static INT32* pAYBuffer;
 
@@ -67,7 +68,11 @@ static void YM2610Render(INT32 nSegmentLength)
 	pYM2610Buffer[0] = pBuffer + 0 * 4096 + 4 + nYM2610Position;
 	pYM2610Buffer[1] = pBuffer + 1 * 4096 + 4 + nYM2610Position;
 
-	YM2610UpdateOne(0, &pYM2610Buffer[0], nSegmentLength);
+	if (bYM2610B) {
+		YM2610BUpdateOne(0, &pYM2610Buffer[0], nSegmentLength);
+	} else {
+		YM2610UpdateOne(0, &pYM2610Buffer[0], nSegmentLength);
+	}
 
 	nYM2610Position += nSegmentLength;
 }
@@ -366,6 +371,7 @@ void BurnYM2610Reset()
 
 void BurnYM2610Exit()
 {
+	bYM2610B = 0;
 #if defined FBNEO_DEBUG
 	if (!DebugSnd_YM2610Initted) bprintf(PRINT_ERROR, _T("BurnYM2610Exit called without init\n"));
 #endif
@@ -517,4 +523,10 @@ void BurnYM2610Scan(INT32 nAction, INT32* pnMin)
 			}
 		}
 	}
+}
+
+// call after BurnYM2610Init() for a YM2610B (6 FM channels instead of 4)
+void BurnYM2610SetYM2610B(INT32 bEnable)
+{
+	bYM2610B = bEnable ? 1 : 0;
 }

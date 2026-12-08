@@ -155,7 +155,8 @@ static void ramp_volume(c352_voice_t &v, int ch, UINT8 val)
 		v.curr_vol[ch] += (vol_delta > 0) ? -1 : 1;
 }
 
-static void c352_update_INT(INT16 **streams, INT32 samples)
+// sample by sample (needed when noise voices share the random generator)
+static void c352_update_interleaved(INT16 **streams, INT32 samples)
 {
 	INT16 *buffer_fl = streams[0];
 	INT16 *buffer_fr = streams[1];
@@ -210,6 +211,75 @@ static void c352_update_INT(INT16 **streams, INT32 samples)
 		*buffer_fr++ = (INT16)(out[1] >> 3);
 		//*buffer_rl++ = (INT16)(out[2] >> 3);
 		//*buffer_rr++ = (INT16)(out[3] >> 3);
+	}
+}
+
+static void c352_update_INT(INT16 **streams, INT32 samples)
+{
+	INT16 *buffer_fl = streams[0];
+	INT16 *buffer_fr = streams[1];
+
+	// the noise generator is shared: keep its draw order when noise voices play
+	for (int j = 0; j < 32; j++) {
+		if ((m_c352_v[j].flags & (C352_FLG_BUSY | C352_FLG_NOISE)) == (C352_FLG_BUSY | C352_FLG_NOISE)) {
+			c352_update_interleaved(streams, samples);
+			return;
+		}
+	}
+
+	// voice by voice over the whole buffer: voices that aren't playing add
+	// nothing, and the (unused) rear outputs aren't mixed. The integer sums are
+	// the same as mixing sample by sample.
+	INT32 acc_l[256], acc_r[256];
+
+	for (INT32 base = 0; base < samples; base += 256)
+	{
+		INT32 n = samples - base;
+		if (n > 256) n = 256;
+
+		memset(acc_l, 0, n * sizeof(INT32));
+		memset(acc_r, 0, n * sizeof(INT32));
+
+		for (int j = 0; j < 32; j++)
+		{
+			c352_voice_t &v = m_c352_v[j];
+
+			for (INT32 i = 0; i < n; i++)
+			{
+				if (!(v.flags & C352_FLG_BUSY)) break;	// (keyed off part way: silent from here)
+
+				INT32 next_counter = v.counter + v.freq;
+
+				if (next_counter & 0x10000)
+				{
+					fetch_sample(v);
+				}
+
+				if ((next_counter ^ v.counter) & 0x18000)
+				{
+					ramp_volume(v, 0, v.vol_f >> 8);
+					ramp_volume(v, 1, v.vol_f & 0xff);
+					ramp_volume(v, 2, v.vol_r >> 8);
+					ramp_volume(v, 3, v.vol_r & 0xff);
+				}
+
+				v.counter = next_counter & 0xffff;
+
+				INT16 s = v.sample;
+
+				// Interpolate samples
+				if ((v.flags & C352_FLG_FILTER) == 0)
+					s = v.last_sample + (v.counter * (v.sample - v.last_sample) >> 16);
+
+				acc_l[i] += (((v.flags & C352_FLG_PHASEFL) ? -s : s) * v.curr_vol[0]) >> 8;
+				acc_r[i] += (((v.flags & C352_FLG_PHASEFR) ? -s : s) * v.curr_vol[1]) >> 8;
+			}
+		}
+
+		for (INT32 i = 0; i < n; i++) {
+			*buffer_fl++ = (INT16)(acc_l[i] >> 3);
+			*buffer_fr++ = (INT16)(acc_r[i] >> 3);
+		}
 	}
 }
 

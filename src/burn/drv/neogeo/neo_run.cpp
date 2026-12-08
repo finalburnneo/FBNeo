@@ -4000,6 +4000,23 @@ static void SwitchToMusashi()
 }
 #endif
 
+static void NeoInitZoomROM()
+{
+#define BITREV8(x) (((((UINT8)(x) & 0xf0) >> 4) | (((UINT8)(x) & 0x0f) << 4)))
+
+	memset(NeoZoomROM, 0xff, 0x20000);
+
+	for (INT32 r = 0; r < 0x100; r++) {
+		INT32 c = 0;
+		for (INT32 v = 0; v < 0x100; v++)
+			if ((BITREV8(v) ^ 0x11) <= r) NeoZoomROM[r * 0x100 + c++] = v;
+	}
+
+	memcpy(NeoZoomROM + 0x10000, NeoZoomROM, 0x10000);
+
+#undef BITREV8
+}
+
 static INT32 NeoInitCommon()
 {
 	BurnSetRefreshRate((nNeoSystemType & NEO_SYS_CD) ? NEO_CDVREFRESH : NEO_VREFRESH);
@@ -4312,6 +4329,8 @@ static INT32 NeoInitCommon()
 		bMemoryCardWritable = false;
 	}
 
+	NeoInitZoomROM();
+
 	nNeoActiveSlot = 0;
 	neogeoReset();							// Reset machine
 
@@ -4428,7 +4447,6 @@ INT32 NeoInit()
 	if ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SNK_MVS) {
 		BurnLoadRom(NeoZ80BIOS,		0x00000 + 37, 1);
 		BurnLoadRom(NeoTextROMBIOS,	0x00000 + 38, 1);
-		BurnLoadRom(NeoZoomROM,		0x00000 + 39, 1);
 	} else {
 
 		// Still load the Z80 BIOS & text layer data for AES systems, since it might be switched to MVS later
@@ -4436,11 +4454,9 @@ INT32 NeoInit()
 		if (nNeoSystemType & NEO_SYS_PCB) {
 			bZ80BIOS = false;
 			BurnLoadRom(NeoTextROMBIOS,	0x00080 + 38, 1);
-			BurnLoadRom(NeoZoomROM,		0x00080 + 39, 1);
 		} else {
 			BurnLoadRom(NeoZ80BIOS,		0x00080 + 37, 1);
 			BurnLoadRom(NeoTextROMBIOS,	0x00080 + 38, 1);
-			BurnLoadRom(NeoZoomROM,		0x00080 + 39, 1);
 		}
 	}
 	BurnUpdateProgress(0.0, _T("Preprocessing text layer graphics...")/*, BST_PROCESS_TXT*/, 0);
@@ -4488,7 +4504,6 @@ INT32 NeoCDInit()
 	Neo68KFix[0] = Neo68KROM[0];
 
 	NeoLoad68KBIOS(0 + (NeoCDBios & 3));
-	BurnLoadRom(NeoZoomROM,	5, 1);
 
 	// Create copy of 68K with BIOS vector table
 	memcpy(NeoVectorActive + 0x00, Neo68KBIOS, 0x0100);

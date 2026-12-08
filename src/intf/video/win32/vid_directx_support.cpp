@@ -1218,8 +1218,14 @@ static int VidSInitJoystickMsg(int /*nFlags*/)
 {
 	VidSExitJoystickMsg();
 
+	if (pOSDBackend && pOSDBackend->bDrawsJoystickMsg) {
+		// the blitter draws it (lines 0 - 2: pressed inputs, 4 - 6: released inputs)
+		VidSJoystickMsg.nTimer = 0;
+		return 0;
+	}
+
 	//JoystickMsgFont = CreateFont(12, 0, 0, 0, FW_DEMIBOLD, 0, 0, 0, 0, 0, 0, ANTIALIASED_QUALITY, FF_SWISS, _T("Courier New"));
-	JoystickMsgFont = CreateFont(12, 0, 0, 0, FW_THIN, 0, 0, 0, OUT_OUTLINE_PRECIS, 0, 0, ANTIALIASED_QUALITY, FIXED_PITCH || MONO_FONT, _T("Courier New"));
+	JoystickMsgFont = CreateFont(12, 0, 0, 0, FW_THIN, 0, 0, 0, OUT_OUTLINE_PRECIS, 0, 0, ANTIALIASED_QUALITY, FIXED_PITCH | MONO_FONT, _T("Courier New"));
 	VidSJoystickMsg.nTimer = 0;
 
 	// create surface to display the text

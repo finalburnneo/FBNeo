@@ -48,6 +48,7 @@ struct VidSOSDBackend {
 	void  (*pReleaseDC)(void* pSurf, HDC hDC);
 	void  (*pFill)(void* pSurf, unsigned int nColour, RECT* pRect);
 	void  (*pBlit)(RECT* pDest, void* pSurf, RECT* pSrc);			// colour-keyed blit onto the blitter's render target
+	int   bDrawsJoystickMsg;										// the blitter draws the input replay joypad itself (from VidSJoystickMsg, like DX9)
 };
 void VidSSetOSDBackend(VidSOSDBackend* pBackend);					// NULL = use DirectDraw surfaces (VidSInit)
 

@@ -177,6 +177,8 @@ static bool bDeviceLost = false;
 static ID3D11VertexShader* pBasicVS = NULL;
 static ID3D11PixelShader* pBasicPS = NULL;
 static ID3D11PixelShader* pOSDPS = NULL;
+static ID3D11PixelShader* pPremulPS = NULL;				// premultiplied alpha textures (input replay joypad)
+static ID3D11BlendState* pBlendPremul = NULL;
 static ID3D11InputLayout* pBasicLayout = NULL;
 static ID3D11Buffer* pGameVB = NULL;
 static ID3D11Buffer* pOSDVB = NULL;
@@ -247,7 +249,8 @@ static const char szBuiltinShaders[] =
 	"	float3 d = abs(c.rgb - float3(0.0, 0.0, 1.0 / 255.0));\n"
 	"	if (d.r < 0.5 / 255.0 && d.g < 0.5 / 255.0 && d.b < 0.5 / 255.0) discard;\n"
 	"	return float4(c.rgb, 1.0);\n"
-	"}\n";
+	"}\n"
+	"float4 ps_premul(VSOut i) : SV_Target { return tex0.Sample(samp0, i.uv); }\n";
 
 static const D3D11_INPUT_ELEMENT_DESC BasicLayout[] = {
 	{ "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,  0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -2304,10 +2307,8 @@ static void d3d11OSDFill(void* p, unsigned int nColour, RECT* pRect)
 	pSurf->bDirty = true;
 }
 
-static void d3d11OSDBlit(RECT* pDest, void* p, RECT* pSrc)
+static void d3d11OSDDraw(RECT* pDest, d3d11OSDSurface* pSurf, RECT* pSrc, ID3D11PixelShader* pPS, ID3D11BlendState* pBlend)
 {
-	d3d11OSDSurface* pSurf = (d3d11OSDSurface*)p;
-
 	if (pSurf == NULL || pDevice == NULL || pRenderTarget == NULL || pOSDVB == NULL) {
 		return;
 	}
@@ -2372,11 +2373,188 @@ static void d3d11OSDBlit(RECT* pDest, void* p, RECT* pSrc)
 	pContext->IASetVertexBuffers(0, 1, &pOSDVB, &nStride, &nOffset);
 	pContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	pContext->VSSetShader(pBasicVS, NULL, 0);
-	pContext->PSSetShader(pOSDPS, NULL, 0);
+	pContext->PSSetShader(pPS, NULL, 0);
 	pContext->PSSetShaderResources(0, 1, &pSurf->pSRV);
 	pContext->PSSetSamplers(0, 1, &pSamplerPoint);
-	pContext->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
+	pContext->OMSetBlendState(pBlend, NULL, 0xFFFFFFFF);
 	pContext->Draw(4, 0);
+	pContext->OMSetBlendState(NULL, NULL, 0xFFFFFFFF);
+}
+
+static void d3d11OSDBlit(RECT* pDest, void* p, RECT* pSrc)
+{
+	d3d11OSDDraw(pDest, (d3d11OSDSurface*)p, pSrc, pOSDPS, NULL);
+}
+
+// ----------------------------------------------------------------------------
+// Input replay joypad, drawn like the DX9 Alt blitter: a translucent box per active player, with
+// the released buttons in grey and the pressed inputs on top (both with a black outline)
+
+struct sMsgStruct {									// from vid_directx_support.cpp
+	TCHAR pMsgText[8][64];
+	COLORREF nColour;
+	DWORD nRGB;
+	int nPriority;
+	unsigned int nTimer;
+	int players_active;
+};
+extern sMsgStruct VidSJoystickMsg;
+
+#define D3D11_JOYPAD_WIDTH		300
+#define D3D11_JOYPAD_HEIGHT		64
+
+static d3d11OSDSurface* pJoypadSurf = NULL;			// premultiplied ARGB
+static d3d11OSDSurface* pJoypadMask = NULL;			// GDI draws the text here, white on black
+static HFONT hJoypadFont = NULL;
+static TCHAR JoypadText[8][64];
+static DWORD nJoypadRGB = 0;
+static int nJoypadPlayers = -1;
+
+static void d3d11JoypadExit()
+{
+	d3d11OSDReleaseSurface(pJoypadSurf);
+	pJoypadSurf = NULL;
+	d3d11OSDReleaseSurface(pJoypadMask);
+	pJoypadMask = NULL;
+	if (hJoypadFont) {
+		DeleteObject(hJoypadFont);
+		hJoypadFont = NULL;
+	}
+	nJoypadPlayers = -1;
+}
+
+// Blend a colour over the panel; pCoverage (0 - 255 per pixel, NULL = solid) scales the alpha
+static void d3d11JoypadBlend(int x0, int y0, int x1, int y1, UINT32 nARGB, const UINT32* pCoverage)
+{
+	UINT32* pBits = pJoypadSurf->pBits;
+	UINT32 a = nARGB >> 24, r = (nARGB >> 16) & 0xFF, g = (nARGB >> 8) & 0xFF, b = nARGB & 0xFF;
+
+	if (x0 < 0) x0 = 0;
+	if (y0 < 0) y0 = 0;
+	if (x1 > D3D11_JOYPAD_WIDTH) x1 = D3D11_JOYPAD_WIDTH;
+	if (y1 > D3D11_JOYPAD_HEIGHT) y1 = D3D11_JOYPAD_HEIGHT;
+
+	for (int y = y0; y < y1; y++) {
+		for (int x = x0; x < x1; x++) {
+			UINT32 sa = a;
+			if (pCoverage) {
+				UINT32 c = pCoverage[y * D3D11_JOYPAD_WIDTH + x];
+				UINT32 cov = c & 0xFF;
+				if (((c >> 8) & 0xFF) > cov) cov = (c >> 8) & 0xFF;
+				if (((c >> 16) & 0xFF) > cov) cov = (c >> 16) & 0xFF;
+				if (cov == 0) continue;
+				sa = a * cov / 255;
+			}
+			if (sa == 0) continue;
+
+			UINT32 d = pBits[y * D3D11_JOYPAD_WIDTH + x];
+			UINT32 inv = 255 - sa;
+			UINT32 da = ((d >> 24) & 0xFF) * inv / 255 + sa;
+			UINT32 dr = ((d >> 16) & 0xFF) * inv / 255 + r * sa / 255;
+			UINT32 dg = ((d >> 8) & 0xFF) * inv / 255 + g * sa / 255;
+			UINT32 db = (d & 0xFF) * inv / 255 + b * sa / 255;
+			pBits[y * D3D11_JOYPAD_WIDTH + x] = (da << 24) | (dr << 16) | (dg << 8) | db;
+		}
+	}
+}
+
+static void d3d11JoypadBox(int x, int y, int w, int h, UINT32 nFill, UINT32 nOutline)
+{
+	d3d11JoypadBlend(x, y, x + w, y + h, nFill, NULL);
+	d3d11JoypadBlend(x, y, x + w, y + 1, nOutline, NULL);
+	d3d11JoypadBlend(x, y + h - 1, x + w, y + h, nOutline, NULL);
+	d3d11JoypadBlend(x, y + 1, x + 1, y + h - 1, nOutline, NULL);
+	d3d11JoypadBlend(x + w - 1, y + 1, x + w, y + h - 1, nOutline, NULL);
+}
+
+// Text with a 1 pixel black outline (like the DX9 blitter's textout())
+static void d3d11JoypadText(const TCHAR* pText, int x, int y, UINT32 nARGB)
+{
+	int nLen = (int)_tcslen(pText);
+	bool bBlank = true;
+	for (int i = 0; i < nLen; i++) {
+		if (pText[i] != _T(' ')) bBlank = false;
+	}
+	if (bBlank) {
+		return;
+	}
+
+	HDC hDC = pJoypadMask->hDC;
+	HFONT hOldFont = (HFONT)SelectObject(hDC, hJoypadFont);
+	SetBkMode(hDC, TRANSPARENT);
+	SetTextColor(hDC, RGB(0xFF, 0xFF, 0xFF));
+	SetTextAlign(hDC, TA_TOP | TA_LEFT);
+
+	// the outline: the text at 1 pixel offsets, in black
+	static const int Offsets[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+	GdiFlush();
+	memset(pJoypadMask->pBits, 0, D3D11_JOYPAD_WIDTH * D3D11_JOYPAD_HEIGHT * 4);
+	for (int i = 0; i < 4; i++) {
+		TextOut(hDC, x + Offsets[i][0], y + Offsets[i][1], pText, nLen);
+	}
+	GdiFlush();
+	d3d11JoypadBlend(0, 0, D3D11_JOYPAD_WIDTH, D3D11_JOYPAD_HEIGHT, 0xFF000000, pJoypadMask->pBits);
+
+	// the text
+	memset(pJoypadMask->pBits, 0, D3D11_JOYPAD_WIDTH * D3D11_JOYPAD_HEIGHT * 4);
+	TextOut(hDC, x, y, pText, nLen);
+	GdiFlush();
+	d3d11JoypadBlend(0, 0, D3D11_JOYPAD_WIDTH, D3D11_JOYPAD_HEIGHT, nARGB, pJoypadMask->pBits);
+
+	SelectObject(hDC, hOldFont);
+}
+
+static void d3d11JoypadDraw()
+{
+	VidSDisplayCheckTimers();
+
+	if (nVidSDisplayStatus == 0 || VidSJoystickMsg.nTimer == 0) {
+		return;
+	}
+
+	if (pJoypadSurf == NULL) {
+		pJoypadSurf = (d3d11OSDSurface*)d3d11OSDCreateSurface(D3D11_JOYPAD_WIDTH, D3D11_JOYPAD_HEIGHT);
+		pJoypadMask = (d3d11OSDSurface*)d3d11OSDCreateSurface(D3D11_JOYPAD_WIDTH, D3D11_JOYPAD_HEIGHT);
+		hJoypadFont = CreateFont(19, 0, 0, 0, FW_DEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+								 ANTIALIASED_QUALITY, FIXED_PITCH | FF_MODERN, _T("Lucida Console"));
+		if (pJoypadSurf == NULL || pJoypadMask == NULL || hJoypadFont == NULL) {
+			d3d11JoypadExit();
+			return;
+		}
+	}
+
+	// redraw the panel when the message changes
+	if (nJoypadPlayers != VidSJoystickMsg.players_active || nJoypadRGB != VidSJoystickMsg.nRGB || memcmp(JoypadText, VidSJoystickMsg.pMsgText, sizeof(JoypadText))) {
+		memcpy(JoypadText, VidSJoystickMsg.pMsgText, sizeof(JoypadText));
+		nJoypadRGB = VidSJoystickMsg.nRGB;
+		nJoypadPlayers = VidSJoystickMsg.players_active;
+
+		GdiFlush();
+		memset(pJoypadSurf->pBits, 0, D3D11_JOYPAD_WIDTH * D3D11_JOYPAD_HEIGHT * 4);
+
+		if (nJoypadPlayers & 0x10) d3d11JoypadBox( 10, 0, 88, 40, 0x6f0822cf, 0xaf000000);
+		if (nJoypadPlayers & 0x20) d3d11JoypadBox(130, 0, 88, 40, 0x6f0822cf, 0xaf000000);
+
+		for (int i = 0; i < 3; i++) {
+			d3d11JoypadText(JoypadText[i | 4], 0, 4 + i * 8, 0x9f404040);							// released buttons
+			d3d11JoypadText(JoypadText[i | 0], 0, 4 + i * 8, 0xff000000 | (nJoypadRGB & 0xffffff));	// pressed inputs
+		}
+
+		pJoypadSurf->bDirty = true;
+	}
+
+	RECT src = { 0, 0, D3D11_JOYPAD_WIDTH, D3D11_JOYPAD_HEIGHT };
+	RECT dest = { Render.left, Render.bottom - D3D11_JOYPAD_HEIGHT, Render.left + D3D11_JOYPAD_WIDTH, Render.bottom };
+	if (dest.top < Render.top) {
+		src.top = Render.top - dest.top;
+		dest.top = Render.top;
+	}
+	if (dest.right > Render.right) {
+		src.right -= dest.right - Render.right;
+		dest.right = Render.right;
+	}
+
+	d3d11OSDDraw(&dest, pJoypadSurf, &src, pPremulPS, pBlendPremul);
 }
 
 static VidSOSDBackend D3D11OSDBackend = {
@@ -2385,7 +2563,8 @@ static VidSOSDBackend D3D11OSDBackend = {
 	d3d11OSDGetDC,
 	d3d11OSDReleaseDC,
 	d3d11OSDFill,
-	d3d11OSDBlit
+	d3d11OSDBlit,
+	1									// the input replay joypad is drawn by d3d11JoypadDraw()
 };
 
 // ----------------------------------------------------------------------------
@@ -2770,6 +2949,15 @@ static int d3d11CreateResources()
 		return 1;
 	}
 
+	if (FAILED(d3d11Compile(szBuiltinShaders, strlen(szBuiltinShaders), NULL, "ps_premul", true, false, &pCode))) {
+		return 1;
+	}
+	hr = pDevice->CreatePixelShader(pCode->GetBufferPointer(), pCode->GetBufferSize(), NULL, &pPremulPS);
+	pCode->Release();
+	if (FAILED(hr)) {
+		return 1;
+	}
+
 	// Vertex buffers
 	pGameVB = d3d11CreateDynamicBuffer(sizeof(d3d11Vertex) * 4, D3D11_BIND_VERTEX_BUFFER);
 	pOSDVB = d3d11CreateDynamicBuffer(sizeof(d3d11Vertex) * 4, D3D11_BIND_VERTEX_BUFFER);
@@ -2818,6 +3006,13 @@ static int d3d11CreateResources()
 	bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
 	bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
 	if (FAILED(pDevice->CreateBlendState(&bd, &pBlendAlpha))) {
+		return 1;
+	}
+
+	// premultiplied alpha: src + dst * (1 - src alpha)
+	bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+	bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+	if (FAILED(pDevice->CreateBlendState(&bd, &pBlendPremul))) {
 		return 1;
 	}
 
@@ -2983,6 +3178,8 @@ static void d3d11ReleaseDevice()
 	D3D11_RELEASE(pGameVB);
 	D3D11_RELEASE(pBasicLayout);
 	D3D11_RELEASE(pOSDPS);
+	D3D11_RELEASE(pPremulPS);
+	D3D11_RELEASE(pBlendPremul);
 	D3D11_RELEASE(pBasicPS);
 	D3D11_RELEASE(pBasicVS);
 
@@ -3008,6 +3205,7 @@ static int d3d11Exit()
 
 	VidSExitOSD();
 	VidSSetOSDBackend(NULL);
+	d3d11JoypadExit();
 
 	VidSoftFXExit();
 
@@ -3621,6 +3819,7 @@ static int d3d11Render()
 
 	// OSD (status, messages, chat, netplay edit box)
 	VidSDisplayOSD(NULL, &Render, 0);
+	d3d11JoypadDraw();
 
 	return 0;
 }

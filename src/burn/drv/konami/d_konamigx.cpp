@@ -466,7 +466,7 @@ STDDIPINFO(Konamigx4p)
 static struct BurnDIPInfo Type3DIPList[]=
 {
 	DIP_OFFSET(0x27)
-	{0x00, 0xff, 0xff, 0xfe, NULL					},
+	{0x00, 0xff, 0xff, 0xf6, NULL					},
 	{0x01, 0xff, 0xff, 0xff, NULL					},
 
 	{0   , 0xfe, 0   ,    2, "Sound Output"			},
@@ -7210,7 +7210,7 @@ struct BurnDriver BurnDrvSoccerss = {
 	BDF_GAME_WORKING | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, soccerssRomInfo, soccerssRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	SoccerssInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Soccer Superstars (ver UAC)
@@ -7275,7 +7275,7 @@ struct BurnDriver BurnDrvSoccerssu = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, soccerssuRomInfo, soccerssuRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	SoccerssuInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Soccer Superstars (ver JAC)
@@ -7340,7 +7340,7 @@ struct BurnDriver BurnDrvSoccerssj = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, soccerssjRomInfo, soccerssjRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	SoccerssjInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Soccer Superstars (ver JAA)
@@ -7405,7 +7405,7 @@ struct BurnDriver BurnDrvSoccerssja = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, soccerssjaRomInfo, soccerssjaRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	SoccerssjaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Soccer Superstars (ver AAA)
@@ -7470,7 +7470,7 @@ struct BurnDriver BurnDrvSoccerssa = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, soccerssaRomInfo, soccerssaRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	SoccerssaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Versus Net Soccer (ver EAD)
@@ -7531,7 +7531,7 @@ struct BurnDriver BurnDrvVsnetscr = {
 	BDF_GAME_WORKING | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, vsnetscrRomInfo, vsnetscrRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	VsnetscrInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Versus Net Soccer (ver EAB)
@@ -7592,7 +7592,7 @@ struct BurnDriver BurnDrvVsnetscreb = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, vsnetscrebRomInfo, vsnetscrebRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	VsnetscrebInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Versus Net Soccer (ver UAB)
@@ -7653,7 +7653,7 @@ struct BurnDriver BurnDrvVsnetscru = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, vsnetscruRomInfo, vsnetscruRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	VsnetscruInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Versus Net Soccer (ver AAA)
@@ -7714,7 +7714,7 @@ struct BurnDriver BurnDrvVsnetscra = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, vsnetscraRomInfo, vsnetscraRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	VsnetscraInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Versus Net Soccer (ver JAB)
@@ -7775,7 +7775,7 @@ struct BurnDriver BurnDrvVsnetscrj = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, vsnetscrjRomInfo, vsnetscrjRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	VsnetscrjInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	576, 224, 4, 3
+	1152, 224, 8, 3
 };
 
 // Run and Gun 2 (ver UAA)
@@ -7850,7 +7850,7 @@ struct BurnDriver BurnDrvRungun2 = {
 	BDF_GAME_WORKING | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSMISC, 0,
 	NULL, rungun2RomInfo, rungun2RomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	Rungun2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	384, 224, 4, 3
+	768, 224, 8, 3
 };
 
 // Slam Dunk 2 (ver JAA)
@@ -7925,7 +7925,7 @@ struct BurnDriver BurnDrvSlamdnk2 = {
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSMISC, 0,
 	NULL, slamdnk2RomInfo, slamdnk2RomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	Slamdnk2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	384, 224, 4, 3
+	768, 224, 8, 3
 };
 
 // Rushing Heroes (ver UAB)
@@ -7998,5 +7998,5 @@ struct BurnDriver BurnDrvRushhero = {
 	BDF_GAME_WORKING | BDF_HISCORE_SUPPORTED, 4, HARDWARE_KONAMI_68K_ONLY, GBF_SPORTSFOOTBALL, 0,
 	NULL, rushheroRomInfo, rushheroRomName, NULL, NULL, NULL, NULL, Konamigx4pInputInfo, Type3DIPInfo,
 	RushheroInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
-	384, 224, 4, 3
+	768, 224, 8, 3
 };

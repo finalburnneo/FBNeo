@@ -1600,9 +1600,9 @@ void tms5220_scan(INT32 nAction, INT32 *pnMin)
 		ScanVar(our_chip, STRUCT_SIZE_HELPER(tms5220_state, our_freq), "TMS5220 SpeechSynth Chip");
 	}
 
-	if (nAction & ACB_WRITE) {
-		stream.set_rate(our_chip->our_freq);
-	}
+	// since 5220 is clocked/emu'd through the stream, we need to keep
+	// track of the fractional stuff & current rate to keep determinism
+	stream.scan(nAction);
 }
 
 void tms5220_set_readyq_func(void (*cb)(INT32))

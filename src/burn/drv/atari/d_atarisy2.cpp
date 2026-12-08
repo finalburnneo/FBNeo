@@ -54,6 +54,7 @@ static INT32 cpu_to_sound;
 static INT32 sound_to_cpu;
 static INT32 previous_sound_reset;
 static INT32 timed_int;
+static INT32 timed_int_counter;
 
 static UINT8 mixbits;
 
@@ -1498,8 +1499,6 @@ static INT32 DrvFrame()
 	INT32 nCyclesTotal[2] = { 10000000 / 60, sound_mhz / 60 };
 	INT32 nCyclesDone[2] = { nCyclesExtra, 0 };
 
-	static int soundirqderp = 0; // dink: fix this garbage. aka make timing timing again
-
 	DrvDrawBegin();
 
 	scrolly_adj = scrolly; // reset scrolly_adj!
@@ -1536,9 +1535,9 @@ static INT32 DrvFrame()
 
 		CPU_RUN_TIMER(1);
 
-		soundirqderp++;
-		if (soundirqderp >= 103) {
-			soundirqderp = 0;
+		timed_int_counter++;
+		if (timed_int_counter >= 103) {
+			timed_int_counter = 0;
 
 			timed_int = 1;
 			update_m6502_irq();
@@ -1607,6 +1606,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(sound_to_cpu);
 		SCAN_VAR(previous_sound_reset);
 		SCAN_VAR(timed_int);
+		SCAN_VAR(timed_int_counter);
 		SCAN_VAR(mixbits);
 
 		SCAN_VAR(last_joy_count);

@@ -32,6 +32,8 @@
 // -- input samplerate change
 //   stream.set_rate(new_rate);
 
+#define STREAM_CARRY_SIZE 16 // samples per channel saved in states, see scan()
+
 struct Stream {
 	// the re-sampler section
 	UINT32 nSampleSize;
@@ -362,6 +364,28 @@ struct Stream {
 	void set_debug(INT32 level)
 	{
 		debug = level;
+	}
+
+	// some chips (tms5220, etc) are clocked via the stream, this is needed
+	// to keep determinism deterministic (again).
+	void scan(INT32 nAction)
+	{
+		if (nAction & ACB_DRIVER_DATA) {
+			SCAN_VAR(nSampleRateFrom);
+			SCAN_VAR(bRateChange);
+			SCAN_VAR(nNewRate);
+			SCAN_VAR(nFractionalPosition);
+			SCAN_VAR(nPosition);
+
+			// carry-over samples: in_buffer[-1] + extra whole samples (nPosition)
+			for (INT32 ch = 0; ch < nChannels; ch++) {
+				ScanVar(soundbuf[ch], STREAM_CARRY_SIZE * sizeof(INT16), "Stream carry");
+			}
+		}
+
+		if (nAction & ACB_WRITE) {
+			set_rate_internal(nSampleRateFrom);
+		}
 	}
 
 	void UpdateStream(INT32 end)

@@ -1025,6 +1025,7 @@ static INT32 DrvDoReset(INT32 clear_mem)
 	sound_to_cpu = 0;
 	previous_sound_reset = 0;
 	timed_int = 0;
+	timed_int_counter = 0;
 
 	nCyclesExtra = 0;
 	last_joy_count = 0x24;

@@ -3430,7 +3430,7 @@ static void type4_prot_w(INT32 offset, UINT32 data) // cc0000-cc0007, 32-bit (mi
 				UINT32 src = 0xc09ff0, dst = 0xd20000;
 				if (last_prot_param == 0x0062) { src = 0xc19ff0; dst = 0xd21000; }
 				for (INT32 spr = 0; spr < 256; spr++, src -= 0x10, dst += 0x10) {
-					for (INT32 i = 0; i <= 0x10; i += 4) SekWriteLong(dst + i, SekReadLong(src + i));
+					for (INT32 i = 0; i < 0x10; i += 4) SekWriteLong(dst + i, SekReadLong(src + i));
 				}
 				static const INT32 o[4] = { 0, 1, 4, 5 };
 				for (INT32 i = 0; i < 4; i++) {

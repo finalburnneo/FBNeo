@@ -4002,7 +4002,16 @@ static void SwitchToMusashi()
 
 static void NeoInitZoomROM()
 {
-#define BITREV8(x) (((((UINT8)(x) & 0xf0) >> 4) | (((UINT8)(x) & 0x0f) << 4)))
+#define BITREV8(x) ((UINT8)( \
+	(((UINT8)(x) & 0x01) << 7) | \
+	(((UINT8)(x) & 0x02) << 5) | \
+	(((UINT8)(x) & 0x04) << 3) | \
+	(((UINT8)(x) & 0x08) << 1) | \
+	(((UINT8)(x) & 0x10) >> 1) | \
+	(((UINT8)(x) & 0x20) >> 3) | \
+	(((UINT8)(x) & 0x40) >> 5) | \
+	(((UINT8)(x) & 0x80) >> 7)   \
+))
 
 	memset(NeoZoomROM, 0xff, 0x20000);
 

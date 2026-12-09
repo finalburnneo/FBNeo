@@ -1637,6 +1637,118 @@ static INT32 UpperBackportInit()
 	return Cps2PlusInit(25);
 }
 
+// Darkstalkers Chronicle EX (Hack, USA RC1)
+// 2026-12-08
+static struct BurnRomInfo DstlkcexRomDesc[] = {
+	{ "dcex.03",		0x080000, 0x1c7c587a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.04",		0x080000, 0xe810d693, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.05",		0x080000, 0x5fbed75f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.06",		0x080000, 0x253b76ef, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2j.07",		0x080000, 0x8f885809, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.08",		0x080000, 0x44f0ac2a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2j.09",		0x080000, 0xfac3c217, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.10",		0x080000, 0x72a6633d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.prg",		0x400000, 0x7cc9243c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.prg2",		0x400000, 0x8bc90260, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "dcex.13m",		0x400000, 0xf5b6f397, CPS2_GFX | BRF_GRA },
+	{ "dcex.15m",		0x400000, 0x5316b665, CPS2_GFX | BRF_GRA },
+	{ "dcex.17m",		0x400000, 0xd8a5efcf, CPS2_GFX | BRF_GRA },
+	{ "dcex.19m",		0x400000, 0xda9ea8ec, CPS2_GFX | BRF_GRA },
+	{ "vs2.14m",		0x400000, 0xcd09bd63, CPS2_GFX | BRF_GRA },
+	{ "vs2.16m",		0x400000, 0xe0182c15, CPS2_GFX | BRF_GRA },
+	{ "vs2.18m",		0x400000, 0x778dc4f6, CPS2_GFX | BRF_GRA },
+	{ "vs2.20m",		0x400000, 0x605d9d1d, CPS2_GFX | BRF_GRA },
+	{ "dcex.21m",		0x400000, 0x7d31389e, CPS2_GFX | BRF_GRA },
+	{ "dcex.23m",		0x400000, 0x1ff174db, CPS2_GFX | BRF_GRA },
+	{ "dcex.25m",		0x400000, 0xffe84eb4, CPS2_GFX | BRF_GRA },
+	{ "dcex.27m",		0x400000, 0x805ac4c9, CPS2_GFX | BRF_GRA },
+	{ "dcex.22m",		0x400000, 0x9166ff28, CPS2_GFX | BRF_GRA },
+	{ "dcex.24m",		0x400000, 0xcc0bd4fa, CPS2_GFX | BRF_GRA },
+	{ "dcex.26m",		0x400000, 0xf0290a6d, CPS2_GFX | BRF_GRA },
+	{ "dcex.28m",		0x400000, 0x9903a59a, CPS2_GFX | BRF_GRA },
+
+	{ "dcex.01",		0x020000, 0x3e720d8d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.02",		0x020000, 0x4d6c54ef, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.z80",		0x040000, 0x9556da49, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.z80b",		0x080000, 0x0f966daa, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vs2.11m",		0x400000, 0xd67e47b7, CPS2_QSND | BRF_SND },
+	{ "vs2.12m",		0x400000, 0x6d020a14, CPS2_QSND | BRF_SND },
+	{ "dcex.q3",		0x800000, 0xc86b11c6, CPS2_QSND | BRF_SND },
+
+	{ "vsav2.key",		0x000014, 0x289028ce, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Dstlkcex)
+STD_ROM_FN(Dstlkcex)
+
+struct BurnDriver BurnDrvCpsDstlkcex = {
+	"dstlkcex", "vsav2", NULL, NULL, "2026",
+	"Darkstalkers Chronicle EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, DstlkcexRomInfo, DstlkcexRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	VampireArrangeInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Vampire Chronicle EX (Hack, Japan RC1)
+// 2026-12-08
+static struct BurnRomInfo DstlkcexjRomDesc[] = {
+	{ "dcexj.03",		0x080000, 0x2094ba6f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcexj.04",		0x080000, 0xdb658406, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.05",		0x080000, 0x5fbed75f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.06",		0x080000, 0x253b76ef, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2j.07",		0x080000, 0x8f885809, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcexj.08",		0x080000, 0x712cb746, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2j.09",		0x080000, 0xfac3c217, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcex.10",		0x080000, 0x72a6633d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcexj.prg",		0x400000, 0x94d3b122, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "dcexj.prg2",		0x400000, 0xd2404efc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "dcexj.13m",		0x400000, 0x4a34d7eb, CPS2_GFX | BRF_GRA },
+	{ "dcexj.15m",		0x400000, 0xaf283590, CPS2_GFX | BRF_GRA },
+	{ "dcexj.17m",		0x400000, 0x8d4c7967, CPS2_GFX | BRF_GRA },
+	{ "dcexj.19m",		0x400000, 0xa910d1af, CPS2_GFX | BRF_GRA },
+	{ "vs2.14m",		0x400000, 0xcd09bd63, CPS2_GFX | BRF_GRA },
+	{ "vs2.16m",		0x400000, 0xe0182c15, CPS2_GFX | BRF_GRA },
+	{ "vs2.18m",		0x400000, 0x778dc4f6, CPS2_GFX | BRF_GRA },
+	{ "vs2.20m",		0x400000, 0x605d9d1d, CPS2_GFX | BRF_GRA },
+	{ "dcex.21m",		0x400000, 0x7d31389e, CPS2_GFX | BRF_GRA },
+	{ "dcex.23m",		0x400000, 0x1ff174db, CPS2_GFX | BRF_GRA },
+	{ "dcex.25m",		0x400000, 0xffe84eb4, CPS2_GFX | BRF_GRA },
+	{ "dcex.27m",		0x400000, 0x805ac4c9, CPS2_GFX | BRF_GRA },
+	{ "dcexj.22m",		0x400000, 0x8696b3fb, CPS2_GFX | BRF_GRA },
+	{ "dcexj.24m",		0x400000, 0x6744ec27, CPS2_GFX | BRF_GRA },
+	{ "dcexj.26m",		0x400000, 0xda77a04e, CPS2_GFX | BRF_GRA },
+	{ "dcexj.28m",		0x400000, 0x400a8f87, CPS2_GFX | BRF_GRA },
+
+	{ "dcex.01",		0x020000, 0x3e720d8d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.02",		0x020000, 0x4d6c54ef, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.z80",		0x040000, 0x9556da49, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "dcex.z80b",		0x080000, 0x0f966daa, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vs2.11m",		0x400000, 0xd67e47b7, CPS2_QSND | BRF_SND },
+	{ "vs2.12m",		0x400000, 0x6d020a14, CPS2_QSND | BRF_SND },
+	{ "dcex.q3",		0x800000, 0xc86b11c6, CPS2_QSND | BRF_SND },
+
+	{ "vsav2.key",		0x000014, 0x289028ce, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Dstlkcexj)
+STD_ROM_FN(Dstlkcexj)
+
+struct BurnDriver BurnDrvCpsDstlkcexj = {
+	"dstlkcexj", "vsav2", NULL, NULL, "2026",
+	"Vampire Chronicle EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, DstlkcexjRomInfo, DstlkcexjRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	VampireArrangeInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // Street Fighter Alpha 3 Upper (Hack, USA RC4)
 // 2026-11-28
 static struct BurnRomInfo Sfa3upRomDesc[] = {

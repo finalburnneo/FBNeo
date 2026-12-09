@@ -18260,11 +18260,11 @@ struct BurnDriver BurnDrvCpsVhunt2te = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Vampire Savior 2: The Lord of Vampire (Hack, English RC3)
-// 2026-10-11
+// Vampire Savior 2: The Lord of Vampire (Hack, English RC4)
+// 2026-12-07
 static struct BurnRomInfo Vsav2teRomDesc[] = {
-	{ "vs2jte.03",	0x080000, 0x5181d5a3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vs2jte.04",	0x080000, 0x5ef14412, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2jte.03",	0x080000, 0x44d0aadf, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vs2jte.04",	0x080000, 0xb34fe51b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vs2j.05",	0x080000, 0x61979638, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vs2j.06",	0x080000, 0xf37c5bc2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vs2j.07",	0x080000, 0x8f885809, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -18295,7 +18295,7 @@ STD_ROM_FN(Vsav2te)
 
 struct BurnDriver BurnDrvCpsVsav2te = {
 	"vsav2te", "vsav2", NULL, NULL, "2026",
-	"Vampire Savior 2: The Lord of Vampire (Hack, English RC3)\0", NULL, "Strygo", "CPS2",
+	"Vampire Savior 2: The Lord of Vampire (Hack, English RC4)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, Vsav2teRomInfo, Vsav2teRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

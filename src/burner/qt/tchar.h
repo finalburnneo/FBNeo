@@ -36,6 +36,7 @@ typedef char TCHAR;
 #define _tcscspn        strcspn
 #define _tcsdup         strdup
 #define _tcstol         strtol
+#define _tcstoll        strtoll
 #define _tcstoul        strtoul
 #define _tcstod         strtod
 #define _ttoi           atoi

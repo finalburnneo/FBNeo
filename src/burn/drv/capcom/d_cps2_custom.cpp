@@ -1321,18 +1321,18 @@ static INT32 VampireArrangeInit()
 	return Cps2PlusInit(24);
 }
 
-// Vampire Savior Arrange (Hack, English RC6)
-// 2026-11-14
+// Vampire Savior Arrange (Hack, English RC7)
+// 2026-12-07
 static struct BurnRomInfo VsavaruRomDesc[] = {
-	{ "vm3aru.03d",		0x080000, 0x1d96e0fc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3aru.04d",		0x080000, 0xb7ea777f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3aru.03d",		0x080000, 0x33aaf198, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3aru.04d",		0x080000, 0x2ac53b27, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.05a",		0x080000, 0x2b02f280, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3j.06b",		0x080000, 0x2c4297e0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3aru.07b",		0x080000, 0x769386e9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3aru.07b",		0x080000, 0xfd4c6caa, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3j.08a",		0x080000, 0x5773e5c9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.09b",		0x080000, 0x6428a025, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.10b",		0x080000, 0x4a292380, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3aru.prg",		0x400000, 0x0b55e4f0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3aru.prg",		0x400000, 0xe216e8fe, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vm3ar.13m",		0x400000, 0xa877a9ac, CPS2_GFX | BRF_GRA },
 	{ "vm3ar.15m",		0x400000, 0x3ef0220f, CPS2_GFX | BRF_GRA },
@@ -1363,7 +1363,7 @@ STD_ROM_FN(Vsavaru)
 
 struct BurnDriver BurnDrvCpsVsavaru = {
 	"vsavaru", "vsav", NULL, NULL, "2026",
-	"Vampire Savior Arrange (Hack, English RC6)\0", NULL, "Strygo", "CPS2",
+	"Vampire Savior Arrange (Hack, English RC7)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, VsavaruRomInfo, VsavaruRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
@@ -1371,18 +1371,18 @@ struct BurnDriver BurnDrvCpsVsavaru = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Vampire Savior Arrange (Hack, Japan RC6)
-// 2026-11-14
+// Vampire Savior Arrange (Hack, Japan RC7)
+// 2026-12-07
 static struct BurnRomInfo VsavarjRomDesc[] = {
-	{ "vm3arj.03d",		0x080000, 0x2b9d3d1c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3arj.04d",		0x080000, 0x6997ee42, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3arj.03d",		0x080000, 0x05a12c78, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3arj.04d",		0x080000, 0x2ac3ba3d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.05a",		0x080000, 0x2b02f280, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3j.06b",		0x080000, 0x2c4297e0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3arj.07b",		0x080000, 0x8956090b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3arj.07b",		0x080000, 0x0289e348, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3j.08a",		0x080000, 0x5773e5c9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.09b",		0x080000, 0x6428a025, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vm3ar.10b",		0x080000, 0x4a292380, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vm3arj.prg",		0x400000, 0x4ebc2cce, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3arj.prg",		0x400000, 0xa7ff20c0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vm3ar.13m",		0x400000, 0xa877a9ac, CPS2_GFX | BRF_GRA },
 	{ "vm3ar.15m",		0x400000, 0x3ef0220f, CPS2_GFX | BRF_GRA },
@@ -1413,7 +1413,7 @@ STD_ROM_FN(Vsavarj)
 
 struct BurnDriver BurnDrvCpsVsavarj = {
 	"vsavarj", "vsav", NULL, NULL, "2026",
-	"Vampire Savior Arrange (Hack, Japan RC6)\0", NULL, "Strygo", "CPS2",
+	"Vampire Savior Arrange (Hack, Japan RC7)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, VsavarjRomInfo, VsavarjRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,

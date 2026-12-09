@@ -3925,6 +3925,126 @@
     <ClCompile Include="..\..\src\cpu\t11_intf.cpp">
       <Filter>cpus</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\burn_artwork.cpp">
+      <Filter>burn</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atari2600.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_tunhunt.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\konami\d_konamigx.cpp">
+      <Filter>burn\drv\konami</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\megadrive\d_sega32x.cpp">
+      <Filter>burn\drv\megadrive</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\megadrive\s32x.cpp">
+      <Filter>burn\drv\megadrive</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\megadrive\svp.cpp">
+      <Filter>burn\drv\megadrive</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cinemat.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cosmic.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_leland.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_polepos.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_shougi.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_tx1.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos22.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\burn_ost.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\cem3394.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\rax.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\taito_zoom.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\zsg2.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burner\win32\hotkeys.cpp">
+      <Filter>burner\win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\ccpu\ccpu.cpp">
+      <Filter>cpus\ccpu</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\h8\h83002.cpp">
+      <Filter>cpus\h8</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\mn10200\mn10200.cpp">
+      <Filter>cpus\mn10200</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\tms32025\tms32025.cpp">
+      <Filter>cpus\tms32025</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\tms32031\tms32031.cpp">
+      <Filter>cpus\tms32031</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\tms57002\tms57002.cpp">
+      <Filter>cpus\tms57002</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\tms57002\tms57kdec.cpp">
+      <Filter>cpus\tms57002</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\xa\xa.cpp">
+      <Filter>cpus\xa</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\xa\xa_ops.cpp">
+      <Filter>cpus\xa</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\xa_intf.cpp">
+      <Filter>cpus</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\z8000\z8000.cpp">
+      <Filter>cpus\z8000</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\dep\libs\plutosvg\plutosvg_all.c">
+      <Filter>libs\plutosvg</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\audio\win32\aud_wasapi.cpp">
+      <Filter>interfaces\audio\win32</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\2xsai16.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\eagle.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\hq2x.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\hq3x.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\hq4x.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\hqx.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\intf\video\scalers\superscale.cpp">
+      <Filter>interfaces\video\scalers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="burn">
@@ -4233,32 +4353,41 @@
     <Filter Include="cpus\t11">
       <UniqueIdentifier>{2052bdad-8829-4317-854f-037d938e8428}</UniqueIdentifier>
     </Filter>
+    <Filter Include="cpus\ccpu">
+      <UniqueIdentifier>{304D5FF1-50BC-5939-2EFA-8285CFAF446A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\h8">
+      <UniqueIdentifier>{19987409-FBE3-A15E-6550-5F1C5B91AD45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\mn10200">
+      <UniqueIdentifier>{EB53EA8A-0247-0F2E-1410-40CCA9246BAA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\tms32025">
+      <UniqueIdentifier>{345BF823-1A34-F8D5-7C98-58CF21DDFE48}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\tms32031">
+      <UniqueIdentifier>{D505C439-8E52-3A79-A1DB-BFB320EC42AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\tms57002">
+      <UniqueIdentifier>{F5BABFB3-53E2-F8C1-4770-3CDBDA137211}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\xa">
+      <UniqueIdentifier>{2EC71733-3E16-B48F-5240-9F52B122EAC9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\z8000">
+      <UniqueIdentifier>{7B3392B6-A5E3-BD19-66A1-AEF8F6658AA7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libs\plutosvg">
+      <UniqueIdentifier>{1ADDB36B-4168-6772-A261-68FFDCA93CDF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scripts">
+      <UniqueIdentifier>{D99E2AC3-E1C5-5961-07C4-8393BA88AC94}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <NASM Include="..\..\src\burn\burn_sound_a.asm">
-      <Filter>burn</Filter>
-    </NASM>
     <None Include="..\..\src\intf\video\win32\resource\bicubic.fx">
       <Filter>interfaces\video\win32\resource</Filter>
     </None>
-    <NASM Include="..\..\src\intf\video\scalers\2xsaimmx.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\eagle_fm.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq2x32.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq3x32.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq4x32.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\superscale.asm">
-      <Filter>interfaces\video\scalers</Filter>
-    </NASM>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="..\..\src\dep\libs\lib7z\7zVersion.rc">
@@ -4272,7 +4401,9 @@
     <CustomBuild Include="..\..\src\cpu\m68k\m68kmake.c">
       <Filter>cpus\m68k</Filter>
     </CustomBuild>
-    <CustomBuild Include="..\..\src\dep\scripts\build_details.cpp" />
+    <CustomBuild Include="..\..\src\dep\scripts\build_details.cpp">
+      <Filter>scripts</Filter>
+    </CustomBuild>
     <CustomBuild Include="..\..\src\burn\drv\pgm\pgm_sprite_create.cpp">
       <Filter>burn\drv\pgm</Filter>
     </CustomBuild>

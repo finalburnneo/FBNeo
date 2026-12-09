@@ -3,7 +3,6 @@ Prerequisites
 1) Install Visual Studio 2026 with Desktop development with C++.
 2) Install the v145 x64/x86 and ARM64 C++ build tools and a Windows 10 or newer SDK.
 3) Install a Windows Perl interpreter and add perl.exe to PATH. The pre-build scripts require it.
-4) Win32 builds require nasm.exe in this directory. x64 and ARM64 builds do not compile the NASM sources.
 
 Building
 

@@ -1333,14 +1333,10 @@
     <ClCompile Include="..\..\src\intf\video\scalers\hq2xs.cpp" />
     <ClCompile Include="..\..\src\intf\video\scalers\hq2xs_16.cpp" />
     <ClCompile Include="..\..\src\intf\video\scalers\hq3xs.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\..\src\intf\video\scalers\hq_shared32.cpp">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">true</ExcludedFromBuild>
     </ClCompile>
@@ -1529,49 +1525,49 @@ del %(Filename).exe
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">build_details.h</Outputs>
     </CustomBuild>
   </ItemGroup>
+  <ItemGroup Condition="'$(Platform)'=='Win32' or '$(Platform)'=='x64'">
+    <ClCompile Include="..\..\src\burn\burn_artwork.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atari2600.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_tunhunt.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\konami\d_konamigx.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\megadrive\d_sega32x.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\megadrive\s32x.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\megadrive\svp.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cinemat.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cosmic.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_leland.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_polepos.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_shougi.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_tx1.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos22.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\burn_ost.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\cem3394.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\rax.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\taito_zoom.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\zsg2.cpp" />
+    <ClCompile Include="..\..\src\burner\win32\hotkeys.cpp" />
+    <ClCompile Include="..\..\src\cpu\ccpu\ccpu.cpp" />
+    <ClCompile Include="..\..\src\cpu\h8\h83002.cpp" />
+    <ClCompile Include="..\..\src\cpu\mn10200\mn10200.cpp" />
+    <ClCompile Include="..\..\src\cpu\tms32025\tms32025.cpp" />
+    <ClCompile Include="..\..\src\cpu\tms32031\tms32031.cpp" />
+    <ClCompile Include="..\..\src\cpu\tms57002\tms57002.cpp" />
+    <ClCompile Include="..\..\src\cpu\tms57002\tms57kdec.cpp" />
+    <ClCompile Include="..\..\src\cpu\xa\xa.cpp" />
+    <ClCompile Include="..\..\src\cpu\xa\xa_ops.cpp" />
+    <ClCompile Include="..\..\src\cpu\xa_intf.cpp" />
+    <ClCompile Include="..\..\src\cpu\z8000\z8000.cpp" />
+    <ClCompile Include="..\..\src\dep\libs\plutosvg\plutosvg_all.c" />
+    <ClCompile Include="..\..\src\intf\audio\win32\aud_wasapi.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\2xsai16.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\eagle.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\hq2x.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\hq3x.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\hq4x.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\hqx.cpp" />
+    <ClCompile Include="..\..\src\intf\video\scalers\superscale.cpp" />
+  </ItemGroup>
   <ItemGroup>
-    <NASM Include="..\..\src\burn\burn_sound_a.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\2xsaimmx.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\eagle_fm.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq2x32.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq3x32.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\hq4x32.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
-    <NASM Include="..\..\src\intf\video\scalers\superscale.asm">
-      <FileType>asm</FileType>
-      <ExcludedFromBuild Condition="'$(Platform)'=='ARM64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
-    </NASM>
     <None Include="..\..\src\intf\video\win32\resource\bicubic.fx" />
   </ItemGroup>
   <ItemGroup>
@@ -1635,7 +1631,6 @@ del %(Filename).exe
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
-    <Import Project="$(ProjectDir)\nasm.props" Condition="'$(Platform)'=='Win32' or '$(Platform)'=='x64'" />
     <Import Project="$(ProjectDir)\perl.props" />
   </ImportGroup>
   <ImportGroup Label="PropertySheets" Condition="'$(Platform)'=='ARM64'">
@@ -1914,6 +1909,11 @@ del %(Filename).exe
       <PreprocessorDefinitions>INCLUDE_AVI_RECORDING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)'=='Win32' or '$(Platform)'=='x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>..\..\src\cpu\xa;..\..\src\cpu\tms32025;..\..\src\cpu\tms57002;..\..\src\dep\libs\plutosvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Platform)'=='ARM64'">
     <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -1922,7 +1922,6 @@ del %(Filename).exe
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
-    <Import Project="$(ProjectDir)nasm.targets" Condition="'$(Platform)'=='Win32' or '$(Platform)'=='x64'" />
     <Import Project="$(ProjectDir)fbneo_arm64_codegen.targets" Condition="'$(Platform)'=='ARM64'" />
   </ImportGroup>
 </Project>

@@ -1955,7 +1955,8 @@ static tilemap_callback( layer )
 	UINT16 *ram = (UINT16*)DrvVidRAM;
 	UINT16 data = BURN_ENDIAN_SWAP_INT16(ram[((tilemap_cache->page & 0x7f) << 9) | offs]);
 
-	TILE_SET_INFO(0, (tilemap_cache->bank << 13) | (data & 0x1fff), (data >> 4) & 0x1ff, (data >> 14) & 3);
+	// name word bit 13 goes to color bit 9 (pixel bit 13): it allows an opaque pen 0
+	TILE_SET_INFO(0, (tilemap_cache->bank << 13) | (data & 0x1fff), ((data >> 4) & 0x1ff) | ((data >> 4) & 0x200), (data >> 14) & 3);
 }
 
 static void tilemap_configure_allocate()
@@ -2718,7 +2719,11 @@ static INT32 DrvExit()
 #define MIXER_LAYER_MULTISPR    9
 #define MIXER_LAYER_MULTISPR_2  10
 
-/* set on an NBG layer pixel for an opaque pen 0 ($31FF8E bits 8-11) */
+/* set on an NBG layer pixel for an opaque pen 0 ($31FF8E bits 8-11)
+   pen 0 is opaque only in tiles with name bit 13 set (sonic's island map and darkedge's
+   night stage have none; the PCB shows the background there), and it's an ordinary pixel
+   at the layer's priority (radm's wiper sweep in the rain: the PCB shows the scenery hazy
+   through it) */
 #define OPAQUE_PEN0_FLAG        0x8000
 
 static void secty(clip_struct &a, clip_struct &b)
@@ -3135,10 +3140,12 @@ static void update_tilemap_zoom(clip_struct cliprect, UINT16 *ram, INT32 destbmp
 					{
 						UINT16 pix = src[(srcx >> 29) & 1][(srcx >> 20) & 0x1ff];
 						srcx += srcxstep;
+						const INT32 opaquetile = BIT(pix, 13);
+						pix &= 0x1fff;
 						if ((pix & 0x0f) == 0)
 						{
-							/* a pixel of value 0 (color 0, pen 0) stays transparent (sonic's how to play screen) */
-							if (opaque && pix != 0)
+							/* only tiles with name bit 13 have an opaque pen 0 */
+							if (opaque && opaquetile)
 								pix |= OPAQUE_PEN0_FLAG;
 							else
 								pix = 0, transparent++;
@@ -3262,9 +3269,12 @@ static void update_tilemap_rowscroll(clip_struct cliprect, UINT16 *m_videoram, I
 					for (INT32 x = extents[0]; x < extents[1]; x++, srcx += srcxstep)
 					{
 						UINT16 pix = src[(srcx >> 9) & 1][srcx & 0x1ff];
+						const INT32 opaquetile = BIT(pix, 13);
+						pix &= 0x1fff;
 						if ((pix & 0x0f) == 0)
 						{
-							if (opaque)
+							/* only tiles with name bit 13 have an opaque pen 0 */
+							if (opaque && opaquetile)
 								pix |= OPAQUE_PEN0_FLAG;
 							else
 								pix = 0, transparent++;
@@ -4197,11 +4207,6 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 		sprdy = 1;
 	}
 
-	/* NBG layers with an opaque pen 0 ($31FF8E bits 8-11) */
-	/* hidemask: layers hidden below an opaque NBG0-1 pen 0 (everything but the background and opaque NBGs) */
-	const INT32 opaquemask = (BURN_ENDIAN_SWAP_INT16(((UINT16*)DrvVidRAM)[0x1ff8e/2]) >> 8) & 0x0f;
-	const INT32 hidemask = 0xff & ~(1 << MIXER_LAYER_BACKGROUND) & ~(opaquemask << MIXER_LAYER_NBG0);
-
 	/* loop over rows */
 	for (INT32 y = cliprect.nMiny; y <= cliprect.nMaxy; y++, spry += sprdy)
 	{
@@ -4224,9 +4229,6 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 			mixer_layer_info const *first;
 			INT32 laynum, firstpix;
 			INT32 shadow = 0;
-			mixer_layer_info const *opaque = NULL;
-			INT32 opaquepix = 0;
-			bool hidden = false;
 
 			/* first grab the current sprite pixel and determine the group */
 			INT32 sprpix = layerbase[MIXER_LAYER_SPRITES][sprx];
@@ -4241,23 +4243,11 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 				if (laynum != MIXER_LAYER_SPRITES)
 				{
 					firstpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]);
-
-					/* an opaque pen 0 replaces the background color and goes behind everything else;
-					   on NBG0-1 it also hides the tilemap layers below it that aren't opaque themselves
-					   (the sprites stay in front) */
-					if (hidden && BIT(hidemask, laynum))
-						continue;
-					if (firstpix & OPAQUE_PEN0_FLAG)
+					if ((firstpix & 0x1fff) != 0 || laynum == MIXER_LAYER_BACKGROUND || (firstpix & OPAQUE_PEN0_FLAG))
 					{
-						if (!opaque)
-							opaque = first, opaquepix = firstpix & 0x1fff;
-						if (laynum == MIXER_LAYER_NBG0 || laynum == MIXER_LAYER_NBG1)
-							hidden = true;
-						continue;
-					}
-					firstpix &= 0x1fff;
-					if (firstpix != 0 || laynum == MIXER_LAYER_BACKGROUND)
+						firstpix &= 0x1fff;
 						break;
+					}
 				}
 
 				/* sprite layers are special */
@@ -4275,12 +4265,8 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 				}
 			}
 
-			/* adjust the first pixel; an opaque pen 0 replaces the background color
-			   but keeps the background's color offset and blending (none) */
-			if (laynum == MIXER_LAYER_BACKGROUND && opaque)
-				firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(opaque->palbase + ((opaquepix >> opaque->mixshift) & 0xfff0)) & 0x3fff]);
-			else
-				firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(first->palbase + ((firstpix >> first->mixshift) & 0xfff0) + (firstpix & 0x0f)) & 0x3fff]);
+			/* adjust the first pixel */
+			firstpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(first->palbase + ((firstpix >> first->mixshift) & 0xfff0) + (firstpix & 0x0f)) & 0x3fff]);
 
 			/* compute R, G, B */
 			INT32 const *rgbdelta = &rgboffs[first->coloroffs][0];
@@ -4293,10 +4279,6 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 			{
 				mixer_layer_info const *second;
 				INT32 secondpix;
-				/* the highest priority opaque pen 0 may be above the first layer */
-				mixer_layer_info const *secondopaque = opaque;
-				INT32 secondopaquepix = opaquepix;
-				bool secondhidden = hidden;
 
 				/* now scan the layers to find the topmost non-transparent pixel */
 				for (second = first + 1; ; second++)
@@ -4307,19 +4289,11 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 					if (laynum != MIXER_LAYER_SPRITES)
 					{
 						secondpix = BURN_ENDIAN_SWAP_INT16(layerbase[laynum][x]);
-						if (secondhidden && BIT(hidemask, laynum))
-							continue;
-						if (secondpix & OPAQUE_PEN0_FLAG)
+						if ((secondpix & 0x1fff) != 0 || laynum == MIXER_LAYER_BACKGROUND || (secondpix & OPAQUE_PEN0_FLAG))
 						{
-							if (!secondopaque)
-								secondopaque = second, secondopaquepix = secondpix & 0x1fff;
-							if (laynum == MIXER_LAYER_NBG0 || laynum == MIXER_LAYER_NBG1)
-								secondhidden = true;
-							continue;
-						}
-						secondpix &= 0x1fff;
-						if (secondpix != 0 || laynum == MIXER_LAYER_BACKGROUND)
+							secondpix &= 0x1fff;
 							break;
+						}
 					}
 
 					/* sprite layers are special */
@@ -4342,10 +4316,7 @@ static void mix_all_layers(INT32 which, INT32 xoffs, const clip_struct cliprect,
 					(laynum != MIXER_LAYER_SPRITES || (first->sprblendmask & (1 << sprgroup))))
 				{
 					/* adjust the second pixel */
-					if (laynum == MIXER_LAYER_BACKGROUND && secondopaque)
-						secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(secondopaque->palbase + ((secondopaquepix >> secondopaque->mixshift) & 0xfff0)) & 0x3fff]);
-					else
-						secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(second->palbase + ((secondpix >> second->mixshift) & 0xfff0) + (secondpix & 0x0f)) & 0x3fff]);
+					secondpix = BURN_ENDIAN_SWAP_INT16(m_paletteram[(second->palbase + ((secondpix >> second->mixshift) & 0xfff0) + (secondpix & 0x0f)) & 0x3fff]);
 
 					/* compute first RGB */
 					r *= 7 - blendfactor;

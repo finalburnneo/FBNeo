@@ -286,7 +286,8 @@ static INT32 ConfigParseFile(TCHAR* pszFilename)
 				INT32 nCurrentAddress = 0;
 				bool bOK = true;
 				while (nCurrentAddress < CHEAT_MAX_ADDRESS) {
-					INT32 nCPU = 0, nAddress = 0, nValue = 0;
+					INT32 nCPU = 0, nValue = 0;
+					UINT32 nAddress = 0;
 
 					if (SkipComma(&s)) {
 						if (HW_GGENIE) {
@@ -314,7 +315,7 @@ static INT32 ConfigParseFile(TCHAR* pszFilename)
 							s = t;
 
 							SkipComma(&s);
-							nAddress = _tcstol(s, &t, 0);	// Address
+							nAddress = _tcstoll(s, &t, 0);	// Address
 							if (t == s) {
 								bOK = false;
 								CheatError(pszFilename, nLine, pCurrentCheat, _T("address omitted"), szLine);

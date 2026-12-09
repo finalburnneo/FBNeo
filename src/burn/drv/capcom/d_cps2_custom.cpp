@@ -169,17 +169,20 @@ static void Cps2PlusMapMemory()
 	SekSetWriteWordHandler(4, Cps2PlusObjectWriteWord);
 }
 
+// 512 KiB sound program: 30 banks, status bits 5-6 set. 1 MiB: 62 banks, bit 5 is a bank bit.
+static INT32 Cps2PlusSoundRom1M = 0;
+
 static UINT8 __fastcall Cps2PlusSoundRead(UINT16 a)
 {
-	if (a == 0xd007) return (QscRead() & 0x80) | 0x60 | QsndZGetBank();
+	if (a == 0xd007) return (QscRead() & 0x80) | (Cps2PlusSoundRom1M ? 0x40 : 0x60) | QsndZGetBank();
 	return QsndZRead(a);
 }
 
 static void __fastcall Cps2PlusSoundWrite(UINT16 a, UINT8 d)
 {
 	if (a == 0xd003) {
-		INT32 nBank = d & 0x1f;
-		QsndZSetBank(nBank < 30 ? nBank : 0);
+		INT32 nBank = d & (Cps2PlusSoundRom1M ? 0x3f : 0x1f);
+		QsndZSetBank(nBank < (Cps2PlusSoundRom1M ? 62 : 30) ? nBank : 0);
 		return;
 	}
 	QsndZWrite(a, d);
@@ -187,7 +190,8 @@ static void __fastcall Cps2PlusSoundWrite(UINT16 a, UINT8 d)
 
 static void Cps2PlusSoundInit()
 {
-	if (nCpsZRomLen == 0x80000) {
+	Cps2PlusSoundRom1M = nCpsZRomLen == 0x100000;
+	if (nCpsZRomLen == 0x80000 || nCpsZRomLen == 0x100000) {
 		ZetOpen(0);
 		ZetSetReadHandler(Cps2PlusSoundRead);
 		ZetSetWriteHandler(Cps2PlusSoundWrite);
@@ -257,7 +261,7 @@ static INT32 Cps2PlusCheckROMs(UINT32 nSampleMask)
 		switch (nType) {
 			case CPS2_PRG_68K:        nLimit = PROGRAM_SIZE_12M; break;
 			case CPS2_GFX:            nLimit = 0x4000000; break;
-			case CPS2_PRG_Z80:        nLimit = 0x80000; break;
+			case CPS2_PRG_Z80:        nLimit = 0x100000; break;
 			case CPS2_QSND:           nLimit = 0x2000000; break;
 			case CPS2_ENCRYPTION_KEY: nLimit = 0x14; break;
 			default: return 1;
@@ -278,7 +282,7 @@ static INT32 Cps2PlusCheckROMs(UINT32 nSampleMask)
 	}
 
 	if ((nSize[CPS2_PRG_68K] != 0x800000 && nSize[CPS2_PRG_68K] != PROGRAM_SIZE_12M) || nSize[CPS2_GFX] < 0x2000000 ||
-		(nSize[CPS2_PRG_Z80] != 0x40000 && nSize[CPS2_PRG_Z80] != 0x80000) ||
+		(nSize[CPS2_PRG_Z80] != 0x40000 && nSize[CPS2_PRG_Z80] != 0x80000 && nSize[CPS2_PRG_Z80] != 0x100000) ||
 		nSize[CPS2_ENCRYPTION_KEY] != 0x14 || (nGfxLane & 3)) return 1;
 	UINT32 nSamples = nSize[CPS2_QSND];
 	if (nSamples != 0x800000 && nSamples != 0x1000000 && nSamples != 0x2000000) return 1;

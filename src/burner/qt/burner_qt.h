@@ -273,6 +273,7 @@ extern INT32 nSupportDlgWidth, nSupportDlgHeight;
 extern TCHAR szNeoCDGamesDir[MAX_PATH], szNeoCDCoverDir[MAX_PATH], szNeoCDPreviewDir[MAX_PATH];
 INT32 SupportDirCreate(QWidget* pParent);
 extern bool bAlwaysCreateSupportFolders;
+extern bool bShowFrameTime;
 INT32 CreateROMInfo(QWidget* pParent);
 INT32 WriteGameAvb();
 void FreeROMInfo();

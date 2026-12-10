@@ -151,6 +151,7 @@ static void BurnerGameListCreateTemplate()
 	nBurnDrvActive = nOldDrvSelect;
 }
 
+
 static QString GltFilter()
 {
 	return QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_LOCAL_GL_FILTER, true)) + QStringLiteral(" (*.glt)");

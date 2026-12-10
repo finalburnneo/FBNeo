@@ -15,7 +15,7 @@ INT32 bAltPause = 0;
 INT32 bAlwaysDrawFrames = 0;
 
 bool bShowFPS = false;
-static UINT32 nDoFPS = 0;
+bool bShowFrameTime = false;
 
 static bool bMute = false;
 static INT32 nOldAudVolume;
@@ -53,6 +53,7 @@ void EmulatorAppDoFast(bool dofast) {
 	bAppDoFasttoggled = 0;
 }
 
+
 static INT64 AppTimeNs()
 {
 	struct timespec ts;
@@ -72,6 +73,7 @@ static void AppSleepNs(INT64 nNs)
 	ts.tv_nsec = nNs % 1000000000LL;
 	clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, NULL);
 }
+
 
 static void FpsLog()
 {
@@ -103,63 +105,233 @@ static void FpsLog()
 	}
 }
 
+#define FPS_NS						1000000000LL
 static INT64 nFpsLast = 0;
-static UINT32 nLastEmu;
+static UINT32 nFramesPresented = 0;
+static bool bFPSWindowStart = true;
+static bool bFPSWindowFast = false;
+static bool bFPSFirstUpdate = true;
+
+#define FPS_FIRST_UPDATE_MS			500
+#define FPS_CHANGE_FRAMES			1.5
+
+static TCHAR szFPSLastNormal[32] = _T("");
+static INT32 nFPSLastNormalColour = 0;
+
+#define FPS_SETTLE_FRAMES	5
+static INT32 nFPSSettle = 0;
+static INT64 nFPSLastCall = 0;
+
+#define FPS_HISTORY_SIZE	512
+#define FPS_HISTORY_SECS	4
+static INT64 nFPSHistTime[FPS_HISTORY_SIZE];
+static UINT32 nFPSHistCount[FPS_HISTORY_SIZE];
+static INT32 nFPSHistHead = 0;
+static INT32 nFPSHistSize = 0;
+
+static INT64 nFrameTimeSum = 0;
+static INT64 nFrameTimeMax = 0;
+static UINT32 nFrameTimeCount = 0;
+
+static void FrameTimeReset()
+{
+	nFrameTimeSum = 0;
+	nFrameTimeMax = 0;
+	nFrameTimeCount = 0;
+}
+
+static void FrameTimeAdd(INT64 nNs)
+{
+	nFrameTimeSum += nNs;
+	if (nNs > nFrameTimeMax) nFrameTimeMax = nNs;
+	nFrameTimeCount++;
+}
 
 static void PrintFPS(double fps)
 {
 	if (bShowFPS && bDrvOkay) {
 		TCHAR s[32];
-		_sntprintf(s, 32, _T("%2.2lf"), fps);
-		VidSNewShortMsg(s, 0xDFDFFF, 480, 0);
+		INT32 nColour = 0xDFDFFF;
+
+		if (bShowFrameTime && nFrameTimeCount) {
+			const double avg_ms = (double)nFrameTimeSum / nFrameTimeCount / 1e6;
+			const double max_ms = (double)nFrameTimeMax / 1e6;
+			const double budget_ms = (nBurnFPS > 0) ? (100000.0 / nBurnFPS) : (1000.0 / 60);
+
+			_sntprintf(s, 32, _T("%2.2lf  %.1f/%.1fms"), fps, avg_ms, max_ms);
+
+			if (!bAppDoFast && max_ms > budget_ms) nColour = 0xFF7F7F;
+		} else {
+			_sntprintf(s, 32, _T("%2.2lf"), fps);
+		}
+		s[31] = 0;
+
+		VidSNewShortMsg(s, nColour, 480, 0);
+
+		if (!bAppDoFast) {
+			_tcscpy(szFPSLastNormal, s);
+			nFPSLastNormalColour = nColour;
+		}
 	}
+}
+
+static void DisplayFPSRestart()
+{
+	FrameTimeReset();
+	nFpsLast = AppTimeNs();
+	bFPSWindowStart = true;
 }
 
 static void DisplayFPSInit(bool display)
 {
+	nFPSSettle = 0;
+	szFPSLastNormal[0] = 0;
+	DisplayFPSRestart();
+
 	if (display) {
 		const double fps = nBurnFPS / 100.0;
 		PrintFPS(fps);
 	}
-
-	nDoFPS = 0;
-	nFpsLast = AppTimeNs();
-	nLastEmu = nFramesEmulated;
 }
 
-static void DisplayFPS()
+static void DisplayFPSResync()
 {
-	INT64 now = AppTimeNs();
-	double dt = (double)(now - nFpsLast) / 1e9;
-	if (dt < 1.0) return;
+	nFPSSettle = FPS_SETTLE_FRAMES;
 
-	double fps = (nFramesEmulated - nLastEmu) / dt;
+	if (!bAppDoFast && bFPSWindowFast && bShowFPS && bDrvOkay && szFPSLastNormal[0]) {
+		VidSNewShortMsg(szFPSLastNormal, nFPSLastNormalColour, 480, 0);
+	}
+}
+
+static inline INT32 FPSHistIndex(INT32 i)
+{
+	return (nFPSHistHead - nFPSHistSize + i + FPS_HISTORY_SIZE * 2) % FPS_HISTORY_SIZE;
+}
+
+static void FPSHistAdd(INT64 nTime, UINT32 nCount)
+{
+	nFPSHistTime[nFPSHistHead] = nTime;
+	nFPSHistCount[nFPSHistHead] = nCount;
+	nFPSHistHead = (nFPSHistHead + 1) % FPS_HISTORY_SIZE;
+	if (nFPSHistSize < FPS_HISTORY_SIZE) nFPSHistSize++;
+}
+
+static void FPSHistDrop(INT32 nDrop)
+{
+	if (nDrop > nFPSHistSize) nDrop = nFPSHistSize;
+	nFPSHistSize -= nDrop;
+}
+
+static void FPSHistSeed(INT64 nSpan)
+{
+	if (nBurnFPS <= 0 || nFPSHistSize == 0 || nSpan <= 0) return;
+
+	const INT32 nOldest = FPSHistIndex(0);
+	const INT64 nTime = nFPSHistTime[nOldest];
+	const UINT32 nCount = nFPSHistCount[nOldest];
+
+	INT32 nSeed = (INT32)((double)nSpan * nBurnFPS / 100 / FPS_NS);
+	if (nSeed > FPS_HISTORY_SIZE - nFPSHistSize) nSeed = FPS_HISTORY_SIZE - nFPSHistSize;
+
+	for (INT32 i = 1; i <= nSeed; i++) {
+		nFPSHistSize++;
+		const INT32 n = FPSHistIndex(0);
+		nFPSHistTime[n] = nTime - (INT64)((double)FPS_NS * i * 100 / nBurnFPS);
+		nFPSHistCount[n] = nCount - i;
+	}
+}
+
+static double FPSHistRate(INT32 i, double* pdt)
+{
+	const INT32 a = FPSHistIndex(i);
+	const INT32 b = FPSHistIndex(nFPSHistSize - 1);
+	const double dt = (double)(nFPSHistTime[b] - nFPSHistTime[a]) / FPS_NS;
+	if (pdt) *pdt = dt;
+	return (dt > 0.0) ? (nFPSHistCount[b] - nFPSHistCount[a]) / dt : 0.0;
+}
+
+static void DisplayFPS(UINT32 nCount, bool bFast)
+{
+	const INT64 now = AppTimeNs();
+
+	if (nFPSSettle > 0) return;
+
+	const bool bNewWindow = bFPSWindowStart || bFast != bFPSWindowFast;
+	if (bNewWindow) {
+		bFPSWindowStart = false;
+		bFPSWindowFast = bFast;
+		bFPSFirstUpdate = true;
+		nFPSHistHead = 0;
+		nFPSHistSize = 0;
+		FrameTimeReset();
+		nFpsLast = now;
+	}
+
+	FPSHistAdd(now, nCount);
+
+	if (bNewWindow && !bFast) {
+		FPSHistSeed(FPS_NS * FPS_HISTORY_SECS);
+	}
+
+	const INT64 nSpan = FPS_NS * FPS_HISTORY_SECS;
+	while (nFPSHistSize > 2 && (now - nFPSHistTime[FPSHistIndex(0)]) > nSpan) {
+		FPSHistDrop(1);
+	}
+
+	const INT64 nFirst = FPS_NS * FPS_FIRST_UPDATE_MS / 1000;
+	const INT64 nUpdate = bFPSFirstUpdate ? nFirst : FPS_NS;
+	if ((now - nFpsLast) < nUpdate) return;
+	if (nFPSHistSize < 2) return;
+
+	{
+		INT32 nRecent = nFPSHistSize - 1;
+		while (nRecent > 0 && (now - nFPSHistTime[FPSHistIndex(nRecent - 1)]) <= FPS_NS) {
+			nRecent--;
+		}
+
+		double dtRecent = 0.0;
+		const double fpsRecent = FPSHistRate(nRecent, &dtRecent);
+
+		if (nRecent > 0 && dtRecent >= 0.5) {
+			const double fpsAll = FPSHistRate(0, NULL);
+			const double fTolerance = FPS_CHANGE_FRAMES / dtRecent;
+
+			if (fabs(fpsRecent - fpsAll) > fTolerance) {
+				FPSHistDrop(nRecent);
+				if (!bFast && nBurnFPS > 0 && fabs(fpsRecent - nBurnFPS / 100.0) <= fTolerance) {
+					FPSHistSeed(nSpan - (INT64)(dtRecent * FPS_NS));
+				}
+			}
+		}
+	}
+
+	double fps = FPSHistRate(0, NULL);
 
 	PrintFPS(fps);
+	FrameTimeReset();
 
+	bFPSFirstUpdate = false;
 	nFpsLast = now;
-	nLastEmu = nFramesEmulated;
 }
 
 static void DisplayFPSCheckState()
 {
 	static int bLastFast = -1, bLastPause = -1;
-	static INT64 nLastCall = 0;
-	static int timer = 0;
 
-	INT64 now = AppTimeNs();
+	const INT64 now = AppTimeNs();
 
-	const bool bStalled = nLastCall && (now - nLastCall) > 100000000LL;
-	nLastCall = now;
+	const bool bStalled = nFPSLastCall && (now - nFPSLastCall) > FPS_NS / 10;
+	nFPSLastCall = now;
 
 	if (bStalled || bAppDoFast != bLastFast || bRunPause != bLastPause) {
-		timer = 30;
+		DisplayFPSResync();
 		bLastFast  = bAppDoFast;
 		bLastPause = bRunPause;
 	}
-	if (timer > 0) {
-		timer--;
-		DisplayFPSInit(true);
+	if (nFPSSettle > 0) {
+		if (--nFPSSettle == 0) {
+			DisplayFPSRestart();
+		}
 	}
 }
 
@@ -188,10 +360,10 @@ static void CheckSystemMacros()
 		int bPrevAppDoFast = bAppDoFast;
 		if (macroSystemFFWD) {
 			bAppDoFast = 1; prevFFWD = 1;
-			if (!bPrevAppDoFast) DisplayFPSInit(true);
+			if (!bPrevAppDoFast) DisplayFPSResync();
 		} else if (prevFFWD) {
 			bAppDoFast = 0; prevFFWD = 0;
-			if (bPrevAppDoFast) DisplayFPSInit(true);
+			if (bPrevAppDoFast) DisplayFPSResync();
 		}
 
 		if (macroSystemFrame) {
@@ -304,6 +476,10 @@ INT32 RunFrame(INT32 bDraw, INT32 bPause)
 	if (bPrevDraw && !bPause) {
 		RunPacePresent();
 		VidPaint(0);
+
+		if (bShowFPS && !bAppDoFast) {
+			DisplayFPS(++nFramesPresented, false);
+		}
 	}
 
 	flippy++;
@@ -322,6 +498,8 @@ INT32 RunFrame(INT32 bDraw, INT32 bPause)
 			VidPaint(2);
 		}
 	} else {
+		const bool bFrameTiming = bShowFPS && bShowFrameTime;
+		const INT64 nFrameStart = bFrameTiming ? AppTimeNs() : 0;
 
 		nFramesEmulated++;
 		nCurrentFrame++;
@@ -384,10 +562,13 @@ INT32 RunFrame(INT32 bDraw, INT32 bPause)
 		}
 
 		if (bShowFPS) {
-			if (nDoFPS < nFramesRendered) {
-				DisplayFPS();
-				nDoFPS = nFramesRendered + ((bAppDoFast) ? 15 : 30);
-			}
+			const INT64 nFrameEnd = AppTimeNs();
+			if (bFrameTiming) FrameTimeAdd(nFrameEnd - nFrameStart);
+			nFPSLastCall = nFrameEnd;
+		}
+
+		if (bShowFPS && bAppDoFast) {
+			DisplayFPS(nFramesEmulated, true);
 		}
 
 		FpsLog();
@@ -547,6 +728,7 @@ static INT32 RunExit()
 	return 0;
 }
 
+
 static void RunToggleMute()
 {
 	TCHAR buffer[60];
@@ -648,7 +830,7 @@ static void RunHandleHotkey(INT32 nAction)
 			}
 
 			if (bOldAppDoFast != bAppDoFast) {
-				DisplayFPSInit(true);
+				DisplayFPSResync();
 			}
 			break;
 		}
@@ -721,7 +903,7 @@ void RunHotkeyKeyUp(UINT32 nVK)
 			bAppDoFast = 0;
 		bAppDoFasttoggled = 0;
 		if (bOldAppDoFast != bAppDoFast) {
-			DisplayFPSInit(true);
+			DisplayFPSResync();
 		}
 	}
 }

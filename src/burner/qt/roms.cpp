@@ -66,6 +66,7 @@ static void CreateRomDatName(TCHAR* szRomDat)
 	_stprintf(szRomDat, _T("config/fbneo.roms.dat"));
 }
 
+
 static void SetTransientForGame(QDialog* pDlg)
 {
 	ScrnPrepareDialog(pDlg);
@@ -166,6 +167,7 @@ INT32 RomsDirCreate(QWidget* pParent)
 
 	return 0;
 }
+
 
 static char*   GameAvScanned = NULL;
 static UINT32* ScanList      = NULL;

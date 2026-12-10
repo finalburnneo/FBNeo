@@ -155,6 +155,7 @@ INT32 PlatformAvailable(INT32 nPlatform)
 	return 0;
 }
 
+
 struct CDScanContext {
 	std::atomic<bool> bCancel { false };
 	std::atomic<bool> bDone { false };

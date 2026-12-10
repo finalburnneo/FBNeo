@@ -20,6 +20,7 @@ static void CreateConfigName(TCHAR* szConfig)
 	return;
 }
 
+
 SubDirInfo _SubDirInfo[DIRS_MAX];
 static std::thread LSDThreads[DIRS_MAX];
 
@@ -232,6 +233,7 @@ INT32 ConfigAppLoad()
 		VAR(bAlwaysCreateSupportFolders);
 		VAR(bAutoPause);
 		VAR(nVidSDisplayStatus);
+		VAR(bShowFrameTime);
 		VAR(bAutoLoadGameList);
 		STR(szPlaceHolder);
 		VAR(uiOwnerDrawActive);
@@ -548,6 +550,8 @@ INT32 ConfigAppSave()
 	VAR(bAutoPause);
 	_ftprintf(h, _T("\n// 1 = display pause/record/replay/kaillera icons in the upper right corner of the display\n"));
 	VAR(nVidSDisplayStatus);
+	_ftprintf(h, _T("\n// If non-zero, show the frame time (average/worst ms) next to the fps counter\n"));
+	VAR(bShowFrameTime);
 	_ftprintf(h, _T("\n// If non-zero, load game selection dialog at program start.\n"));
 	VAR(bAutoLoadGameList);
 

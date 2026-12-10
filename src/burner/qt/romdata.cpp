@@ -817,6 +817,7 @@ static bool StrToUint(const TCHAR* str, UINT32* result) {
 	return true;
 }
 
+
 TCHAR* AdaptiveEncodingReads(const TCHAR* pszFileName)
 {
 	FILE* fp = _tfopen(pszFileName, _T("rb"));
@@ -836,6 +837,7 @@ TCHAR* AdaptiveEncodingReads(const TCHAR* pszFileName)
 	static TCHAR szRet[] = _T("r");
 	return szRet;
 }
+
 
 #define DELIM_TOKENS_NAME	_T(" \t\r\n,%:|{}")
 
@@ -1276,6 +1278,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 		fclose(fp); return NULL;
 	}
 	memset(pDatListInfo, 0, sizeof(DatListInfo));
+
 
 	TCHAR szBuf[MAX_PATH] = { 0 };
 	TCHAR* pszBuf = NULL, * pszLabel = NULL, * pszInfo = NULL;

@@ -42,6 +42,7 @@ void InpDIPSWResetDIPs()
 	}
 }
 
+
 static UINT8 nPrevDIPSettings[8];
 static UINT32 nDIPGroup;
 

@@ -20,5 +20,5 @@ drivers = {
     'd_tunit.cpp': ['6821pia', 'adsp2100', 'dac', 'hc55516', 'm6809', 'msm6295', 'tms34010', 'ym2151', 'z80'],
     'd_wunit.cpp': ['6821pia', 'adsp2100', 'dac', 'hc55516', 'm6809', 'msm6295', 'tms34010', 'ym2151', 'z80'],
     'd_xunit.cpp': ['6821pia', 'adsp2100', 'dac', 'hc55516', 'm6809', 'msm6295', 'tms34010', 'ym2151', 'z80'],
-    'd_yunit.cpp': ['6821pia', 'adsp2100', 'dac', 'hc55516', 'm6809', 'msm6295', 'tms34010', 'ym2151', 'z80'],
+    'd_yunit.cpp': ['6821pia', 'adsp2100', 'dac', 'hc55516', 'm6809', 'midcvsd', 'msm6295', 'tms34010', 'ym2151', 'z80'],
 }

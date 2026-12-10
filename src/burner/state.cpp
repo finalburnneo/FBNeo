@@ -369,13 +369,22 @@ INT32 FileExists(const TCHAR *fileName)
     return (dwAttrib != INVALID_FILE_ATTRIBUTES &&
             !(dwAttrib & FILE_ATTRIBUTE_DIRECTORY));
 }
+#elif defined (BUILD_QT)
+#include <sys/stat.h>
+static INT32 FileExists(const TCHAR *fileName)
+{
+	struct stat st;
+	return (stat(fileName, &st) == 0 && S_ISREG(st.st_mode));
+}
+#define DeleteFileW(a)	remove(a)
+#define MoveFileW(a, b)	rename(a, b)
 #endif
 
 #define MAX_STATEBACKUPS 10
 // SaveState Undo - restores the last savestate backup file. Windows-only at the moment.
 INT32 BurnStateUNDO(TCHAR* szName)
 {
-#ifdef BUILD_WIN32
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
          /*
          Savestate Undo
          derp.fs.backup0 -> derp.fs
@@ -431,7 +440,7 @@ INT32 BurnStateSave(TCHAR* szName, INT32 bAll)
 		return 0;										// Don't return an error code
 	}
 
-#ifdef BUILD_WIN32
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 	/*
 	 Save State backups - used in conjunction with BurnStateUNDO();
 	 derp.fs -> derp.fs.backup

@@ -72,6 +72,7 @@ QString FromA(const char* s)
 	return QString::fromUtf8(s ? s : "");
 }
 
+
 class InpdDialog : public QDialog
 {
 public:
@@ -808,6 +809,7 @@ public:
 	}
 };
 
+
 class InpsDialog : public QDialog
 {
 public:
@@ -1209,6 +1211,7 @@ public:
 				return;
 			}
 
+
 			nInputCode = nFind;
 			UpdateControl(nInputCode);
 
@@ -1238,6 +1241,7 @@ public:
 		}
 	}
 };
+
 
 class InpcDialog : public QDialog
 {
@@ -1458,6 +1462,7 @@ bool InputDialogKeyFilter::eventFilter(QObject* pObj, QEvent* pEvent)
 }
 
 }
+
 
 INT32 InpdCreate()
 {

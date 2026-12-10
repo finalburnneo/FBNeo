@@ -2250,6 +2250,8 @@ static INT32 myangelInit()
 	x1010_set_route(BURN_SND_X1010_ROUTE_1, 1.00, BURN_SND_ROUTE_LEFT);
 	x1010_set_route(BURN_SND_X1010_ROUTE_2, 1.00, BURN_SND_ROUTE_RIGHT);
 
+	SetVideoTiming(32530470.0 / 4, 0x200, 0x105); // 60.1605 hz (60.1602 measured with scaler)
+
 	DrvDoReset();	
 
 	return 0;

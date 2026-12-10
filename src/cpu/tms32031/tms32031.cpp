@@ -48,10 +48,18 @@
 
 static inline int tms_clz(uint32_t v)
 {
-	int n = 0;
 	if (v == 0) return 32;
+#if defined(__GNUC__) || defined(__clang__)
+	return __builtin_clz(v);
+#elif defined(_MSC_VER)
+	unsigned long idx;
+	_BitScanReverse(&idx, v);
+	return 31 - (int)idx;
+#else
+	int n = 0;
 	while ((v & 0x80000000) == 0) { v <<= 1; n++; }
 	return n;
+#endif
 }
 
 static inline int tms_clo(uint32_t v)
@@ -81,6 +89,10 @@ template <typename T> static inline T tms_clamp(T v, T lo, T hi)
 
 static UINT32 **tms_read_map = NULL;
 static UINT32 **tms_write_map = NULL;
+static UINT32 *tms_low_read[0x1000 >> TMS_PAGE_SHIFT];	// what's mapped below 0x1000 (hidden by the boot rom in mcbl mode)
+static void tms_update_low_pages();
+static UINT32 tms_fetch_page = ~0;		// opcode fetch: the last page fetched from (directly mapped), ~0 = none
+static UINT32 *tms_fetch_ptr = NULL;
 static UINT32 (*tms_read_handler)(UINT32) = NULL;
 static void (*tms_write_handler)(UINT32, UINT32) = NULL;
 static void (*tms_iack_handler)(UINT32, INT32) = NULL;
@@ -787,10 +799,19 @@ public:
 	void trap(int trapnum);
 
 	// tables
-	static void (tms320c3x_device::*const s_tms320c3x_ops[])(uint32_t op);
-	static uint32_t (tms320c3x_device::*const s_indirect_d[0x20])(uint32_t, uint8_t);
-	static uint32_t (tms320c3x_device::*const s_indirect_1[0x20])(uint32_t, uint8_t);
-	static uint32_t (tms320c3x_device::*const s_indirect_1_def[0x20])(uint32_t, uint8_t, uint32_t *&);
+	// the opcode and addressing mode tables hold plain function pointers (calling
+	// through a pointer to member function costs more), each one a thunk that
+	// calls the member function directly (so it can be inlined into it)
+	typedef void (*op_func)(tms320c3x_device *, uint32_t);
+	typedef uint32_t (*ind_func)(tms320c3x_device *, uint32_t, uint8_t);
+	typedef uint32_t (*inddef_func)(tms320c3x_device *, uint32_t, uint8_t, uint32_t *&);
+	template<void (tms320c3x_device::*F)(uint32_t)> static void op_thunk(tms320c3x_device *t, uint32_t op) { (t->*F)(op); }
+	template<uint32_t (tms320c3x_device::*F)(uint32_t, uint8_t)> static uint32_t ind_thunk(tms320c3x_device *t, uint32_t op, uint8_t ar) { return (t->*F)(op, ar); }
+	template<uint32_t (tms320c3x_device::*F)(uint32_t, uint8_t, uint32_t *&)> static uint32_t inddef_thunk(tms320c3x_device *t, uint32_t op, uint8_t ar, uint32_t *&d) { return (t->*F)(op, ar, d); }
+	static const op_func s_tms320c3x_ops[];
+	static const ind_func s_indirect_d[0x20];
+	static const ind_func s_indirect_1[0x20];
+	static const inddef_func s_indirect_1_def[0x20];
 };
 
 static tms320c3x_device *tms = NULL;
@@ -917,11 +938,13 @@ static inline uint32_t boot_rom_read(uint32_t addr)
 
 TMS_FORCEINLINE uint32_t tms320c3x_device::RMEM(uint32_t addr)
 {
-	addr &= 0xffffff;
-	if (m_mcbl_mode && addr < 0x1000) return boot_rom_read(addr);
-
-	UINT32 *p = tms_read_map[addr >> TMS_PAGE_SHIFT];
+	UINT32 *p = tms_read_map[(addr >> TMS_PAGE_SHIFT) & (TMS_PAGE_COUNT - 1)];
 	if (p) return BURN_ENDIAN_SWAP_INT32(p[addr & TMS_PAGE_MASK]);
+
+	addr &= 0xffffff;
+
+	// slow path (the pages below 0x1000 are left unmapped in mcbl mode, see tms_update_low_pages())
+	if (m_mcbl_mode && addr < 0x1000) return boot_rom_read(addr);
 
 	if (addr == 0x808064) return m_primary_bus_control;
 	if ((addr & 0xffff00) == 0x808000) return 0; // other internal peripherals (unused)
@@ -932,6 +955,16 @@ TMS_FORCEINLINE uint32_t tms320c3x_device::RMEM(uint32_t addr)
 
 TMS_FORCEINLINE uint32_t tms320c3x_device::ROPCODE(uint32_t pc)
 {
+	UINT32 page = (pc >> TMS_PAGE_SHIFT) & (TMS_PAGE_COUNT - 1);
+	if (page == tms_fetch_page) return BURN_ENDIAN_SWAP_INT32(tms_fetch_ptr[pc & TMS_PAGE_MASK]);
+
+	UINT32 *p = tms_read_map[page];
+	if (p) {
+		tms_fetch_page = page;
+		tms_fetch_ptr = p;
+		return BURN_ENDIAN_SWAP_INT32(p[pc & TMS_PAGE_MASK]);
+	}
+
 	return RMEM(pc);
 }
 
@@ -1137,7 +1170,7 @@ int tms320c3x_device::execute_run_cycles(int cycles)
 
 		while (m_icount > 0)
 		{
-			if ((IREG(TMR_ST) & RMFLAG) && m_pc == IREG(TMR_RE) + 1)
+			if (m_pc == IREG(TMR_RE) + 1 && (IREG(TMR_ST) & RMFLAG))
 			{
 				if ((int32_t)--IREG(TMR_RC) >= 0)
 					m_pc = IREG(TMR_RS);
@@ -1188,6 +1221,9 @@ void tms32031Init()
 	tms_read_map = (UINT32**)BurnMalloc(TMS_PAGE_COUNT * sizeof(UINT32*));
 	tms_write_map = (UINT32**)BurnMalloc(TMS_PAGE_COUNT * sizeof(UINT32*));
 	memset(tms_read_map, 0, TMS_PAGE_COUNT * sizeof(UINT32*));
+	memset(tms_low_read, 0, sizeof(tms_low_read));
+	tms_fetch_page = ~0;
+	tms_fetch_ptr = NULL;
 	memset(tms_write_map, 0, TMS_PAGE_COUNT * sizeof(UINT32*));
 
 	tms_read_handler = NULL;
@@ -1219,9 +1255,20 @@ void tms32031Exit()
 	BurnFree(tms_write_map);
 }
 
+// in mcbl mode the boot rom sits below 0x1000: those pages are left out of the
+// read map so the fast path in RMEM() doesn't have to check for it
+static void tms_update_low_pages()
+{
+	tms_fetch_page = ~0;	// the map changed
+
+	for (INT32 i = 0; i < (0x1000 >> TMS_PAGE_SHIFT); i++)
+		tms_read_map[i] = tms->m_mcbl_mode ? NULL : tms_low_read[i];
+}
+
 void tms32031SetMCBL(INT32 nMode)
 {
 	tms->m_mcbl_mode = (nMode != 0);
+	tms_update_low_pages();
 }
 
 void tms32031Reset()
@@ -1296,9 +1343,14 @@ void tms32031MapMemory(UINT32 *pMemory, UINT32 nStart, UINT32 nEnd, INT32 nType)
 {
 	for (UINT32 a = nStart & ~TMS_PAGE_MASK; a <= nEnd && a < 0x1000000; a += TMS_PAGE_SIZE) {
 		UINT32 *p = pMemory ? (pMemory + (a - (nStart & ~TMS_PAGE_MASK))) : NULL;
-		if (nType & MAP_READ) tms_read_map[a >> TMS_PAGE_SHIFT] = p;
+		if (nType & MAP_READ) {
+			tms_read_map[a >> TMS_PAGE_SHIFT] = p;
+			if (a < 0x1000) tms_low_read[a >> TMS_PAGE_SHIFT] = p;
+		}
 		if (nType & MAP_WRITE) tms_write_map[a >> TMS_PAGE_SHIFT] = p;
 	}
+
+	tms_update_low_pages();
 }
 
 void tms32031SetReadHandler(UINT32 (*pHandler)(UINT32))
@@ -1340,6 +1392,8 @@ INT32 tms32031Scan(INT32 nAction)
 {
 	if (nAction & ACB_DRIVER_DATA) {
 		ScanVar(&tms->m_pc, STRUCT_SIZE_HELPER(tms320c3x_device, m_total_cycles), "tms32031 regs");
+
+		if (nAction & ACB_WRITE) tms_update_low_pages();
 	}
 
 	return 0;

@@ -107,6 +107,17 @@ static UINT32 *DrvPalette;
 static UINT32 *DrvFrameBuf;
 static UINT8 *DrvPriMap;
 static UINT16 *DrvMixBitmap;
+static UINT8 *DrvTextMap;
+
+// hi-res rendering: the polygons and sprites are drawn at render_w x render_h, the text layer
+// stays at 640x480 and is scaled when mixed (fake dips, read at start)
+static INT32 hires_mode = 0;		// 0 = native
+static INT32 hires_sharp = 0;
+static double hires_scale = 1.0;
+static INT32 render_w = 640;
+static INT32 render_h = 480;
+static INT32 *HiresMapX, *HiresMapY;	// first (or nearest) native pixel of each output one
+static UINT16 *HiresWX, *HiresWY;		// and how much of it the output pixel covers (/256)
 static UINT8 DrvRecalc;
 
 // unpacked texture lookup
@@ -1813,10 +1824,7 @@ static inline INT32 round_coordinate(double value)
 	return ipart + ((value - ipart >= 0.5) ? 1 : 0);
 }
 
-// part / nparts: a render thread only draws its share of the rows, 8 row bands dealt out in turn
-#define ROW_IS_MINE(y)	(nparts <= 1 || (((y) >> 3) % nparts) == part)
-
-static void render_triangle(const s22_rect &cliprect, s22_scanline_cb callback, INT32 paramcount, const s22_vertex *_v1, const s22_vertex *_v2, const s22_vertex *_v3, const s22_object *extra, INT32 part = 0, INT32 nparts = 1)
+static void render_triangle(const s22_rect &cliprect, s22_scanline_cb callback, INT32 paramcount, const s22_vertex *_v1, const s22_vertex *_v2, const s22_vertex *_v3, const s22_object *extra)
 {
 	const s22_vertex *v1 = _v1;
 	const s22_vertex *v2 = _v2;
@@ -1883,8 +1891,6 @@ static void render_triangle(const s22_rect &cliprect, s22_scanline_cb callback, 
 
 	for (INT32 curscan = v1yclip; curscan < v3yclip; curscan++)
 	{
-		if (!ROW_IS_MINE(curscan)) continue;
-
 		double fully = (double)curscan + 0.5;
 		double startx = v1->x + (fully - v1->y) * dxdy_v1v3;
 		double stopx;
@@ -1918,7 +1924,7 @@ static void render_triangle(const s22_rect &cliprect, s22_scanline_cb callback, 
 	}
 }
 
-static void render_polygon(const s22_rect &cliprect, s22_scanline_cb callback, INT32 paramcount, INT32 numverts, const s22_vertex *v, const s22_object *extra, INT32 part = 0, INT32 nparts = 1)
+static void render_polygon(const s22_rect &cliprect, s22_scanline_cb callback, INT32 paramcount, INT32 numverts, const s22_vertex *v, const s22_object *extra)
 {
 	INT32 minv = 0;
 	INT32 maxv = 0;
@@ -1997,8 +2003,6 @@ static void render_polygon(const s22_rect &cliprect, s22_scanline_cb callback, I
 
 	for (INT32 curscan = minyclip; curscan < maxyclip; curscan++)
 	{
-		if (!ROW_IS_MINE(curscan)) continue;	// the edges catch up on the next row drawn
-
 		double fully = (double)curscan + 0.5;
 		while (fully > ledge->v2->y && fully < v[maxv].y)
 			++ledge;
@@ -2192,8 +2196,8 @@ static void renderscanline_sprite(INT32 scanline, const s22_extent *extent, cons
 	const INT32 fogfactor = 0xff - extra->fogfactor;
 	const INT32 fadefactor = 0xff - extra->fadefactor;
 	const UINT8 *source = extra->source + y_index * extra->line_modulo;
-	UINT32 *dest = DrvFrameBuf + scanline * 640;
-	UINT8 *primap = DrvPriMap + scanline * 640;
+	UINT32 *dest = DrvFrameBuf + scanline * render_w;
+	UINT8 *primap = DrvPriMap + scanline * render_w;
 
 	for (INT32 x = extent->startx; x < extent->stopx; x++)
 	{
@@ -2230,16 +2234,18 @@ static void renderscanline_sprite(INT32 scanline, const s22_extent *extent, cons
 
 // render threads (thready.h)
 //
-// While the scene is drawn the polygons and sprites are only recorded, then the main thread and
-// the workers each replay the whole list in order, every one drawing its own share of the rows.
-// Every pixel still gets the same draws in the same order: the output doesn't depend on the
-// number of threads.
+// While the scene is drawn the polygons and sprites are only recorded. Then the frame is made
+// in bands of rows, dealt out to the main thread and the workers as they become free: each
+// band is cleared, gets the whole list drawn in order (clipped to it) and is mixed. Every
+// pixel still gets the same draws in the same order: the output doesn't depend on the number
+// of threads.
 
-#define S22_MAX_PARTS	8
+#define S22_MAX_WORKERS	31
 
 struct s22_drawcmd
 {
 	s22_rect clip;
+	INT32 ymin, ymax;			// rows drawn, ymax excluded
 	s22_scanline_cb callback;
 	INT32 paramcount;
 	INT32 numverts;				// 3: triangle
@@ -2250,43 +2256,46 @@ struct s22_drawcmd
 static s22_drawcmd *draw_cmds = NULL;
 static INT32 draw_cmd_count = 0;
 static INT32 draw_cmd_max = 0;
-static INT32 draw_deferred = 0;
 
-static threadystruct render_workers[S22_MAX_PARTS - 1];
+static threadystruct render_workers[S22_MAX_WORKERS];
 static INT32 render_worker_count = 0;
-static INT32 render_parts = 1;
 
-static void draw_list_part(INT32 part)
+static void (*band_job)(INT32 y0, INT32 y1) = NULL;
+static INT32 band_height = 8;
+static INT32 band_count = 0;
+static volatile INT32 band_next = 0;
+
+static void band_worker()
 {
-	for (INT32 i = 0; i < draw_cmd_count; i++)
+	for (;;)
 	{
-		const s22_drawcmd *c = &draw_cmds[i];
+		const INT32 b = thready_fetch_add(&band_next, 1);
+		if (b >= band_count) break;
 
-		if (c->numverts == 3)
-			render_triangle(c->clip, c->callback, c->paramcount, &c->v[0], &c->v[1], &c->v[2], &c->extra, part, render_parts);
-		else
-			render_polygon(c->clip, c->callback, c->paramcount, c->numverts, c->v, &c->extra, part, render_parts);
+		const INT32 y0 = b * band_height;
+		band_job(y0, std::min(y0 + band_height, render_h));
 	}
 }
 
-template <INT32 N>
-static void render_worker()
+// runs job on all the rows, split between the threads
+static void run_bands(void (*job)(INT32 y0, INT32 y1))
 {
-	draw_list_part(N + 1);
-}
+	band_job = job;
+	band_next = 0;
 
-static void (*const render_worker_cb[S22_MAX_PARTS - 1])() = {
-	render_worker<0>, render_worker<1>, render_worker<2>, render_worker<3>, render_worker<4>, render_worker<5>, render_worker<6>
-};
+	for (INT32 i = 0; i < render_worker_count; i++) render_workers[i].notify();
+	band_worker();
+	for (INT32 i = 0; i < render_worker_count; i++) render_workers[i].notify_wait();
+}
 
 static void render_threads_init()
 {
 	render_worker_count = thready_cpu_count() - 1;
-	if (render_worker_count > S22_MAX_PARTS - 1) render_worker_count = S22_MAX_PARTS - 1;
+	if (render_worker_count > S22_MAX_WORKERS) render_worker_count = S22_MAX_WORKERS;
 	if (render_worker_count < 0) render_worker_count = 0;
 
 	for (INT32 i = 0; i < render_worker_count; i++) {
-		render_workers[i].init(render_worker_cb[i]);
+		render_workers[i].init(band_worker);
 		if (!render_workers[i].is_threaded()) {
 			render_workers[i].exit();
 			render_worker_count = i;
@@ -2294,7 +2303,11 @@ static void render_threads_init()
 		}
 	}
 
-	render_parts = render_worker_count + 1;
+	// a few bands per thread, so the faster ones can take more of them
+	band_height = render_h / ((render_worker_count + 1) * 4);
+	if (band_height < 8) band_height = 8;
+	band_count = (render_h + band_height - 1) / band_height;
+
 	draw_cmd_count = 0;
 }
 
@@ -2302,24 +2315,51 @@ static void render_threads_exit()
 {
 	for (INT32 i = 0; i < render_worker_count; i++) render_workers[i].exit();
 	render_worker_count = 0;
-	render_parts = 1;
 
 	BurnFree(draw_cmds);
 	draw_cmd_max = 0;
 	draw_cmd_count = 0;
 }
 
-// draws (or records, while the scene is deferred) a triangle or polygon
-static void submit_draw(const s22_rect &clip, s22_scanline_cb callback, INT32 paramcount, INT32 numverts, const s22_vertex *v, const s22_object *extra)
+// first output pixel with its centre at or after native position n
+static inline INT32 hires_edge(INT32 n)
 {
-	if (!draw_deferred)
+	return (INT32)ceil(n * hires_scale - 0.5);
+}
+
+// records a triangle or polygon, drawn by draw_list_band()
+static void submit_draw(const s22_rect &native_clip, s22_scanline_cb callback, INT32 paramcount, INT32 numverts, const s22_vertex *native_v, const s22_object *extra)
+{
+	s22_rect clip = native_clip;
+	const s22_vertex *v = native_v;
+	s22_vertex hires_v[8];
+
+	// everything is drawn through here: scale the native screen coordinates
+	if (hires_mode)
 	{
-		if (numverts == 3)
-			render_triangle(clip, callback, paramcount, &v[0], &v[1], &v[2], extra);
-		else
-			render_polygon(clip, callback, paramcount, numverts, v, extra);
-		return;
+		clip.min_x = hires_edge(native_clip.min_x);
+		clip.max_x = hires_edge(native_clip.max_x + 1) - 1;
+		clip.min_y = hires_edge(native_clip.min_y);
+		clip.max_y = hires_edge(native_clip.max_y + 1) - 1;
+
+		for (INT32 i = 0; i < numverts; i++)
+		{
+			hires_v[i] = native_v[i];
+			hires_v[i].x *= hires_scale;
+			hires_v[i].y *= hires_scale;
+		}
+		v = hires_v;
 	}
+
+	double miny = v[0].y, maxy = v[0].y;
+	for (INT32 i = 1; i < numverts; i++)
+	{
+		if (v[i].y < miny) miny = v[i].y;
+		if (v[i].y > maxy) maxy = v[i].y;
+	}
+	const INT32 ymin = std::max(round_coordinate(miny), clip.min_y);
+	const INT32 ymax = std::min(round_coordinate(maxy), clip.max_y + 1);
+	if (ymin >= ymax) return;
 
 	if (draw_cmd_count == draw_cmd_max)
 	{
@@ -2332,6 +2372,8 @@ static void submit_draw(const s22_rect &clip, s22_scanline_cb callback, INT32 pa
 
 	s22_drawcmd *c = &draw_cmds[draw_cmd_count++];
 	c->clip = clip;
+	c->ymin = ymin;
+	c->ymax = ymax;
 	c->callback = callback;
 	c->paramcount = paramcount;
 	c->numverts = numverts;
@@ -2339,24 +2381,22 @@ static void submit_draw(const s22_rect &clip, s22_scanline_cb callback, INT32 pa
 	c->extra = *extra;
 }
 
-static void draw_list_start()
+static void draw_list_band(INT32 y0, INT32 y1)
 {
-	draw_cmd_count = 0;
-	draw_deferred = (render_worker_count > 0);
-}
+	for (INT32 i = 0; i < draw_cmd_count; i++)
+	{
+		const s22_drawcmd *c = &draw_cmds[i];
+		if (c->ymax <= y0 || c->ymin >= y1) continue;
 
-static void draw_list_finish()
-{
-	if (!draw_deferred) return;
-	draw_deferred = 0;
+		s22_rect clip = c->clip;
+		clip.min_y = std::max(clip.min_y, y0);
+		clip.max_y = std::min(clip.max_y, y1 - 1);
 
-	if (draw_cmd_count == 0) return;
-
-	for (INT32 i = 0; i < render_worker_count; i++) render_workers[i].notify();
-	draw_list_part(0);
-	for (INT32 i = 0; i < render_worker_count; i++) render_workers[i].notify_wait();
-
-	draw_cmd_count = 0;
+		if (c->numverts == 3)
+			render_triangle(clip, c->callback, c->paramcount, &c->v[0], &c->v[1], &c->v[2], &c->extra);
+		else
+			render_polygon(clip, c->callback, c->paramcount, c->numverts, c->v, &c->extra);
+	}
 }
 
 static void dispatch_scanline_poly(s22_scanline_cb callback, INT32 clipverts, const s22_vertex *clipv, const s22_object *extra)
@@ -2670,8 +2710,6 @@ static void render_scene()
 
 	std::sort(scene_order, scene_order + scene_count, scene_compare);
 
-	draw_list_start();
-
 	for (INT32 i = 0; i < scene_count; i++)
 	{
 		s22_scenenode *node = &scene_nodes[scene_order[i]];
@@ -2687,8 +2725,6 @@ static void render_scene()
 				break;
 		}
 	}
-
-	draw_list_finish();
 
 	scene_count = 0;
 	scene_seq = 0;
@@ -3504,9 +3540,12 @@ static UINT16 tilemapattr_read(INT32 offset)
 
 static UINT8 text_line_used[480]; // lines with visible text layer pixels (not saved, rebuilt every frame)
 
-static void draw_text_layer_bitmap(INT32 pri_value, INT32 pri_mask)
+// the text layer is drawn at the native resolution: DrvMixBitmap has its pens and DrvTextMap
+// where it has pixels (the polygon priority bits stay in DrvPriMap, at the output resolution)
+static void draw_text_layer_bitmap()
 {
 	memset(text_line_used, 0, sizeof(text_line_used));
+	memset(DrvTextMap, 0, 640 * 480);
 
 	update_text_rowscroll();
 	const INT32 scroll_y = tilemapattr[1] & 0x3ff;
@@ -3517,7 +3556,7 @@ static void draw_text_layer_bitmap(INT32 pri_value, INT32 pri_mask)
 		const INT32 scroll_x = (y >= 4) ? rowscroll[y - 4] : rowscroll[0];
 		const INT32 ty = (y + scroll_y) & 0x3ff;
 		UINT16 *mix = DrvMixBitmap + y * 640;
-		UINT8 *pri = DrvPriMap + y * 640;
+		UINT8 *txt = DrvTextMap + y * 640;
 
 		for (INT32 x = 0; x < 640; )
 		{
@@ -3556,16 +3595,73 @@ static void draw_text_layer_bitmap(INT32 pri_value, INT32 pri_mask)
 				if (pix != 0xf)
 				{
 					mix[x] = color + pix;
-					pri[x] = (pri[x] & pri_mask) | pri_value;
+					txt[x] = 1;
 				}
 			}
 		}
 	}
 }
 
-static void namcos22_mix_text_layer()
+// hi-res: an output pixel is mixed with each native text pixel it covers (up to 2x2, the
+// "sharp" filter) or the nearest one, and the results are blended by coverage
+template <class T>
+static inline UINT32 text_sample(const T &f, INT32 x, INT32 y, UINT32 dest)
 {
-	const UINT32 *pens = DrvPalette;
+	const INT32 o = HiresMapY[y] * 640 + HiresMapX[x];
+	const INT32 wx = HiresWX[x];
+	const INT32 wy = HiresWY[y];
+
+	UINT32 c = f(o, dest);
+	if (wx == 256 && wy == 256) return c;
+
+	INT32 w[4] = { wx * wy, (256 - wx) * wy, wx * (256 - wy), (256 - wx) * (256 - wy) };
+	const INT32 off[4] = { 0, 1, 640, 641 };
+	INT32 r = 0, g = 0, b = 0;
+
+	for (INT32 i = 0; i < 4; i++)
+	{
+		if (w[i] == 0) continue;
+		if (i) c = f(o + off[i], dest);
+		r += ((c >> 16) & 0xff) * w[i];
+		g += ((c >> 8) & 0xff) * w[i];
+		b += (c & 0xff) * w[i];
+	}
+
+	return RGB_MAKE((r + 0x8000) >> 16, (g + 0x8000) >> 16, (b + 0x8000) >> 16);
+}
+
+static inline INT32 text_rows_used(INT32 y)
+{
+	const INT32 sy = HiresMapY[y];
+	return text_line_used[sy] || (HiresWY[y] != 256 && text_line_used[sy + 1]);
+}
+
+struct s22_text_pixel
+{
+	const UINT32 *pens;
+	INT32 shadow_enabled;
+	const INT32 (*rgb_mix)[3];
+
+	inline UINT32 operator()(INT32 o, UINT32 pixel) const
+	{
+		if (!DrvTextMap[o]) return pixel;
+
+		// apply shadow
+		UINT8 pen = DrvMixBitmap[o];
+		if (shadow_enabled && pen >= 0xfc && pen <= 0xfe)
+		{
+			INT32 r, g, b;
+			RGB_SPLIT(pixel, r, g, b);
+			RGB_SCALE(r, g, b, rgb_mix[pen - 0xfc][0], rgb_mix[pen - 0xfc][1], rgb_mix[pen - 0xfc][2]);
+			return RGB_MAKE(r, g, b);
+		}
+
+		return pens[DrvMixBitmap[o] & 0x7fff];
+	}
+};
+
+static void namcos22_mix_text_layer(INT32 y0, INT32 y1)
+{
 	const UINT8 *rlut = DrvGammaPROM + 0x000;
 	const UINT8 *glut = DrvGammaPROM + 0x100;
 	const UINT8 *blut = DrvGammaPROM + 0x200;
@@ -3577,38 +3673,29 @@ static void namcos22_mix_text_layer()
 	const UINT32 fade_b_add = (screen_fade_b > 0x100) ? 1 : 0;
 	const INT32 fade_white = fade_r_add || fade_g_add || fade_b_add;
 
-	const INT32 shadow_enabled = (mixer_flags >> 8) & 1;
-
 	INT32 rgb_mix[3][3];
 	for (INT32 i = 0; i < 3; i++)
 		for (INT32 j = 0; j < 3; j++)
 			rgb_mix[i][j] = be_byte(DrvMixerRAM, 0x08 + i * 3 + j);
 
-	for (INT32 y = 0; y < 480; y++)
-	{
-		const UINT16 *src = DrvMixBitmap + y * 640;
-		UINT32 *dest = DrvFrameBuf + y * 640;
-		const UINT8 *pri = DrvPriMap + y * 640;
+	s22_text_pixel f;
+	f.pens = DrvPalette;
+	f.shadow_enabled = (mixer_flags >> 8) & 1;
+	f.rgb_mix = rgb_mix;
 
-		for (INT32 x = 0; x < 640; x++)
+	for (INT32 y = y0; y < y1; y++)
+	{
+		UINT32 *dest = DrvFrameBuf + y * render_w;
+		const UINT8 *pri = DrvPriMap + y * render_w;
+		const INT32 has_text = text_rows_used(y);
+
+		for (INT32 x = 0; x < render_w; x++)
 		{
 			UINT32 pixel = dest[x];
 
-			// skip if transparent or under poly
-			if (pri[x] == 2)
-			{
-				// apply shadow
-				UINT8 pen = src[x];
-				if (shadow_enabled && pen >= 0xfc && pen <= 0xfe)
-				{
-					INT32 r, g, b;
-					RGB_SPLIT(pixel, r, g, b);
-					RGB_SCALE(r, g, b, rgb_mix[pen - 0xfc][0], rgb_mix[pen - 0xfc][1], rgb_mix[pen - 0xfc][2]);
-					pixel = RGB_MAKE(r, g, b);
-				}
-				else
-					pixel = pens[src[x] & 0x7fff];
-			}
+			// the text layer shows where no polygon is over it
+			if (has_text && !(pri[x] & 1))
+				pixel = text_sample(f, x, y, pixel);
 
 			// apply global fade
 			if (fade_enabled)
@@ -3632,79 +3719,100 @@ static void namcos22_mix_text_layer()
 	}
 }
 
-static void namcos22s_mix_text_layer(INT32 prival)
+struct ss22_text_pixel
 {
-	const UINT32 *pens = DrvPalette;
-	UINT8 pen = 0;
+	const UINT32 *pens;
+	INT32 prival;
+	INT32 pri_poly;
+	UINT8 alpha_check12, alpha_check13, alpha_mask, alpha_factor;
+	INT32 spot_enabled, spot_fact, spot_palbase;
+	INT32 fade_enabled, fade_factor;
+
+	inline UINT32 operator()(INT32 o, UINT32 pixel) const
+	{
+		// the text layer is under the polygons and sprites (bit 2), which set bits 0-1
+		if ((pri_poly | (DrvTextMap[o] << 2)) != prival) return pixel;
+
+		INT32 r, g, b;
+		UINT8 pen;
+		const UINT16 src = DrvMixBitmap[o];
+
+		if (spot_enabled)
+		{
+			// remap pen
+			pen = DrvSpotRAM[((src << 2) | spot_palbase) & 0x3ff];
+			if (pen < 0x80)
+				RGB_SPLIT(pens[(pen | text_palbase) & 0x7fff], r, g, b);
+			else if (prival != 6)
+				return pixel;
+		}
+		else
+		{
+			RGB_SPLIT(pens[src & 0x7fff], r, g, b);
+			pen = src;
+		}
+
+		// spot pen becomes brightness factor
+		if (spot_enabled && pen >= 0x80)
+		{
+			RGB_SPLIT(pixel, r, g, b);
+			UINT16 factor = (spot_fact * (pen & 0x7f)) >> 7;
+			RGB_SCALE_IMM(r, g, b, 0x100 - factor);
+		}
+		else
+		{
+			if (fade_enabled)
+			{
+				RGB_BLEND(r, g, b, screen_fade_r, screen_fade_g, screen_fade_b, fade_factor);
+			}
+
+			if (alpha_factor && ((pen & 0xf) == alpha_mask || (pen >= alpha_check12 && pen <= alpha_check13)))
+			{
+				INT32 dr, dg, db;
+				RGB_SPLIT(pixel, dr, dg, db);
+				RGB_BLEND(r, g, b, dr, dg, db, 0xff - alpha_factor);
+			}
+		}
+
+		return RGB_MAKE(r, g, b);
+	}
+};
+
+static void namcos22s_mix_text_layer(INT32 prival, INT32 y0, INT32 y1)
+{
+	ss22_text_pixel f;
+	f.pens = DrvPalette;
+	f.prival = prival;
 
 	// prepare alpha
-	const UINT8 alpha_check12 = be_byte(DrvMixerRAM, 0x12);
-	const UINT8 alpha_check13 = be_byte(DrvMixerRAM, 0x13);
-	const UINT8 alpha_mask    = be_byte(DrvMixerRAM, 0x14) & 0xf;
-	const UINT8 alpha_factor  = be_byte(DrvMixerRAM, 0x15);
+	f.alpha_check12 = be_byte(DrvMixerRAM, 0x12);
+	f.alpha_check13 = be_byte(DrvMixerRAM, 0x13);
+	f.alpha_mask    = be_byte(DrvMixerRAM, 0x14) & 0xf;
+	f.alpha_factor  = be_byte(DrvMixerRAM, 0x15);
 
 	// prepare spot
-	const INT32 spot_enabled = (spotram_enable & 1) && (chipselect & 0xc000);
-	const INT32 spot_fact = (spot_factor < 0x100) ? 0 : spot_factor & 0xff;
-	const INT32 spot_palbase = text_palbase >> 8 & 3;
+	f.spot_enabled = (spotram_enable & 1) && (chipselect & 0xc000);
+	f.spot_fact = (spot_factor < 0x100) ? 0 : spot_factor & 0xff;
+	f.spot_palbase = text_palbase >> 8 & 3;
 
 	// prepare fader
-	const INT32 fade_enabled = (mixer_flags & 2) && screen_fade_factor;
-	const INT32 fade_factor = 0xff - screen_fade_factor;
+	f.fade_enabled = (mixer_flags & 2) && screen_fade_factor;
+	f.fade_factor = 0xff - screen_fade_factor;
 
-	for (INT32 y = 0; y < 480; y++)
+	for (INT32 y = y0; y < y1; y++)
 	{
-		if (!text_line_used[y]) continue;
+		if (!text_rows_used(y)) continue;
 
-		const UINT16 *src = DrvMixBitmap + y * 640;
-		UINT32 *dest = DrvFrameBuf + y * 640;
-		const UINT8 *pri = DrvPriMap + y * 640;
+		UINT32 *dest = DrvFrameBuf + y * render_w;
+		const UINT8 *pri = DrvPriMap + y * render_w;
 
-		for (INT32 x = 0; x < 640; x++)
+		for (INT32 x = 0; x < render_w; x++)
 		{
-			if (pri[x] == prival)
-			{
-				INT32 r, g, b;
+			// a pixel can't match without the text bit
+			if ((pri[x] | 4) != prival) continue;
 
-				if (spot_enabled)
-				{
-					// remap pen
-					pen = DrvSpotRAM[((src[x] << 2) | spot_palbase) & 0x3ff];
-					if (pen < 0x80)
-						RGB_SPLIT(pens[(pen | text_palbase) & 0x7fff], r, g, b);
-					else if (prival != 6)
-						continue;
-				}
-				else
-				{
-					RGB_SPLIT(pens[src[x] & 0x7fff], r, g, b);
-					pen = src[x];
-				}
-
-				// spot pen becomes brightness factor
-				if (spot_enabled && pen >= 0x80)
-				{
-					RGB_SPLIT(dest[x], r, g, b);
-					UINT16 factor = (spot_fact * (pen & 0x7f)) >> 7;
-					RGB_SCALE_IMM(r, g, b, 0x100 - factor);
-				}
-				else
-				{
-					if (fade_enabled)
-					{
-						RGB_BLEND(r, g, b, screen_fade_r, screen_fade_g, screen_fade_b, fade_factor);
-					}
-
-					if (alpha_factor && ((pen & 0xf) == alpha_mask || (pen >= alpha_check12 && pen <= alpha_check13)))
-					{
-						INT32 dr, dg, db;
-						RGB_SPLIT(dest[x], dr, dg, db);
-						RGB_BLEND(r, g, b, dr, dg, db, 0xff - alpha_factor);
-					}
-				}
-
-				dest[x] = RGB_MAKE(r, g, b);
-			}
+			f.pri_poly = pri[x];
+			dest[x] = text_sample(f, x, y, dest[x]);
 		}
 	}
 }
@@ -3822,13 +3930,52 @@ static void recalc_czram()
 	}
 }
 
+// per frame, for the bands
+static UINT32 frame_bg;
+static INT32 frame_layer;
+static UINT32 frame_gamma[3][256];
+
+static void frame_band_clear(INT32 y0, INT32 y1)
+{
+	const INT32 o = y0 * render_w;
+	const INT32 n = (y1 - y0) * render_w;
+
+	memset(DrvPriMap + o, 0, n);
+	for (INT32 i = 0; i < n; i++)
+		DrvFrameBuf[o + i] = frame_bg;
+}
+
+static void ss22_frame_band(INT32 y0, INT32 y1)
+{
+	frame_band_clear(y0, y1);
+
+	if (frame_layer & 4) namcos22s_mix_text_layer(4, y0, y1);
+	draw_list_band(y0, y1);
+	if (frame_layer & 4) namcos22s_mix_text_layer(6, y0, y1);
+
+	// apply gamma
+	UINT32 *p = DrvFrameBuf + y0 * render_w;
+	for (INT32 i = 0; i < (y1 - y0) * render_w; i++)
+	{
+		const UINT32 rgb = p[i];
+		p[i] = frame_gamma[0][(rgb >> 16) & 0xff] | frame_gamma[1][(rgb >> 8) & 0xff] | frame_gamma[2][rgb & 0xff];
+	}
+}
+
+static void s22_frame_band(INT32 y0, INT32 y1)
+{
+	frame_band_clear(y0, y1);
+	draw_list_band(y0, y1);
+	namcos22_mix_text_layer(y0, y1);
+}
+
 static void screen_update_namcos22s()
 {
 	render_frame_active();
 	update_mixer();
 	update_palette();
 	recalc_czram();
-	memset(DrvPriMap, 0, 640 * 480);
+	draw_cmd_count = 0;
 
 	// background color
 	INT32 r = be_byte(DrvMixerRAM, 0x08);
@@ -3838,34 +3985,23 @@ static void screen_update_namcos22s()
 	{
 		RGB_BLEND(r, g, b, screen_fade_r, screen_fade_g, screen_fade_b, 0xff - screen_fade_factor);
 	}
-	const UINT32 bg = RGB_MAKE(r, g, b);
-	for (INT32 i = 0; i < 640 * 480; i++)
-		DrvFrameBuf[i] = bg;
+	frame_bg = RGB_MAKE(r, g, b);
 
-	// layers
-	const UINT8 layer = be_byte(DrvMixerRAM, 0x1f);
-	if (layer & 4) {
-		draw_text_layer_bitmap(4, 4);
-		namcos22s_mix_text_layer(4);
-	}
-	if (layer & 2) draw_sprites();
-	if (layer & 1) draw_polygons();
-	render_scene();
-	if (layer & 4) namcos22s_mix_text_layer(6);
-
-	// apply gamma
-	UINT32 gamma_r[256], gamma_g[256], gamma_b[256];
 	for (INT32 i = 0; i < 256; i++)
 	{
-		gamma_r[i] = be_byte(DrvMixerRAM, 0x100 + i) << 16;
-		gamma_g[i] = be_byte(DrvMixerRAM, 0x200 + i) << 8;
-		gamma_b[i] = be_byte(DrvMixerRAM, 0x300 + i);
+		frame_gamma[0][i] = be_byte(DrvMixerRAM, 0x100 + i) << 16;
+		frame_gamma[1][i] = be_byte(DrvMixerRAM, 0x200 + i) << 8;
+		frame_gamma[2][i] = be_byte(DrvMixerRAM, 0x300 + i);
 	}
-	for (INT32 i = 0; i < 640 * 480; i++)
-	{
-		const UINT32 rgb = DrvFrameBuf[i];
-		DrvFrameBuf[i] = gamma_r[(rgb >> 16) & 0xff] | gamma_g[(rgb >> 8) & 0xff] | gamma_b[rgb & 0xff];
-	}
+
+	// layers
+	frame_layer = be_byte(DrvMixerRAM, 0x1f);
+	if (frame_layer & 4) draw_text_layer_bitmap();
+	if (frame_layer & 2) draw_sprites();
+	if (frame_layer & 1) draw_polygons();
+	render_scene();
+
+	run_bands(ss22_frame_band);
 }
 
 static void screen_update_namcos22()
@@ -3873,49 +4009,44 @@ static void screen_update_namcos22()
 	render_frame_active();
 	update_mixer();
 	update_palette();
-	memset(DrvPriMap, 0, 640 * 480);
+	draw_cmd_count = 0;
 
 	// background color
-	const UINT32 bg = DrvPalette[bg_palbase | 0xff];
-	for (INT32 i = 0; i < 640 * 480; i++)
-		DrvFrameBuf[i] = bg;
+	frame_bg = DrvPalette[bg_palbase | 0xff];
 
 	// layers
 	draw_polygons();
 	render_scene();
-	draw_text_layer_bitmap(2, 3);
-	namcos22_mix_text_layer();
+	draw_text_layer_bitmap();
+
+	run_bands(s22_frame_band);
 }
 
-static INT32 DrvDraw()
+static void draw_band(INT32 y0, INT32 y1)
 {
-	if (pBurnDraw == NULL) return 0;
-
 	// the frame buffer is 0x00rrggbb, copy it straight over when the output format matches
-	if (nBurnBpp == 4 && BurnHighCol(0x12, 0x34, 0x56, 0) == 0x123456)
+	const INT32 direct = (nBurnBpp == 4 && BurnHighCol(0x12, 0x34, 0x56, 0) == 0x123456);
+
+	for (INT32 y = y0; y < y1; y++)
 	{
-		for (INT32 y = 0; y < 480; y++)
-			memcpy(pBurnDraw + y * nBurnPitch, DrvFrameBuf + y * 640, 640 * sizeof(UINT32));
-
-		if (has_gun) BurnGunDrawTargets();
-
-		return 0;
-	}
-
-	for (INT32 y = 0; y < 480; y++)
-	{
-		const UINT32 *src = DrvFrameBuf + y * 640;
+		const UINT32 *src = DrvFrameBuf + y * render_w;
 		UINT8 *dst = pBurnDraw + y * nBurnPitch;
+
+		if (direct)
+		{
+			memcpy(dst, src, render_w * sizeof(UINT32));
+			continue;
+		}
 
 		switch (nBurnBpp)
 		{
 			case 4:
-				for (INT32 x = 0; x < 640; x++)
+				for (INT32 x = 0; x < render_w; x++)
 					((UINT32*)dst)[x] = BurnHighCol((src[x] >> 16) & 0xff, (src[x] >> 8) & 0xff, src[x] & 0xff, 0);
 				break;
 
 			case 3:
-				for (INT32 x = 0; x < 640; x++) {
+				for (INT32 x = 0; x < render_w; x++) {
 					UINT32 c = BurnHighCol((src[x] >> 16) & 0xff, (src[x] >> 8) & 0xff, src[x] & 0xff, 0);
 					dst[x * 3 + 0] = c & 0xff;
 					dst[x * 3 + 1] = (c >> 8) & 0xff;
@@ -3924,11 +4055,18 @@ static INT32 DrvDraw()
 				break;
 
 			default:
-				for (INT32 x = 0; x < 640; x++)
+				for (INT32 x = 0; x < render_w; x++)
 					((UINT16*)dst)[x] = BurnHighCol((src[x] >> 16) & 0xff, (src[x] >> 8) & 0xff, src[x] & 0xff, 0);
 				break;
 		}
 	}
+}
+
+static INT32 DrvDraw()
+{
+	if (pBurnDraw == NULL) return 0;
+
+	run_bands(draw_band);
 
 	if (has_gun) BurnGunDrawTargets();
 
@@ -4133,6 +4271,20 @@ STDINPUTINFO(Timecris)
 
 // dips: Dip A = SW2 (s22) / SW4 (ss22), Dip B = SW3 (s22), Dip C = cabinet config
 
+// fake dips in Dip C, read at start (see DrvInit)
+#define RESOLUTION_DIPS(dipval) \
+	{0     , 0xfd, 0   , 5   , "Resolution"			}, \
+	{dipval, 0x01, 0x70, 0x00, "Original"			}, \
+	{dipval, 0x01, 0x70, 0x10, "720p"				}, \
+	{dipval, 0x01, 0x70, 0x20, "1080p"				}, \
+	{dipval, 0x01, 0x70, 0x30, "1440p"				}, \
+	{dipval, 0x01, 0x70, 0x40, "2160p"				}, \
+	{0     , 0xfd, 0   , 2   , "Hi-res 2D scaling"	}, \
+	{dipval, 0x82, 0x80, 0x00, "Sharp (filtered)"	}, \
+	{dipval, 0x00, 0x70, 0x00, NULL					}, \
+	{dipval, 0x82, 0x80, 0x80, "Nearest"			}, \
+	{dipval, 0x00, 0x70, 0x00, NULL					},
+
 static struct BurnDIPInfo RidgeracDIPList[]=
 {
 	DIP_OFFSET(0x0d)
@@ -4147,6 +4299,8 @@ static struct BurnDIPInfo RidgeracDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Cabinet"			},
 	{0x02, 0x01, 0x01, 0x00, "Standard"			},
 	{0x02, 0x01, 0x01, 0x01, "Deluxe"			},
+
+	RESOLUTION_DIPS(0x02)
 };
 
 STDDIPINFO(Ridgerac)
@@ -4171,6 +4325,8 @@ static struct BurnDIPInfo Ridgera2DIPList[]=
 	{0x02, 0x01, 0x03, 0x01, "Twin"				},
 	{0x02, 0x01, 0x03, 0x02, "Standard"			},
 	{0x02, 0x01, 0x03, 0x03, "Deluxe"			},
+
+	RESOLUTION_DIPS(0x02)
 };
 
 STDDIPINFO(Ridgera2)
@@ -4191,6 +4347,8 @@ static struct BurnDIPInfo RaveraceDIPList[]=
 	{0x02, 0x01, 0x03, 0x01, "Twin"				},
 	{0x02, 0x01, 0x03, 0x02, "Standard"			},
 	{0x02, 0x01, 0x03, 0x03, "Deluxe"			},
+
+	RESOLUTION_DIPS(0x02)
 };
 
 STDDIPINFO(Raverace)
@@ -4209,6 +4367,8 @@ static struct BurnDIPInfo AcedriveDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Test Mode? (SW3:8)"	},
 	{0x01, 0x01, 0x80, 0x80, "Off"				},
 	{0x01, 0x01, 0x80, 0x00, "On"				},
+
+	RESOLUTION_DIPS(0x02)
 };
 
 STDDIPINFO(Acedrive)
@@ -4219,6 +4379,8 @@ static struct BurnDIPInfo CybrcommDIPList[]=
 	{0x00, 0xff, 0xff, 0xff, NULL				},
 	{0x01, 0xff, 0xff, 0xff, NULL				},
 	{0x02, 0xff, 0xff, 0x00, NULL				},
+
+	RESOLUTION_DIPS(0x02)
 };
 
 STDDIPINFO(Cybrcomm)
@@ -4233,6 +4395,8 @@ static struct BurnDIPInfo SS22TestDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Test Mode"		},
 	{0x00, 0x01, 0x01, 0x01, "Off"				},
 	{0x00, 0x01, 0x01, 0x00, "On"				},
+
+	RESOLUTION_DIPS(0x01)
 };
 
 static struct BurnDIPInfo SS22Test8DIPList[]=
@@ -4242,6 +4406,8 @@ static struct BurnDIPInfo SS22Test8DIPList[]=
 	{0   , 0xfe, 0   ,    2, "Test Mode"		},
 	{0x00, 0x01, 0x80, 0x80, "Off"				},
 	{0x00, 0x01, 0x80, 0x00, "On"				},
+
+	RESOLUTION_DIPS(0x01)
 };
 
 static struct BurnDIPInfo DirtdashCabDIPList[]=
@@ -4251,6 +4417,8 @@ static struct BurnDIPInfo DirtdashCabDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Cabinet"			},
 	{0x01, 0x01, 0x01, 0x00, "Standard"			},
 	{0x01, 0x01, 0x01, 0x01, "Deluxe"			},
+
+	RESOLUTION_DIPS(0x01)
 };
 
 static struct BurnDIPInfo TokyowarCabDIPList[]=
@@ -4260,6 +4428,8 @@ static struct BurnDIPInfo TokyowarCabDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Cabinet"			},
 	{0x01, 0x01, 0x01, 0x00, "Standard"			},
 	{0x01, 0x01, 0x01, 0x01, "Deluxe"			},
+
+	RESOLUTION_DIPS(0x01)
 };
 
 static struct BurnDIPInfo AdillorCabDIPList[]=
@@ -4269,6 +4439,8 @@ static struct BurnDIPInfo AdillorCabDIPList[]=
 	{0   , 0xfe, 0   ,    2, "Trackball Orientation"	},
 	{0x01, 0x01, 0x01, 0x00, "Direct"			},
 	{0x01, 0x01, 0x01, 0x01, "Natural"			},
+
+	RESOLUTION_DIPS(0x01)
 };
 
 static struct BurnDIPInfo AlpinerOffsetDIPList[]=
@@ -4334,6 +4506,17 @@ STDDIPINFOEXT(Aquajet,	AquajetOffset, SS22Test)
 STDDIPINFOEXT(Adillor,	AdillorOffset, AdillorCab)
 STDDIPINFOEXT(Propcycl,	PropcyclOffset, SS22Test)
 STDDIPINFOEXT(Timecris,	TimecrisOffset, SS22Test8)
+
+extern bool bBurnGunPositionalMode;
+
+// a stick or mouse move covers as much of the screen at a higher resolution
+static INT16 gun_move(INT16 v)
+{
+	if (!hires_mode || bBurnGunPositionalMode) return v;
+
+	const INT32 m = (INT32)(v * hires_scale);
+	return (m > 0x7fff) ? 0x7fff : (m < -0x8000) ? -0x8000 : m;
+}
 
 static UINT16 scale_axis(INT16 val, INT32 reversed, INT32 minv, INT32 maxv)
 {
@@ -4466,7 +4649,7 @@ static void make_inputs()
 
 		case NAMCOS22_TIME_CRISIS:
 		{
-			BurnGunMakeInputs(0, DrvAnalogPort0, DrvAnalogPort1);
+			BurnGunMakeInputs(0, gun_move(DrvAnalogPort0), gun_move(DrvAnalogPort1));
 			INT32 gx = BurnGunReturnX(0);
 			INT32 gy = BurnGunReturnY(0);
 			timecris_gun_x = 68 + (gx * 626) / 0xff;
@@ -4809,9 +4992,10 @@ static INT32 MemIndex()
 	texture_ayx_to_pixel = Next; Next += 0x001000;
 
 	DrvPalette			= (UINT32*)Next; Next += 0x8000 * sizeof(UINT32);
-	DrvFrameBuf			= (UINT32*)Next; Next += 640 * 480 * sizeof(UINT32);
-	DrvPriMap			= Next; Next += 640 * 480;
+	DrvFrameBuf			= (UINT32*)Next; Next += render_w * render_h * sizeof(UINT32);
+	DrvPriMap			= Next; Next += render_w * render_h;
 	DrvMixBitmap		= (UINT16*)Next; Next += 640 * 480 * sizeof(UINT16);
+	DrvTextMap			= Next; Next += 640 * 480;
 
 	AllRam				= Next;
 
@@ -4995,6 +5179,69 @@ static void DrvRomPostProcess()
 	}
 }
 
+// output pixel [d, d+1) covers native [d/scale, (d+1)/scale): its first native pixel and how much of it
+static void hires_filter_map(INT32 *map, UINT16 *weight, INT32 dst_len, INT32 src_len)
+{
+	for (INT32 d = 0; d < dst_len; d++)
+	{
+		INT32 s = (INT32)(d / hires_scale);
+		if (s > src_len - 1) s = src_len - 1;
+		const double w = (s + 1) * hires_scale - d;
+		INT32 wi = (INT32)(w * 256.0 + 0.5);
+		if (wi > 256 || s == src_len - 1) wi = 256;
+		if (wi < 1) wi = 1;
+		map[d] = s;
+		weight[d] = wi;
+	}
+}
+
+static void hires_nearest_map(INT32 *map, UINT16 *weight, INT32 dst_len, INT32 src_len)
+{
+	for (INT32 d = 0; d < dst_len; d++)
+	{
+		const INT32 s = (INT32)((d + 0.5) / hires_scale);
+		map[d] = (s < src_len) ? s : (src_len - 1);
+		weight[d] = 256;
+	}
+}
+
+static void hires_init()
+{
+	static const INT32 hires_heights[5] = { 480, 720, 1080, 1440, 2160 };
+
+	render_h = hires_heights[hires_mode];
+	render_w = render_h * 4 / 3;
+	hires_scale = (double)render_h / 480;
+	if (hires_mode) BurnDrvSetVisibleSize(render_w, render_h);	// restored by BurnDrvExit()
+
+	HiresMapX = (INT32*)BurnMalloc(render_w * sizeof(INT32));
+	HiresMapY = (INT32*)BurnMalloc(render_h * sizeof(INT32));
+	HiresWX = (UINT16*)BurnMalloc(render_w * sizeof(UINT16));
+	HiresWY = (UINT16*)BurnMalloc(render_h * sizeof(UINT16));
+
+	if (hires_sharp) {
+		hires_filter_map(HiresMapX, HiresWX, render_w, 640);
+		hires_filter_map(HiresMapY, HiresWY, render_h, 480);
+	} else {
+		hires_nearest_map(HiresMapX, HiresWX, render_w, 640);
+		hires_nearest_map(HiresMapY, HiresWY, render_h, 480);
+	}
+}
+
+static void hires_exit()
+{
+	BurnFree(HiresMapX);
+	BurnFree(HiresMapY);
+	BurnFree(HiresWX);
+	BurnFree(HiresWY);
+
+	hires_mode = 0;
+	hires_sharp = 0;
+	hires_scale = 1.0;
+	render_w = 640;
+	render_h = 480;
+}
+
 static INT32 DrvInit(const S22GameConfig *cfg)
 {
 	game_config = cfg;
@@ -5002,6 +5249,12 @@ static INT32 DrvInit(const S22GameConfig *cfg)
 	gametype = cfg->gametype;
 
 	select_poly_renderer();
+
+	// the "Resolution" dip is read only here, when the game starts
+	hires_mode = (DrvDips[2] >> 4) & 7;
+	if (hires_mode > 4) hires_mode = 0;
+	hires_sharp = hires_mode && !(DrvDips[2] & 0x80);
+	hires_init();
 
 	BurnAllocMemIndex();
 
@@ -5156,6 +5409,7 @@ static INT32 DrvExit()
 	render_threads_exit();
 
 	BurnFreeMemIndex();
+	hires_exit();
 
 	free(scene_nodes);
 	free(scene_order);

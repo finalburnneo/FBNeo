@@ -46,8 +46,8 @@ S22_POLY_ATTR static void S22_POLY_NAME(INT32 scanline, const s22_extent *extent
 	const INT32 alpha_enabled = extra->alpha_enabled;
 	const INT32 alpha_pen = (UINT8)poly_alpha_pen;
 
-	UINT32 *dest = DrvFrameBuf + scanline * 640;
-	UINT8 *primap = DrvPriMap + scanline * 640;
+	UINT32 *dest = DrvFrameBuf + scanline * render_w;
+	UINT8 *primap = DrvPriMap + scanline * render_w;
 
 	// local copies, the UINT8 primap writes would otherwise force reloading these every pixel
 	const UINT8 *texrom = DrvTexROM;

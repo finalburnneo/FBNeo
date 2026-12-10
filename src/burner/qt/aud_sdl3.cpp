@@ -3,10 +3,16 @@
 #include "burner.h"
 #include "aud_dsp.h"
 
+#include <string.h>
 #include <time.h>
 
 static SDL_AudioStream* pStream = NULL;
 static bool bSDLAudioInit = false;
+
+static SDL_AudioDeviceID nSDL3Device = 0;
+static bool bSDL3Playing = false;
+static Uint64 nSDL3LastWatch = 0;
+static INT64 nSDL3NextFrameNs = 0;
 
 static INT32 (*SDL3GetNextSound)(INT32) = NULL;
 
@@ -17,6 +23,94 @@ static void SDL3SleepMs(INT32 nMs)
 {
 	struct timespec ts = { 0, nMs * 1000000L };
 	clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, NULL);
+}
+
+static INT64 SDL3TimeNs()
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (INT64)ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
+
+static SDL_AudioDeviceID SDL3DefaultDevice()
+{
+	const char* pszDefault = SDL_GetAudioDeviceName(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK);
+	if (pszDefault == NULL) {
+		return 0;
+	}
+	char szDefault[256];
+	snprintf(szDefault, sizeof(szDefault), "%s", pszDefault);
+
+	SDL_AudioDeviceID nFound = 0;
+	INT32 nMatches = 0;
+	int nCount = 0;
+	SDL_AudioDeviceID* pDevices = SDL_GetAudioPlaybackDevices(&nCount);
+	if (pDevices) {
+		for (int i = 0; i < nCount; i++) {
+			const char* pszName = SDL_GetAudioDeviceName(pDevices[i]);
+			if (pszName && strcmp(pszName, szDefault) == 0) {
+				if (nSDL3Device && pDevices[i] == nSDL3Device) {
+					SDL_free(pDevices);
+					return nSDL3Device;
+				}
+				nFound = pDevices[i];
+				nMatches++;
+			}
+		}
+		SDL_free(pDevices);
+	}
+
+	return (nMatches == 1) ? nFound : 0;
+}
+
+static INT32 SDL3SetVolume();
+
+static bool SDL3OpenStream(SDL_AudioDeviceID nDevice)
+{
+	if (pStream) {
+		SDL_DestroyAudioStream(pStream);
+		pStream = NULL;
+	}
+	nSDL3Device = 0;
+
+	SDL_AudioSpec Spec;
+	Spec.format = SDL_AUDIO_S16LE;
+	Spec.channels = 2;
+	Spec.freq = nSDL3Rate;
+
+	pStream = SDL_OpenAudioDeviceStream(nDevice ? nDevice : SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &Spec, NULL, NULL);
+	if (pStream == NULL) {
+		return false;
+	}
+	nSDL3Device = nDevice;
+
+	SDL3SetVolume();
+	if (bSDL3Playing) {
+		SDL_ResumeAudioStreamDevice(pStream);
+	}
+
+	return true;
+}
+
+static void SDL3WatchDevice()
+{
+	Uint64 nNow = SDL_GetTicks();
+	if (nSDL3LastWatch != 0 && nNow - nSDL3LastWatch < 1000) {
+		return;
+	}
+	nSDL3LastWatch = nNow;
+
+	SDL_AudioDeviceID nWant = SDL3DefaultDevice();
+	if (nWant == 0 || (pStream && nWant == nSDL3Device)) {
+		return;
+	}
+
+	if (SDL3OpenStream(nWant)) {
+		bprintf(PRINT_NORMAL, _T("  * Audio: SDL3 output now on %s\n"), SDL_GetAudioDeviceName(nWant));
+	} else {
+		bprintf(PRINT_ERROR, _T("*** SDL3 audio: couldn't open %s: %s\n"), SDL_GetAudioDeviceName(nWant), SDL_GetError());
+	}
+	nSDL3NextFrameNs = 0;
 }
 
 static INT32 SDL3QueuedSegments()
@@ -67,8 +161,25 @@ static INT32 SDL3BlankSound()
 
 static INT32 SDL3Check()
 {
-	if (pStream == NULL || nAudNextSound == NULL) {
+	if (nAudNextSound == NULL || !bSDLAudioInit) {
 		return 1;
+	}
+
+	SDL3WatchDevice();
+
+	if (pStream == NULL) {
+		const INT64 nPeriod = 1000000000LL * nAudSegLen / nSDL3Rate;
+		const INT64 nNow = SDL3TimeNs();
+		if (nSDL3NextFrameNs == 0 || nNow - nSDL3NextFrameNs > 4 * nPeriod) {
+			nSDL3NextFrameNs = nNow;
+		}
+		if (nNow < nSDL3NextFrameNs) {
+			SDL3SleepMs(1);
+			return 0;
+		}
+		nSDL3NextFrameNs += nPeriod;
+		SDL3GetNextSound(true);
+		return 0;
 	}
 
 	while (true) {
@@ -106,6 +217,10 @@ static INT32 SDL3Exit()
 		SDL_DestroyAudioStream(pStream);
 		pStream = NULL;
 	}
+	nSDL3Device = 0;
+	bSDL3Playing = false;
+	nSDL3LastWatch = 0;
+	nSDL3NextFrameNs = 0;
 
 	if (bSDLAudioInit) {
 		SDL_QuitSubSystem(SDL_INIT_AUDIO);
@@ -146,13 +261,7 @@ static INT32 SDL3Init()
 		SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, szFrames);
 	}
 
-	SDL_AudioSpec Spec;
-	Spec.format = SDL_AUDIO_S16LE;
-	Spec.channels = 2;
-	Spec.freq = nSDL3Rate;
-
-	pStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &Spec, NULL, NULL);
-	if (pStream == NULL) {
+	if (!SDL3OpenStream(SDL3DefaultDevice())) {
 		bprintf(PRINT_ERROR, _T("*** SDL3 audio: couldn't open the playback device: %s\n"), SDL_GetError());
 		SDL3Exit();
 		return 1;
@@ -172,7 +281,7 @@ static INT32 SDL3Init()
 		SDL_AudioSpec DevSpec;
 		INT32 nDevFrames = 0;
 		SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(pStream), &DevSpec, &nDevFrames);
-		bprintf(PRINT_NORMAL, _T("  * Audio: SDL3 (%s), %i Hz, %i samples/frame, %i segments, device buffer %i samples at %i Hz\n"), SDL_GetCurrentAudioDriver(), nSDL3Rate, nAudSegLen, nAudSegCount, nDevFrames, DevSpec.freq);
+		bprintf(PRINT_NORMAL, _T("  * Audio: SDL3 (%s), %i Hz, %i samples/frame, %i segments, device buffer %i samples at %i Hz, output %s\n"), SDL_GetCurrentAudioDriver(), nSDL3Rate, nAudSegLen, nAudSegCount, nDevFrames, DevSpec.freq, nSDL3Device ? SDL_GetAudioDeviceName(nSDL3Device) : "(default)");
 	}
 
 	return 0;
@@ -207,8 +316,13 @@ static INT32 SDL3SetVolume()
 
 static INT32 SDL3Play()
 {
-	if (pStream == NULL) {
+	if (!bSDLAudioInit) {
 		return 1;
+	}
+
+	bSDL3Playing = true;
+	if (pStream == NULL) {
+		return 0;
 	}
 
 	SDL3BlankSound();
@@ -226,6 +340,7 @@ static INT32 SDL3Stop()
 		return 1;
 	}
 
+	bSDL3Playing = false;
 	if (pStream) {
 		SDL_PauseAudioStreamDevice(pStream);
 	}

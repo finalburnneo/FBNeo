@@ -69,7 +69,7 @@ drivers = {
     'd_legionna.cpp': ['ay8910', 'm68000', 'msm6295', 'nec', 'seibucop', 'seibusnd', 'ym2151', 'ym2203', 'ym3812', 'z80'],
     'd_limenko.cpp': ['i8255', 'cxd1095', 'e132xs', 'eeprom', 'i8051', 'msm6295', 'qs1000'],
     'd_littlerb.cpp': ['m68000', 'tms34010'],
-    'd_lordgun.cpp': ['i8255', 'eeprom', 'm68000', 'msm6295', 'ym3812', 'ymf278b', 'z80'],
+    'd_lordgun.cpp': ['8255ppi', 'eeprom', 'i8255', 'm68000', 'msm6295', 'ym3812', 'ymf278b', 'z80'],
     'd_macrossp.cpp': ['es5506', 'm68000'],
     'd_mcatadv.cpp': ['ay8910', 'm68000', 'watchdog', 'ym2610', 'z80'],
     'd_metro.cpp': ['ay8910', 'es8712', 'i4x00', 'k053936', 'm68000', 'msm6295', 'upd7810', 'ym2151', 'ym2413', 'ym2610', 'ymf278b', 'z80'],
@@ -83,6 +83,7 @@ drivers = {
     'd_namcona1.cpp': ['c140', 'm377', 'm68000'],
     'd_namconb1.cpp': ['c169', 'c352', 'm377', 'm68000'],
     'd_namcos2.cpp': ['c140', 'c169', 'm68000', 'm6805', 'm6809', 'namco_c45', 'ym2151'],
+    'd_namcos22.cpp': ['c352', 'm377', 'm68000', 'tms32025'],
     'd_news.cpp': ['msm6295', 'z80'],
     'd_ngp.cpp': ['dac', 'k1ge', 't6w28', 'tlcs900', 'z80'],
     'd_nmg5.cpp': ['m68000', 'msm6295', 'ym3812', 'z80'],
@@ -140,5 +141,5 @@ drivers = {
     'd_yunsung8.cpp': ['msm5205', 'ym3812', 'z80'],
     'd_zerozone.cpp': ['m68000', 'msm6295', 'z80'],
     'd_cyclwarr.cpp': ['i8255', 'cxd1095', 'e132xs', 'eeprom', 'gaelco_crypt', 'i8051', 'm68000', 'msm5205', 'msm6295', 'qs1000', 'saa1099', 'ym2151', 'ym2610', 'ym3812', 'z80'],
-    'd_megaphx.cpp': ['cxd1095', 'dac', 'e132xs', 'eeprom', 'gaelco_crypt', 'i8051', 'i8255', 'm68000', 'msm5205', 'msm6295', 'pic16c5x', 'qs1000', 'saa1099', 'tms34010', 'ym2151', 'ym2610', 'ym3812', 'z80'],
+    'd_megaphx.cpp': ['cxd1095', 'dac', 'dtimer', 'e132xs', 'eeprom', 'gaelco_crypt', 'i8051', 'i8255', 'm68000', 'msm5205', 'msm6295', 'pic16c5x', 'qs1000', 'saa1099', 'tms34010', 'ym2151', 'ym2610', 'ym3812', 'z80'],
 }

@@ -162,6 +162,7 @@ TCHAR szPlaceHolder[MAX_PATH] = _T("");
 
 #if defined (BUILD_QT)
 bool QtSplashImage(UINT8** ppRGB, INT32* pnWidth, INT32* pnHeight);
+void QtVidWindowSize(INT32* pnWidth, INT32* pnHeight);
 #endif
 
 static UINT32 __cdecl HighCol15(INT32 r, INT32 g, INT32 b, INT32  /* i */)
@@ -609,6 +610,16 @@ InterfaceInfo* VidGetInfo()
 		}
 #elif defined (BUILD_SDL)
 		_sntprintf(szString, MAX_PATH, _T("Filler for fullscreen/windowed mode & image size"));
+#elif defined (BUILD_QT)
+		{
+			INT32 nWidth = 0, nHeight = 0;
+			QtVidWindowSize(&nWidth, &nHeight);
+			if (nVidFullscreen == 0) {
+				_sntprintf(szString, MAX_PATH, _T("Running in windowed mode, %ix%i, %ibpp"), nWidth, nHeight, nVidScrnDepth);
+			} else {
+				_sntprintf(szString, MAX_PATH, _T("Running fullscreen, %ix%i, %ibpp"), nWidth, nHeight, nVidScrnDepth);
+			}
+		}
 #endif
 
 		IntInfoAddStringInterface(&VidInfo, szString);

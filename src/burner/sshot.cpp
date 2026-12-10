@@ -164,7 +164,7 @@ INT32 MakeScreenShot(INT32 bType)
 	strcpy(szGame, _TtoA(IsCDGame() ? CDInfo_GamePrefix() : BurnDrvGetText(DRV_NAME)));
 
 	const TCHAR* szPreviewPath = szAppPreviewsPath;
-#if defined(BUILD_WIN32)
+#if defined(BUILD_WIN32) || defined(BUILD_QT)
 	if (IsCDGame()) {
 		szPreviewPath = szNeoCDPreviewDir;
 	}

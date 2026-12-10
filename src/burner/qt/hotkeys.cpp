@@ -170,6 +170,7 @@ static bool HotkeyAvailable(INT32 i)
 	return RunHotkeyActionAvailable(HotkeyDefs[i].nAction);
 }
 
+
 static UINT32 EvdevToVK(UINT32 nCode)
 {
 	static const char szRow1[] = "1234567890";
@@ -318,6 +319,7 @@ UINT32 HotkeyModsFromQt(UINT32 nQtModifiers)
 	return nMods;
 }
 
+
 static void HotkeyKeyName(UINT32 nVK, TCHAR* szName, INT32 nLen)
 {
 	if (nVK >= VK_F1 && nVK <= VK_F24) {
@@ -397,6 +399,7 @@ void HotkeyToString(UINT16 nKey, TCHAR* szString, INT32 nLen)
 	szString[nLen - 1] = 0;
 }
 
+
 INT32 HotkeyFindAction(UINT32 nVK, UINT32 nMods)
 {
 	HotkeysInit();
@@ -463,6 +466,7 @@ UINT16 HotkeyCommandKey(const TCHAR* szName)
 	return 0;
 }
 
+
 void HotkeysConfigLoadLine(TCHAR* szLine)
 {
 	static TCHAR szLabel[] = _T("Hotkey ");
@@ -508,6 +512,7 @@ void HotkeysConfigSave(FILE* h)
 		_ftprintf(h, _T("Hotkey %-22s 0x%04X 0x%04X\n"), HotkeyDefs[i].szName, nHotkeys[i][0], nHotkeys[i][1]);
 	}
 }
+
 
 #define HK_CAPTURE_TIMEOUT	5000
 

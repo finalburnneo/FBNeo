@@ -49,6 +49,7 @@ INT32 nSavestateSlot = 1;
 static bool bScrnQuit = false;
 static bool bScrnMouseExclusive = false;
 static bool bScrnRepaint = false;
+static QElapsedTimer ScrnSettleTimer;
 static INT32 nScrnSwapInterval = -1;
 static qreal fScrnInitDpr = 0.0;
 
@@ -125,12 +126,14 @@ protected:
 	{
 		if (isExposed()) {
 			bScrnRepaint = true;
+			ScrnSettleTimer.start();
 		}
 	}
 
 	void resizeEvent(QResizeEvent*) override
 	{
 		bScrnRepaint = true;
+		ScrnSettleTimer.start();
 		ScrnApplyWantedSize();
 		ScrnArtworkResized();
 	}
@@ -404,6 +407,16 @@ QWindow* ScrnGetWindow()
 	return pScrnWindow;
 }
 
+void QtVidWindowSize(INT32* pnWidth, INT32* pnHeight)
+{
+	*pnWidth = *pnHeight = 0;
+	if (pScrnWindow) {
+		const qreal fDpr = pScrnWindow->devicePixelRatio();
+		*pnWidth = qRound(pScrnWindow->width() * fDpr);
+		*pnHeight = qRound(pScrnWindow->height() * fDpr);
+	}
+}
+
 QOpenGLContext* ScrnGetGLContext()
 {
 	return pScrnContext;
@@ -423,6 +436,9 @@ bool ScrnTakeRepaintRequest()
 {
 	bool bRet = bScrnRepaint;
 	bScrnRepaint = false;
+	if (bRet && pScrnWindow && (!bDrvOkay || bRunPause) && ScrnSettleTimer.isValid() && !ScrnSettleTimer.hasExpired(1000)) {
+		pScrnWindow->requestUpdate();
+	}
 	return bRet;
 }
 
@@ -824,6 +840,7 @@ INT32 ScrnSize()
 
 	return 0;
 }
+
 
 void ScrnPaintBlank()
 {

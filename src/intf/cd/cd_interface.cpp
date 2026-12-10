@@ -11,11 +11,7 @@ static InterfaceInfo CDEmuInfo = { NULL, NULL, NULL };
 
 static struct CDEmuDo* pCDEmuDo[] =
 {
-#if defined BUILD_WIN32
-	&cdimgDo,
-#elif defined BUILD_SDL2 || defined BUILD_SDL
-	&cdimgDo,
-#elif defined (_XBOX)
+#if defined BUILD_WIN32 ||defined BUILD_SDL2 || defined BUILD_SDL || defined BUILD_QT || defined (_XBOX)
 	&cdimgDo,
 #endif
 };

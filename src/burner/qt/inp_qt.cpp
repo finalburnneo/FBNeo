@@ -6,6 +6,7 @@
 #include "inp_qt.h"
 #include "scrn_qt.h"
 
+
 static UINT8 nKeyDown[256];
 static UINT8 nKeyLatch[256];
 static UINT8 nKeyFrame[256];
@@ -209,6 +210,7 @@ static INT32 QtInputMouseState(UINT32 subCode)
 	return 0;
 }
 
+
 #define SG_MAX_PADS			8
 #define SG_NUM_BUTTONS		11
 #define SG_DEADZONE			0x4000
@@ -299,6 +301,7 @@ static void sgClosePad(SDL_JoystickID nInstance)
 		}
 	}
 }
+
 
 static INT32 sgJoyAxisValue(sgPadData* pad, INT32 axis)
 {
@@ -404,6 +407,7 @@ static INT32 sgReadAxis(INT32 i, INT32 axis)
 
 	return sgAxisValue(&sgPads[i], axis);
 }
+
 
 static INT32 Qt6InpExit()
 {

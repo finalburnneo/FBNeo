@@ -38,6 +38,7 @@ typedef char	_TCHAR;
 #define _tcsnicmp   _strnicmp
 
 #define _tcstol     strtol
+#define _tcstoll    strtoll
 
 #define _fgetts     fgets
 #define _fputts     fputs

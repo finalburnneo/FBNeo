@@ -44,6 +44,7 @@ static int MemCardRead(TCHAR* szFilename, unsigned char* pData, int nSize)
 	fread(szReadHeader, 1, 8, fp);
 	if (memcmp(szReadHeader, szHeader, 8) == 0) {
 
+
 		int nChunkSize = 0;
 		int nVersion = 0;
 
@@ -125,6 +126,7 @@ static int MemCardWrite(TCHAR* szFilename, unsigned char* pData, int nSize)
 		fwrite(pData, 1, nSize, fp);
 	} else if (bMemCardFC1Format) {
 
+
 		const char* szFileHeader  = "FB1 ";
 		const char* szChunkHeader = "FC1 ";
 		const int nZero = 0;
@@ -145,6 +147,7 @@ static int MemCardWrite(TCHAR* szFilename, unsigned char* pData, int nSize)
 
 		fwrite(pData, 1, nSize, fp);
 	} else {
+
 
 		unsigned char* pTemp = (unsigned char*)malloc(nSize >> 1);
 		if (pTemp) {
@@ -337,6 +340,7 @@ INT32 MemCardPGM2Slots()
 
 TCHAR szPgm2CardFile[4][MAX_PATH];
 int nPgm2CardStatus[4] = {0, 0, 0, 0};
+
 
 int MemCardCreatePGM2Slot(int slot)
 {

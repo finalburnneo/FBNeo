@@ -118,6 +118,7 @@ INT32 nLoadMenuExpand			= 0x10 | 0x01;
 #define HWPRESET_NAME_MAXLEN	16
 #define HWBTN_COUNT				4
 
+
 #define MAXFAVORITES 2000
 static char szFavorites[MAXFAVORITES][68];
 static INT32 nFavorites = 0;
@@ -199,6 +200,7 @@ static void ToggleFavorite()
 	SaveFavorites();
 	LoadFavorites();
 }
+
 
 static bool CheckWorkingStatus(INT32 nDriver)
 {
@@ -347,6 +349,7 @@ QString FromA(const char* s)
 	return QString::fromUtf8(s ? s : "");
 }
 
+
 enum { FK_NONE = 0, FK_FAVORITES, FK_BOARD, FK_FAMILY, FK_GENRE, FK_HARDWARE };
 
 struct FilterDef {
@@ -489,6 +492,9 @@ public:
 	QCheckBox* pApplyIps = NULL;
 	QPushButton* pIpsManager = NULL;
 	QTimer SearchTimer;
+	QTimer RebuildTimer;
+	QList<QTreeWidgetItem*> TopItems;
+	QIcon StatusMissing, StatusWarning;
 	bool bBuilding = false;
 	bool bFilterSync = false;
 	QPixmap PreviewPix, TitlePix;
@@ -639,6 +645,9 @@ public:
 		SearchTimer.setSingleShot(true);
 		SearchTimer.setInterval(500);
 		connect(&SearchTimer, &QTimer::timeout, this, [this] { RebuildEverything(); });
+		RebuildTimer.setSingleShot(true);
+		RebuildTimer.setInterval(0);
+		connect(&RebuildTimer, &QTimer::timeout, this, [this] { RebuildEverything(); });
 		connect(pSearch, &QLineEdit::textEdited, this, [this] { SearchTimer.start(); });
 
 		auto Toggle = [this](QCheckBox* p, INT32 nFlag) {
@@ -789,7 +798,10 @@ public:
 	{
 		const UINT32 nOld = nBurnDrvActive;
 		nBurnDrvActive = nDrv;
-		QTreeWidgetItem* pItem = pParent ? new QTreeWidgetItem(pParent) : new QTreeWidgetItem(pList);
+		QTreeWidgetItem* pItem = pParent ? new QTreeWidgetItem(pParent) : new QTreeWidgetItem();
+		if (pParent == NULL) {
+			TopItems.append(pItem);
+		}
 		const QString szFull = FromA(RemoveSpace(BurnDrvGetFullNameLocalised((nLoadMenuShowY & ASCIIONLY) ? DRV_ASCIIONLY : 0)));
 		const QString szZip = FromA(BurnDrvGetText(DRV_NAME));
 		pItem->setText(0, (nLoadMenuShowY & SHOWSHORT) ? szZip : szFull);
@@ -820,9 +832,9 @@ public:
 		QIcon Status;
 		if (gameAv && avOk) {
 			if (gameAv[nDrv] == 0) {
-				Status = style()->standardIcon(QStyle::SP_MessageBoxCritical);
+				Status = StatusMissing;
 			} else if (!(gameAv[nDrv] & 2)) {
-				Status = style()->standardIcon(QStyle::SP_MessageBoxWarning);
+				Status = StatusWarning;
 			}
 		}
 		const QPixmap Drv = DrvIcon(nDrv);
@@ -853,7 +865,11 @@ public:
 	void SelListMake()
 	{
 		const QSignalBlocker Block(pList);
+		pList->setUpdatesEnabled(false);
 		pList->clear();
+		TopItems.clear();
+		StatusMissing = style()->standardIcon(QStyle::SP_MessageBoxCritical);
+		StatusWarning = style()->standardIcon(QStyle::SP_MessageBoxWarning);
 		pList->setIconSize(bEnableIcons ? QSize(nIconsSizeXY * 2 + 4, nIconsSizeXY) : QSize(16, 16));
 		pList->setUniformRowHeights(false);
 		pList->setUniformRowHeights(true);
@@ -939,6 +955,8 @@ public:
 			nShown++;
 		}
 
+		pList->addTopLevelItems(TopItems);
+		TopItems.clear();
 		for (int t = 0; t < pList->topLevelItemCount(); t++) {
 			QTreeWidgetItem* pParent = pList->topLevelItem(t);
 			const UINT32 nParent = pParent->data(0, ROLE_DRV).toUInt();
@@ -954,6 +972,8 @@ public:
 			}
 		}
 		nBurnDrvActive = nOldDrv;
+
+		pList->setUpdatesEnabled(true);
 
 		pDrvCount->setText(QStringLiteral("Showing %1 of %2 sets [%3 Unavailable sets]").arg(nShown).arg(nBurnDrvCount - nBoardROMCount).arg(nMissingDrvCount));
 	}
@@ -1050,8 +1070,9 @@ public:
 			++It;
 		}
 		HwPresetSetActive(-1);
-		QTimer::singleShot(0, this, [this] { RebuildEverything(); });
+		RebuildTimer.start();
 	}
+
 
 	QString HwPresetGetName(INT32 nBtn)
 	{
@@ -1164,6 +1185,7 @@ public:
 		else if (pChosen == pRename) HwPresetRename(nBtn);
 		else if (pChosen == pReset) HwPresetReset(nBtn);
 	}
+
 
 	INT32 CurrentDriver()
 	{
@@ -1386,6 +1408,7 @@ INT32 SelDialog(INT32 nMVSCartsOnly, QWidget* pParent)
 
 	return bDialogCancel ? -1 : nDialogSelect;
 }
+
 
 namespace {
 

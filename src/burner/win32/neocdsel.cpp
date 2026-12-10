@@ -319,7 +319,7 @@ static void EntryIDText(const CDLibraryEntry* pEntry, TCHAR* pszText, UINT32 nTe
 	if (!pszText || !nTextCount)
 		return;
 
-	if (pEntry && pEntry->nPlatform == CDLIST_PLATFORM_NEOCD && pEntry->nNeoID)
+	if (pEntry && pEntry->nPlatform == CDLIST_PLATFORM_NEOCD && pEntry->nSource == CDLIST_SOURCE_GAMEDB)
 		_sntprintf(pszText, nTextCount, _T("%04X"), pEntry->nNeoID);
 	else
 		_sntprintf(pszText, nTextCount, _T("%s"  ), pEntry ? pEntry->szShortName : _T(""));

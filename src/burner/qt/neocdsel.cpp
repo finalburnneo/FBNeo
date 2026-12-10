@@ -103,7 +103,7 @@ const char* PlatformText(INT32 nPlatform)
 
 QString EntryIDText(const CDLibraryEntry* pEntry)
 {
-	if (pEntry && pEntry->nPlatform == CDLIST_PLATFORM_NEOCD && pEntry->nNeoID)
+	if (pEntry && pEntry->nPlatform == CDLIST_PLATFORM_NEOCD && pEntry->nSource == CDLIST_SOURCE_GAMEDB)
 		return QStringLiteral("%1").arg(pEntry->nNeoID, 4, 16, QLatin1Char('0')).toUpper();
 
 	return QString::fromUtf8(pEntry ? pEntry->szShortName : "");

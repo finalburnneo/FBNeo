@@ -55,6 +55,63 @@ static INT32 FindTextI(const TCHAR* pszText, const TCHAR* pszNeedle)
 	return 0;
 }
 
+// file name part of a path (either separator)
+static const TCHAR* PathBaseName(const TCHAR* pszPath)
+{
+	if (!pszPath)
+		return _T("");
+
+	const TCHAR* pszBase = pszPath;
+	for (const TCHAR* p = pszPath; *p; p++)
+		if (*p == _T('\\') || *p == _T('/'))
+			pszBase = p + 1;
+	return pszBase;
+}
+
+// title of an image that isn't in a game database: the image file name without its extension,
+// or the folder name when the image is called "disc", "track" or "image"
+static void TitleFromPath(TCHAR* pszTitle, UINT32 nTitle, const TCHAR* pszPath)
+{
+	TCHAR szPath[MAX_PATH];
+	CopyText(szPath, MAX_PATH, pszPath);
+	for (TCHAR* p = szPath; *p; p++)
+		if (*p == _T('/'))
+			*p = _T('\\');
+
+	TCHAR* pszBase = _tcsrchr(szPath, _T('\\'));
+	pszBase = pszBase ? pszBase + 1 : szPath;
+	TCHAR* pszDot = _tcsrchr(pszBase, _T('.'));
+	if (pszDot)
+		*pszDot = 0;
+
+	if (!_tcsicmp(pszBase, _T("disc")) || !_tcsicmp(pszBase, _T("track")) || !_tcsicmp(pszBase, _T("image"))) {
+		if (pszBase > szPath) {
+			pszBase[-1] = 0;
+			TCHAR* pszParent = _tcsrchr(szPath, _T('\\'));
+			if (pszParent && pszParent[1])
+				pszBase = pszParent + 1;
+			else if (szPath[0])
+				pszBase = szPath;
+		}
+	}
+	CopyText(pszTitle, nTitle, pszBase);
+}
+
+// short name made from a title: lower case letters and digits, up to the first '-', '(' or '['
+static void ShortNameFromTitle(TCHAR* pszName, UINT32 nName, const TCHAR* pszTitle)
+{
+	UINT32 nLen = 0;
+	for (INT32 i = 0; pszTitle[i] && nLen < 32 && nLen + 1 < nName; i++) {
+		TCHAR c = _totlower(pszTitle[i]);
+		if (c == _T('-') || c == _T('(') || c == _T('[')) break;
+		if ((c >= _T('a') && c <= _T('z')) || (c >= _T('0') && c <= _T('9')))
+			pszName[nLen++] = c;
+	}
+	pszName[nLen] = 0;
+	if (!nLen)
+		CopyText(pszName, nName, _T("unknown"));
+}
+
 static UINT32 ReadLE32(const UINT8* pData)
 {
 	return (UINT32)pData[0] | ((UINT32)pData[1] << 8) | ((UINT32)pData[2] << 16) | ((UINT32)pData[3] << 24);
@@ -430,17 +487,38 @@ static const sega_cd_game* FindSegaCDGame(const TCHAR* pszSha1, const UINT8* pHe
 	return pFound;
 }
 
-static void FillNeoMetadata(CDListResult* pResult)
+// ids that homebrew shares with a listed game: only the revisions of ReviseNeoID() tell those
+// discs apart, an id still left here belongs to an unknown disc and not to the listed game
+static INT32 NeoIDAmbiguous(UINT32 nID, const TCHAR* pszPath)
 {
-	NGCDGAME* pGame = GetNeoGeoCDInfo(pResult->nNeoID);
-	if (!pGame)
-		return;
+	if (nID == 0x0000) return 1;																	// no id, "Empty Placeholder"
+	if (nID == 0x1234) return !FindTextI(PathBaseName(pszPath), _T("thunder"));						// homebrew default id, Neo Thunder
+	return 0;
+}
+
+// database entry of the disc, NULL for unrecognized discs
+static NGCDGAME* FindNeoGame(UINT32 nID, const TCHAR* pszPath)
+{
+	return NeoIDAmbiguous(nID, pszPath) ? NULL : GetNeoGeoCDInfo(nID);
+}
+
+// returns 1 when the disc is in the database, unrecognized discs are named after the image file
+static INT32 FillNeoMetadata(CDListResult* pResult, const TCHAR* pszPath)
+{
+	CopyText(pResult->Metadata.szDescriptor, CDLIST_TEXT_SIZE, _T("Neo Geo CD program header"));
+
+	NGCDGAME* pGame = FindNeoGame(pResult->nNeoID, pszPath);
+	if (!pGame) {
+		TitleFromPath(pResult->Metadata.szTitle, CDLIST_TEXT_SIZE, pszPath);
+		ShortNameFromTitle(pResult->Metadata.szName, CDLIST_TEXT_SIZE, pResult->Metadata.szTitle);
+		return 0;
+	}
 
 	CopyText(pResult->Metadata.szName,       CDLIST_TEXT_SIZE, pGame->pszName);
 	CopyText(pResult->Metadata.szTitle,      CDLIST_TEXT_SIZE, pGame->pszTitle);
 	CopyText(pResult->Metadata.szYear,       32,               pGame->pszYear);
 	CopyText(pResult->Metadata.szCompany,    CDLIST_TEXT_SIZE, pGame->pszCompany);
-	CopyText(pResult->Metadata.szDescriptor, CDLIST_TEXT_SIZE, _T("Neo Geo CD program header"));
+	return 1;
 }
 
 INT32 CDListIdentifyEx(const TCHAR* pszPath, CDListResult* pResult, UINT32 nFlags, CDListCancelCallback pCancelCallback, CDListSourceCallback pSourceCallback, void* pUser)
@@ -467,7 +545,7 @@ INT32 CDListIdentifyEx(const TCHAR* pszPath, CDListResult* pResult, UINT32 nFlag
 
 	INT32 bCancelled = 0;
 
-	UINT8 sha1s[40] = { 0, };
+	UINT8 sha1s[41] = { 0, };	// 40 hex digits + terminator
 	if (!CDImageGetTOCSha1(pImage, sha1s)) {
 		_tcscpy(pResult->szTOCSha1, _AtoT((char *)sha1s));
 		//bprintf(0, _T("CDImageGetTOCSha1() res %x  sha1s[%s]  %s\n"), res, pResult->szTOCSha1, pszPath);
@@ -480,9 +558,8 @@ INT32 CDListIdentifyEx(const TCHAR* pszPath, CDListResult* pResult, UINT32 nFlag
 
 	if (IdentifyNeo(pImage, pszPath, pResult)) {
 		pResult->nPlatform   = CDLIST_PLATFORM_NEOCD;
-		pResult->nSource     = CDLIST_SOURCE_GAMEDB;
 		pResult->nConfidence = CDLIST_CONFIDENCE_EXACT;
-		FillNeoMetadata(pResult);
+		pResult->nSource     = FillNeoMetadata(pResult, pszPath) ? CDLIST_SOURCE_GAMEDB : CDLIST_SOURCE_MAGIC;
 	} else {
 		IdentifyPlatform(pImage, pResult);
 
@@ -551,7 +628,30 @@ INT32 GetNeoGeoCD_Identifier()
 
 	CDListResult Result;
 	if (CDListIdentify(pszPath, &Result) && Result.nPlatform == CDLIST_PLATFORM_NEOCD) {
-		GetNeoCDTitle(Result.nNeoID);
+		if (Result.nSource == CDLIST_SOURCE_GAMEDB) {
+			GetNeoCDTitle(Result.nNeoID);
+			return 1;
+		}
+
+		// unrecognized disc (homebrew): title and short name from the image file name
+		FreeNGCDGame(&pNeoGame);
+		NGCDGAME* pGame = (NGCDGAME*)calloc(1, sizeof(NGCDGAME));
+		if (!pGame)
+			return 0;
+
+		pGame->id         = Result.nNeoID;
+		pGame->pszName    = DuplicateText(Result.Metadata.szName);
+		pGame->pszTitle   = DuplicateText(Result.Metadata.szTitle);
+		pGame->pszYear    = DuplicateText(_T(""));
+		pGame->pszCompany = DuplicateText(_T(""));
+		if (!pGame->pszName || !pGame->pszTitle || !pGame->pszYear || !pGame->pszCompany) {
+			FreeNGCDGame(&pGame);
+			return 0;
+		}
+		bprintf(PRINT_NORMAL, _T("    Unrecognized disc, NGH id %04X\n"), pGame->id);
+		bprintf(PRINT_NORMAL, _T("    Title: %s\n"    ), pGame->pszTitle);
+		bprintf(PRINT_NORMAL, _T("    Shortname: %s\n"), pGame->pszName);
+		pNeoGame = pGame;
 		return 1;
 	}
 	return 0;

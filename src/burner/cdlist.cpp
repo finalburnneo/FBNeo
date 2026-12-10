@@ -112,6 +112,13 @@ static void ShortNameFromTitle(TCHAR* pszName, UINT32 nName, const TCHAR* pszTit
 		CopyText(pszName, nName, _T("unknown"));
 }
 
+// 0x5345 is shared by many homebrew games of the same author, only Blue And Red is listed
+static INT32 IsBlueAndRedFile(const TCHAR* pszPath)
+{
+	const TCHAR* pszBase = PathBaseName(pszPath);
+	return FindTextI(pszBase, _T("blue")) && FindTextI(pszBase, _T("red"));
+}
+
 static UINT32 ReadLE32(const UINT8* pData)
 {
 	return (UINT32)pData[0] | ((UINT32)pData[1] << 8) | ((UINT32)pData[2] << 16) | ((UINT32)pData[3] << 24);
@@ -214,7 +221,7 @@ static UINT32 ReviseNeoID(UINT32 nID, const UINT8* pDate, const UINT8* pData, IN
 		else if (pDate[0] == 126 && pDate[1] ==  6 && pDate[2] ==  1) nID |= 0x4000;																// Samurai Shodown RPG (Simplified Chinese Translation v1.1)
 		else if (FindTextI(pszPath, _T("FR")) || FindTextI(pszPath, _T("French"))) nID |= 0x2000;													// Samurai Shodown RPG (FR)
 	}
-	if (nID == 0x5345 && (!strcmp(pszVolume, "BLUEANDREDFIGHTTHEROBOTS") || FindTextI(pszPath, _T("NTSC")))) nID = 0x5346;							// Blue And Red - Fight The Robots! (NTSC)
+	if (nID == 0x5345 && (!strcmp(pszVolume, "BLUEANDREDFIGHTTHEROBOTS") || (IsBlueAndRedFile(pszPath) && FindTextI(PathBaseName(pszPath), _T("NTSC"))))) nID = 0x5346;	// Blue And Red - Fight The Robots! (NTSC)
 	if (nID == 0x1234 && pDate[0] == 105 && pDate[1] ==  4 && pDate[2] == 25) nID = 0x2234;															// Neo Puzzle League
 	if (nID == 0x1234 && pDate[0] == 124 && pDate[1] == 12 && pDate[2] ==  2) nID = 0x2235;															// Neo Tetris
 	if (nID == 0x1234 && pDate[0] == 112 && pDate[1] ==  3 && pDate[2] ==  4) nID = 0x2236;															// NGD::ARK
@@ -493,6 +500,7 @@ static INT32 NeoIDAmbiguous(UINT32 nID, const TCHAR* pszPath)
 {
 	if (nID == 0x0000) return 1;																	// no id, "Empty Placeholder"
 	if (nID == 0x1234) return !FindTextI(PathBaseName(pszPath), _T("thunder"));						// homebrew default id, Neo Thunder
+	if (nID == 0x5345) return !IsBlueAndRedFile(pszPath);											// one author's id, Blue And Red (PAL)
 	return 0;
 }
 

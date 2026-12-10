@@ -7,6 +7,15 @@
 #define HW_SNES ( ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SNES) )
 #define HW_GGENIE ( HW_NES || HW_SNES )
 
+// for older gcc compilers on windows...
+#ifndef _tcstoll
+ #ifdef _tcstoul
+   #define _tcstoll _tcstoul
+ #else
+   #define _tcstoll _tcstol
+ #endif
+#endif
+
 static CheatInfo* pCurrentCheat = NULL;
 static CheatInfo* pPreviousCheat = NULL;
 

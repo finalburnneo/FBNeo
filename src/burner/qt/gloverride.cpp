@@ -10,6 +10,7 @@
 #include <unistd.h>
 #include <stdio.h>
 
+
 typedef void* EGLDisplay;
 typedef void* EGLContext;
 typedef void* EGLConfig;
@@ -61,6 +62,7 @@ int QtGLProbeMain()
 	fflush(stdout);
 	return 0;
 }
+
 
 static bool bOverrideApplied = false;
 
@@ -147,6 +149,7 @@ bool QtGLOverrideNeedsRestart()
 {
 	return !bOverrideApplied && !QtGLUserOverride() && QtGLIsV3D();
 }
+
 
 static bool bRestartRequested = false;
 static QByteArray szRestartPreset;

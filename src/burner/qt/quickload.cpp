@@ -19,6 +19,7 @@ static QString CdFilter(const TCHAR* pszName, const char* pszPatterns)
 	return QString::fromUtf8(pszName) + QStringLiteral(" (") + QString::fromUtf8(pszPatterns) + QStringLiteral(")");
 }
 
+
 static INT32 CDListGetPlatform(const TCHAR* pszPath)
 {
 	CDListResult Result;
@@ -275,6 +276,7 @@ QString CDSelectImageText()
 	}
 	return szText;
 }
+
 
 static INT32 CDChangeScanDir(const QString& szDir, const TCHAR* pszGroup)
 {

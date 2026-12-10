@@ -27,9 +27,11 @@
 
 #include "burner.h"
 #include "state.h"
+#include "cdlist.h"
 #include "scrn_qt.h"
 #include "menu_qt.h"
 #include "inp_qt.h"
+
 
 extern TCHAR szPlaceHolder[MAX_PATH];
 bool uiOwnerDrawActive = true;
@@ -79,6 +81,7 @@ bool DrvOkay()
 {
 	return bDrvOkay != 0;
 }
+
 
 void SetWindowSize(INT32 nSize)
 {
@@ -348,7 +351,7 @@ void Snapshot(INT32 bType)
 		return;
 	}
 	if (bType == 1) QDir().mkpath(QString::fromUtf8(szAppTitlesPath));
-	if (bType == 2) QDir().mkpath(QString::fromUtf8(szAppPreviewsPath));
+	if (bType == 2) QDir().mkpath(QString::fromUtf8(IsCDGame() ? szNeoCDPreviewDir : szAppPreviewsPath));
 
 	const INT32 status = MakeScreenShot(bType);
 	if (!status) {
@@ -410,6 +413,7 @@ void About()
 	AboutCreate();
 	GameInpCheckMouse();
 }
+
 
 static void RebuildArtwork(QMenu* pMenu)
 {
@@ -570,6 +574,7 @@ void UpdateEntries()
 	}
 	RebuildRecent();
 }
+
 
 struct DatItem { const char* szMenu; INT32 nType; const TCHAR* szSuffix; };
 static const DatItem DatItems[] = {
@@ -914,11 +919,15 @@ void BuildMenu()
 	pVideo->addSeparator();
 	{
 		QMenu* pMonitor = pVideo->addMenu(QStringLiteral("&Monitor properties"));
-		Add(pMonitor, QStringLiteral("Automatically detect the aspect ratio"), [] { bMonitorAutoCheck = !bMonitorAutoCheck; POST_INITIALISE_MESSAGE; }, [] { return bMonitorAutoCheck; });
+		QAction* pAuto = Add(pMonitor, QStringLiteral("Automatically detect the aspect ratio"), [] { bMonitorAutoCheck = !bMonitorAutoCheck; POST_INITIALISE_MESSAGE; }, [] { return bMonitorAutoCheck; });
+		QObject::connect(pMonitor, &QMenu::aboutToShow, [pAuto] {
+			pAuto->setText(bMonitorAutoCheck ? QStringLiteral("Automatically detect the aspect ratio\t(%1:%2)").arg(nVidScrnAspectX).arg(nVidScrnAspectY) : QStringLiteral("Automatically detect the aspect ratio"));
+		});
 		pMonitor->addSeparator();
 		struct AspectItem { const char* szText; INT32 nX, nY; };
 		QMenu* pHor = pMonitor->addMenu(QStringLiteral("Select aspect ratio (Horizontal)"));
-		static const AspectItem Hor[] = { { "Normal CRT aspect ratio\t(4:3)", 4, 3 }, { "Normal LCD aspect ratio\t(5:4)", 5, 4 }, { "Widescreen CRT aspect ratio\t(16:9)", 16, 9 }, { "Widescreen LCD aspect ratio\t(16:10)", 16, 10 } };
+		static const AspectItem Hor[] = { { "Normal CRT aspect ratio\t(4:3)", 4, 3 }, { "Normal LCD aspect ratio\t(5:4)", 5, 4 }, { "Widescreen CRT aspect ratio\t(16:9)", 16, 9 }, { "Widescreen LCD aspect ratio\t(16:10)", 16, 10 },
+			{ "Ultrawide LCD aspect ratio\t(21:9)", 21, 9 }, { "Ultrawide LCD aspect ratio, 3440x1440\t(43:18)", 43, 18 } };
 		for (const AspectItem& a : Hor) {
 			const INT32 nX = a.nX, nY = a.nY;
 			Add(pHor, QString::fromUtf8(a.szText), [nX, nY] { SetScreenAspect(&nVidScrnAspectX, &nVidScrnAspectY, nX, nY); }, [nX, nY] { return !bMonitorAutoCheck && nVidScrnAspectX == nX && nVidScrnAspectY == nY; });
@@ -926,7 +935,9 @@ void BuildMenu()
 		QMenu* pVer = pMonitor->addMenu(QStringLiteral("Select aspect ratio (Vertical)"));
 		static const AspectItem Ver[] = {
 			{ "Normal CRT aspect ratio (landscape)\t(4:3)", 4, 3 }, { "Normal LCD aspect ratio (landscape)\t(5:4)", 5, 4 }, { "Widescreen CRT aspect ratio (landscape)\t(16:9)", 16, 9 }, { "Widescreen LCD aspect ratio (landscape)\t(16:10)", 16, 10 },
-			{ "Normal CRT aspect ratio (portrait)\t(3:4)", 3, 4 }, { "Normal LCD aspect ratio (portrait)\t(4:5)", 4, 5 }, { "Widescreen CRT aspect ratio (portrait)\t(9:16)", 9, 16 }, { "Widescreen LCD aspect ratio (portrait)\t(10:16)", 10, 16 } };
+			{ "Ultrawide LCD aspect ratio (landscape)\t(21:9)", 21, 9 }, { "Ultrawide LCD aspect ratio, 3440x1440 (landscape)\t(43:18)", 43, 18 },
+			{ "Normal CRT aspect ratio (portrait)\t(3:4)", 3, 4 }, { "Normal LCD aspect ratio (portrait)\t(4:5)", 4, 5 }, { "Widescreen CRT aspect ratio (portrait)\t(9:16)", 9, 16 }, { "Widescreen LCD aspect ratio (portrait)\t(10:16)", 10, 16 },
+			{ "Ultrawide LCD aspect ratio (portrait)\t(9:21)", 9, 21 }, { "Ultrawide LCD aspect ratio, 1440x3440 (portrait)\t(18:43)", 18, 43 } };
 		for (const AspectItem& a : Ver) {
 			const INT32 nX = a.nX, nY = a.nY;
 			Add(pVer, QString::fromUtf8(a.szText), [nX, nY] { SetScreenAspect(&nVidVerScrnAspectX, &nVidVerScrnAspectY, nX, nY); }, [nX, nY] { return !bMonitorAutoCheck && nVidVerScrnAspectX == nX && nVidVerScrnAspectY == nY; });
@@ -1073,6 +1084,7 @@ void BuildMenu()
 		Add(pOptions, QStringLiteral("Auto pause"), [] { bAutoPause = !bAutoPause; }, [] { return bAutoPause != 0; });
 		Add(pOptions, QStringLiteral("Always process keyboard input"), [] { bAlwaysProcessKeyboardInput = !bAlwaysProcessKeyboardInput; }, [] { return bAlwaysProcessKeyboardInput; }, [] { return !bAutoPause; });
 		Add(pOptions, QStringLiteral("Display mode indicator"), [] { nVidSDisplayStatus = !nVidSDisplayStatus; PausedRedraw(); }, [] { return nVidSDisplayStatus != 0; });
+		Add(pOptions, QStringLiteral("Show frame time with FPS counter"), [] { bShowFrameTime = !bShowFrameTime; }, [] { return bShowFrameTime; });
 		Add(pOptions, QStringLiteral("Create support folders at runtime"), [] { bAlwaysCreateSupportFolders = !bAlwaysCreateSupportFolders; }, [] { return bAlwaysCreateSupportFolders; });
 		Add(pOptions, QStringLiteral("Show Game List at start-up"), [] { bAutoLoadGameList = !bAutoLoadGameList; }, [] { return bAutoLoadGameList; });
 		Add(pOptions, QStringLiteral("Scan ROMs at start-up (if needed)"), [] { bSkipStartupCheck = !bSkipStartupCheck; }, [] { return !bSkipStartupCheck; });

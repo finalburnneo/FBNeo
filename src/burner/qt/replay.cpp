@@ -705,6 +705,7 @@ static void CloseRecord()
 	fwrite(&nFrames, 1, 4, fp);
 	fwrite(&nReplayUndoCount, 1, 4, fp);
 
+
 	const std::u16string Meta = szMetadata.left(MAX_METADATA - 1).toStdU16String();
 	INT32 nMetaLen = (INT32)Meta.size();
 	if(nMetaLen > 0) {
@@ -759,6 +760,8 @@ void StopReplay()
 		CheckRedraw();
 	}
 }
+
+
 
 static inline void Write32(UINT8*& ptr, const unsigned long v)
 {
@@ -833,6 +836,7 @@ INT32 UnfreezeInput(const UINT8* buf, INT32 size)
 
 	return 0;
 }
+
 
 static void GetRecordingPath(TCHAR* szPath)
 {

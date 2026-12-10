@@ -217,6 +217,7 @@ INT32 LoadIpsActivePatches()
 	return nActivePatches;
 }
 
+
 namespace {
 
 enum { ROLE_FILE = Qt::UserRole + 1 };
@@ -410,6 +411,7 @@ INT32 IpsManagerCreate(QWidget* pParent)
 	return 1;
 }
 
+
 #define IPS_SIGNATURE  "PATCH"
 #define IPS_TAG_EOF    "EOF"
 #define IPS_EXT        _T(".ips")
@@ -588,6 +590,7 @@ static void DoPatchGame(const TCHAR* patch_name, const TCHAR* game_name, const U
 	TCHAR* ips_crc    = NULL;
 	UINT32 nIps_crc   = 0;
 	FILE* fp          = NULL;
+
 
 	const TCHAR* pszReadMode = AdaptiveEncodingReads(patch_name);
 	if (!pszReadMode)
@@ -1060,6 +1063,8 @@ void IpsPatchExit()
 	nIpsDrvDefine = 0;
 	bDoIpsPatch   = false;
 }
+
+
 
 #ifndef IPS_EXT
 #define IPS_EXT        _T(".ips")

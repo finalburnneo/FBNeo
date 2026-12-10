@@ -107,6 +107,7 @@ static QOpenGLExtraFunctions* GL()
 	return ScrnGetGLContext() ? ScrnGetGLContext()->extraFunctions() : NULL;
 }
 
+
 struct Size {
 	UINT32 width, height;
 };
@@ -263,6 +264,7 @@ static Size calculateSizeCorrected(UINT32 areaWidth, UINT32 areaHeight,
     return size;
 }
 
+
 static void QtGLScreenSize(INT32* pnWidth, INT32* pnHeight)
 {
 	*pnWidth = nVidScrnWidth;
@@ -401,6 +403,7 @@ static INT32 VidSScaleImage(RECT* pRect, INT32 nGameWidth, INT32 nGameHeight, bo
 
 	return 0;
 }
+
 
 static GLuint QtGLCompileShader(QOpenGLExtraFunctions* f, GLenum nType, const char* pSrc)
 {
@@ -650,6 +653,8 @@ static INT32 QtGLImageInit(QOpenGLExtraFunctions* f)
 
 	return 0;
 }
+
+
 
 #ifndef GL_FRAMEBUFFER_SRGB
 #define GL_FRAMEBUFFER_SRGB 0x8DB9
@@ -906,6 +911,7 @@ static bool QtGLPrescale(QOpenGLExtraFunctions* f, INT32 nWidth, INT32 nHeight)
 	return true;
 }
 
+
 static INT32 QtGLExit()
 {
 	bQtGLReady = false;
@@ -1100,6 +1106,7 @@ static INT32 QtGLFrame(bool bRedraw)
 
 	return 0;
 }
+
 
 static bool QtGLOsdProgram(QOpenGLExtraFunctions* f)
 {
@@ -1543,6 +1550,9 @@ static INT32 QtGLPaint(INT32 )
 	if (!bQtGLReady || ScrnGetWindow() == NULL || !ScrnGetWindow()->isExposed()) {
 		return 1;
 	}
+	if (ScrnGetWindow()->width() <= 0 || ScrnGetWindow()->height() <= 0) {
+		return 1;
+	}
 
 	if (!ScrnMakeCurrent()) {
 		return 1;
@@ -1748,6 +1758,7 @@ INT32 VidSNewJoystickMsg(const TCHAR* pText, INT32 nRGB, INT32 nDuration, INT32 
 }
 
 struct VidOut VidOutQtGL = { QtGLInit, QtGLExit, QtGLFrame, QtGLPaint, QtGLScale, QtGLGetSettings, _T("Qt6 OpenGL video output") };
+
 
 static void QtGLLibraAddMRU(const TCHAR* szPath)
 {

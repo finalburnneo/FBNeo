@@ -2648,6 +2648,10 @@ INT32 i960Run(INT32 nCycles)
 		// a stalled access (fifo empty / full) gives up the rest of the slice
 		if (m_stalled) m_icount = 0;
 
+		// an irq raised by this instruction (e.g. an irq enable write) is taken before the next one,
+		// not at the start of the next run, which could fall in a section where the game masked it
+		if (m_immediate_irq && !m_stall_state.burst_mode) check_immediate_irqs();
+
 		// a polling loop: nothing changes until something outside the i960 does, between runs.
 		// Its whole turns are skipped, the end of the run is executed (same timing)
 		if (m_IP < m_PIP && m_icount > 0 && !m_stall_state.burst_mode) {

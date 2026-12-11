@@ -1483,6 +1483,7 @@ BEGIN
     	MENUITEM SEPARATOR
         MENUITEM "Map game inputs...\tF5",				MENU_INPUT, GRAYED
         MENUITEM "Set dipswitches...\tCtrl+F5",				MENU_DIPSW, GRAYED
+        MENUITEM "Grab keyboard (hotkeys off)\tScroll Lock",	MENU_INPUT_KEYBOARD_GRAB, GRAYED
         MENUITEM SEPARATOR
         MENUITEM "Configure emulator hotkeys...",			MENU_HOTKEYS
     END

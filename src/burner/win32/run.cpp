@@ -901,6 +901,47 @@ static void RunChangeVolume(int nDelta)
 	MenuUpdateVolume();
 }
 
+// Keyboard grab: while on, hotkeys are disabled. keys pass through to
+// the game/system.
+bool bKeyboardGrab = false;
+
+void RunSetKeyboardGrab(bool bGrab)
+{
+	if (!bDrvOkay) bGrab = false;
+
+	if (bGrab != bKeyboardGrab) {
+		bKeyboardGrab = bGrab;
+
+		if (bKeyboardGrab) {
+			// a "hold" hotkey that's down now won't see its key-up
+			bAppDoRewind = 0;
+			if (bAppDoFast && !bAppDoFasttoggled) {
+				bAppDoFast = 0;
+				DisplayFPSResync();
+			}
+			if (hwndChat) {
+				DeActivateChat();
+			}
+
+			VidSNewShortMsg(_T("Keyboard grabbed"), 0xFFBF7F, 480);
+		} else {
+			if (bDrvOkay) VidSNewShortMsg(_T("Keyboard released"), 0x7FFF7F);
+		}
+	}
+
+	if (hMenu) {
+		CheckMenuItem(hMenu, MENU_INPUT_KEYBOARD_GRAB, (bKeyboardGrab ? MF_CHECKED : MF_UNCHECKED) | MF_BYCOMMAND);
+	}
+}
+
+// A keyboard message for the emulator window (not for a dialog / the Lua console etc.)
+static bool RunIsScreenKeyMsg(const MSG* pMsg)
+{
+	if (pMsg->message < WM_KEYFIRST || pMsg->message > WM_KEYLAST) return false;
+
+	return (pMsg->hwnd == hScrnWnd || IsChild(hScrnWnd, pMsg->hwnd));
+}
+
 // Emulator hotkeys that aren't menu commands (those go through the accelerator table, see hotkeys.cpp)
 static void RunHandleHotkey(INT32 nAction, MSG* pMsg)
 {
@@ -1091,6 +1132,24 @@ int RunMessageLoop()
 					break;
 				}
 
+				if (bKeyboardGrab && !bDrvOkay) {										// game was closed: give the keyboard back
+					RunSetKeyboardGrab(false);
+				}
+
+				if ((Msg.message == WM_KEYDOWN || Msg.message == WM_SYSKEYDOWN) && hwndChat == NULL) {
+					// Grab toggle: checked first, it has to work while the keyboard is grabbed
+					if (HotkeyFindAction((UINT)Msg.wParam, HotkeyGetModifiers(&Msg)) == HOTKEY_ACT_KEYBOARD_GRAB) {
+						if ((Msg.lParam & 0x40000000) == 0) {								// not auto-repeat
+							RunSetKeyboardGrab(!bKeyboardGrab);
+						}
+						continue;
+					}
+				}
+
+				if (bKeyboardGrab && RunIsScreenKeyMsg(&Msg)) {
+					continue;															// the game has the keyboard (read through DirectInput)
+				}
+
 				if (bMenuEnabled && nVidFullscreen == 0) {								// Handle keyboard messages for the menu
 					if (MenuHandleKeyboard(&Msg)) {
 						continue;
@@ -1111,10 +1170,12 @@ int RunMessageLoop()
 
 #if defined (FBNEO_DEBUG)
 					if (bAltDown && nVK == 'C') {
+						// this is for testing, compile symbols & etc
 						static int count = 0;
-						if (count == 0) {
-							count++;
-							{ char* p = NULL; if (*p) { printf("crash...\n"); } }
+						if (count++ == 0) {
+							char* p = NULL;
+							if (*p) { printf("crash...\n"); }
+							*p = 0xff;
 						}
 					}
 					if (!bAltDown && (nVK == 'N' || nVK == 'M')) {

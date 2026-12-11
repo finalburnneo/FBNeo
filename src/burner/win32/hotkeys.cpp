@@ -43,6 +43,7 @@ static const HotkeyDef HotkeyDefs[] = {
 	// Input
 	{ _T("MapInputs"),			_T("Input"),	_T("Map game inputs"),						MENU_INPUT,					HOTKEY_ACT_NONE,			{ HK(VK_F5, 0),				0 },					{ 0, 0 } },
 	{ _T("DipSwitches"),		_T("Input"),	_T("Set dipswitches"),						MENU_DIPSW,					HOTKEY_ACT_NONE,			{ HK(VK_F5, C),				0 },					{ 0, 0 } },
+	{ _T("KeyboardGrab"),		_T("Input"),	_T("Grab keyboard for the game, hotkeys off (toggle)"), 0,				HOTKEY_ACT_KEYBOARD_GRAB,	{ HK(VK_SCROLL, 0),			0 },					{ MENU_INPUT_KEYBOARD_GRAB, 0 } },
 
 	// Save states
 	{ _T("StateLoadSlot"),		_T("States"),	_T("Load state from active slot"),			MENU_STATE_LOAD_SLOT,		HOTKEY_ACT_NONE,			{ HK(VK_F9, 0),				0 },					{ 0, 0 } },
@@ -231,6 +232,19 @@ INT32 HotkeyFindAction(UINT nVK, UINT32 nMods)
 	return HOTKEY_ACT_NONE;
 }
 
+// First key bound to nAction (0 = none), for messages like "press Scroll Lock to release"
+UINT16 HotkeyGetActionKey(INT32 nAction)
+{
+	HotkeysInit();
+
+	for (INT32 i = 0; i < HOTKEY_COUNT; i++) {
+		if (HotkeyDefs[i].nAction != nAction) continue;
+		return nHotkeys[i][0] ? nHotkeys[i][0] : nHotkeys[i][1];
+	}
+
+	return 0;
+}
+
 // Is nVK (ignoring modifiers) bound to nAction? Used for key-up handling of "hold" hotkeys
 bool HotkeyActionUsesKey(INT32 nAction, UINT nVK)
 {
@@ -329,7 +343,7 @@ void HotkeysUpdateMenu()
 	if (hMenu == NULL) return;
 
 	for (INT32 i = 0; i < HOTKEY_COUNT; i++) {
-		if (HotkeyDefs[i].nCommand == 0) continue;
+		if (HotkeyDefs[i].nCommand == 0 && HotkeyDefs[i].nMenuAlias[0] == 0) continue;	// action hotkeys can have a menu item too
 
 		UINT16 nKey = nHotkeys[i][0] ? nHotkeys[i][0] : nHotkeys[i][1];
 

@@ -713,6 +713,7 @@
 #define MENU_INPUT_REWIND_512MB             10283
 #define MENU_INPUT_REWIND_768MB             10284
 #define MENU_INPUT_REWIND_1GB               10285
+#define MENU_INPUT_KEYBOARD_GRAB            10286
 
 #define MENU_AUTOPAUSE                 	 	10300
 #define MENU_PROCESSINPUT					10301

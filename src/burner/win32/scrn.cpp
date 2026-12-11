@@ -3638,6 +3638,10 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 		case MENU_INPUT_AUTOFIRE_RATE_5: nAutoFireRate =  4; break;
 		case MENU_INPUT_AUTOFIRE_RATE_6: nAutoFireRate =  2; break;
 
+		case MENU_INPUT_KEYBOARD_GRAB:
+			RunSetKeyboardGrab(!bKeyboardGrab);
+			break;
+
 		case MENU_INPUT_REWIND_ENABLED:
 			bRewindEnabled = !bRewindEnabled;
 			StateRewindReInit();

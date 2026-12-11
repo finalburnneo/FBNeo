@@ -4,6 +4,96 @@
 static char szPlay[4][4]={"p1 ", "p2 ", "p3 ", "p4 "};
 
 #define KEY(x) { pgi->nInput = GIT_SWITCH; pgi->Input.Switch.nCode = (UINT16)(x); }
+
+// default host keys for "keyb_" inputs
+static const struct { const char *szName; INT32 nCode; } KeybDefaults[] = {
+	{ "keyb_enter",        FBK_RETURN },
+	{ "keyb_left_shift",   FBK_LSHIFT },
+	{ "keyb_right_shift",  FBK_RSHIFT },
+	{ "keyb_space",        FBK_SPACE },
+	{ "keyb_0",            FBK_0 },
+	{ "keyb_1",            FBK_1 },
+	{ "keyb_2",            FBK_2 },
+	{ "keyb_3",            FBK_3 },
+	{ "keyb_4",            FBK_4 },
+	{ "keyb_5",            FBK_5 },
+	{ "keyb_6",            FBK_6 },
+	{ "keyb_7",            FBK_7 },
+	{ "keyb_8",            FBK_8 },
+	{ "keyb_9",            FBK_9 },
+	{ "keyb_A",            FBK_A },
+	{ "keyb_B",            FBK_B },
+	{ "keyb_C",            FBK_C },
+	{ "keyb_D",            FBK_D },
+	{ "keyb_E",            FBK_E },
+	{ "keyb_F",            FBK_F },
+	{ "keyb_G",            FBK_G },
+	{ "keyb_H",            FBK_H },
+	{ "keyb_I",            FBK_I },
+	{ "keyb_J",            FBK_J },
+	{ "keyb_K",            FBK_K },
+	{ "keyb_L",            FBK_L },
+	{ "keyb_M",            FBK_M },
+	{ "keyb_N",            FBK_N },
+	{ "keyb_O",            FBK_O },
+	{ "keyb_P",            FBK_P },
+	{ "keyb_Q",            FBK_Q },
+	{ "keyb_R",            FBK_R },
+	{ "keyb_S",            FBK_S },
+	{ "keyb_T",            FBK_T },
+	{ "keyb_U",            FBK_U },
+	{ "keyb_V",            FBK_V },
+	{ "keyb_W",            FBK_W },
+	{ "keyb_X",            FBK_X },
+	{ "keyb_Y",            FBK_Y },
+	{ "keyb_Z",            FBK_Z },
+	{ "keyb_insert",       FBK_INSERT },
+	{ "keyb_caps_lock",    FBK_CAPITAL },
+	{ "keyb_home",         FBK_HOME },
+	{ "keyb_end",          FBK_END },
+	{ "keyb_left",         FBK_LEFTARROW },
+	{ "keyb_right",        FBK_RIGHTARROW },
+	{ "keyb_up",           FBK_UPARROW },
+	{ "keyb_down",         FBK_DOWNARROW },
+	{ "keyb_backspace",    FBK_BACK },
+	{ "keyb_left_alt",     FBK_LALT },
+	{ "keyb_pause",        FBK_PAUSE },
+	{ "keyb_left_ctrl",    FBK_LCONTROL },
+	{ "keyb_apost",        FBK_APOSTROPHE },
+	{ "keyb_colon",        FBK_COLON },
+	{ "keyb_stop",         FBK_PERIOD },
+	{ "keyb_comma",        FBK_COMMA },
+	{ "keyb_right_alt",    FBK_RALT },
+	{ "keyb_right_ctrl",   FBK_RCONTROL },
+	{ "keyb_escape",       FBK_ESCAPE },
+	{ "keyb_tab",          FBK_TAB },
+	{ "keyb_delete",       FBK_DELETE },
+	{ "keyb_minus",        FBK_MINUS },
+	{ "keyb_equals",       FBK_EQUALS },
+	{ "keyb_backslash",    FBK_BACKSLASH },
+	{ "keyb_lbracket",     FBK_LBRACKET },
+	{ "keyb_rbracket",     FBK_RBRACKET },
+	{ "keyb_semicolon",    FBK_SEMICOLON },
+	{ "keyb_grave",        FBK_GRAVE },
+	{ "keyb_slash",        FBK_SLASH },
+	{ "keyb_period",       FBK_PERIOD },
+	{ "keyb_oem_102",      FBK_OEM_102 },
+	{ "keyb_page_up",      FBK_PRIOR },
+	{ "keyb_page_down",    FBK_NEXT },
+	{ "keyb_F1",           FBK_F1 },
+	{ "keyb_F2",           FBK_F2 },
+	{ "keyb_F3",           FBK_F3 },
+	{ "keyb_F4",           FBK_F4 },
+	{ "keyb_F5",           FBK_F5 },
+	{ "keyb_F6",           FBK_F6 },
+	{ "keyb_F7",           FBK_F7 },
+	{ "keyb_F8",           FBK_F8 },
+	{ "keyb_F9",           FBK_F9 },
+	{ "keyb_F10",          FBK_F10 },
+	{ "keyb_F11",          FBK_F11 },
+	{ "keyb_F12",          FBK_F12 },
+	{ NULL, 0 }
+};
 #define MACRO(x) { pgi->Macro.nMode = 1; pgi->Macro.Switch.nCode = (UINT16)(x); }
 
 // Configure the misc game controls
@@ -205,285 +295,14 @@ INT32 GamcMisc(struct GameInp* pgi, char* szi, INT32 nPlayer)
 				return 0;
 			}
 
-			// keyboard keys
-			if (strcmp(szi, "keyb_enter" ) == 0) {
-				KEY(FBK_RETURN);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_left_shift" ) == 0) {
-				KEY(FBK_LSHIFT);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_right_shift" ) == 0) {
-				KEY(FBK_RSHIFT);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_space" ) == 0) {
-				KEY(FBK_SPACE);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_0" ) == 0) {
-				KEY(FBK_0);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_1" ) == 0) {
-				KEY(FBK_1);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_2" ) == 0) {
-				KEY(FBK_2);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_3" ) == 0) {
-				KEY(FBK_3);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_4" ) == 0) {
-				KEY(FBK_4);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_5" ) == 0) {
-				KEY(FBK_5);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_6" ) == 0) {
-				KEY(FBK_6);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_7" ) == 0) {
-				KEY(FBK_7);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_8" ) == 0) {
-				KEY(FBK_8);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_9" ) == 0) {
-				KEY(FBK_9);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_A" ) == 0) {
-				KEY(FBK_A);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_B" ) == 0) {
-				KEY(FBK_B);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_C" ) == 0) {
-				KEY(FBK_C);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_D" ) == 0) {
-				KEY(FBK_D);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_E" ) == 0) {
-				KEY(FBK_E);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_F" ) == 0) {
-				KEY(FBK_F);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_G" ) == 0) {
-				KEY(FBK_G);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_H" ) == 0) {
-				KEY(FBK_H);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_I" ) == 0) {
-				KEY(FBK_I);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_J" ) == 0) {
-				KEY(FBK_J);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_K" ) == 0) {
-				KEY(FBK_K);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_L" ) == 0) {
-				KEY(FBK_L);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_M" ) == 0) {
-				KEY(FBK_M);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_N" ) == 0) {
-				KEY(FBK_N);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_O" ) == 0) {
-				KEY(FBK_O);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_P" ) == 0) {
-				KEY(FBK_P);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_Q" ) == 0) {
-				KEY(FBK_Q);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_R" ) == 0) {
-				KEY(FBK_R);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_S" ) == 0) {
-				KEY(FBK_S);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_T" ) == 0) {
-				KEY(FBK_T);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_U" ) == 0) {
-				KEY(FBK_U);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_V" ) == 0) {
-				KEY(FBK_V);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_W" ) == 0) {
-				KEY(FBK_W);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_X" ) == 0) {
-				KEY(FBK_X);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_Y" ) == 0) {
-				KEY(FBK_Y);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_Z" ) == 0) {
-				KEY(FBK_Z);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_insert" ) == 0) {
-				KEY(FBK_INSERT);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_caps_lock" ) == 0) {
-				KEY(FBK_CAPITAL);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_home" ) == 0) {
-				KEY(FBK_HOME);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_end" ) == 0) {
-				KEY(FBK_END);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_left" ) == 0) {
-				KEY(FBK_LEFTARROW);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_right" ) == 0) {
-				KEY(FBK_RIGHTARROW);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_up" ) == 0) {
-				KEY(FBK_UPARROW);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_down" ) == 0) {
-				KEY(FBK_DOWNARROW);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_backspace" ) == 0) {
-				KEY(FBK_BACK);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_left_alt" ) == 0) {
-				KEY(FBK_LALT);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_pause" ) == 0) {
-				KEY(FBK_PAUSE);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_left_ctrl" ) == 0) {
-				KEY(FBK_LCONTROL);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_apost" ) == 0) {
-				KEY(FBK_APOSTROPHE);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_colon" ) == 0) {
-				KEY(FBK_COLON);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_stop" ) == 0) {
-				KEY(FBK_PERIOD);
-				return 0;
-			}
-
-			if (strcmp(szi, "keyb_comma" ) == 0) {
-				KEY(FBK_COMMA);
-				return 0;
+			// keyboard keys (computer drivers, etc)
+			if (strncmp(szi, "keyb_", 5) == 0) {
+				for (INT32 k = 0; KeybDefaults[k].szName; k++) {
+					if (strcmp(szi, KeybDefaults[k].szName) == 0) {
+						KEY(KeybDefaults[k].nCode);
+						return 0;
+					}
+				}
 			}
 
 			break;

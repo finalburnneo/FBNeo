@@ -42,7 +42,7 @@ static UINT8 *Drv68KRAM;
 static UINT8 *DrvLanRAM;		// type 1: 056230?
 static UINT8 *DrvPsacShow;		// vsnetscr: psac2 tilemap the k053936 draws from (GXF_PSACHOLD)
 static UINT8 *DrvPsacPrev;		// vsnetscr: psac2 tilemap as it was at the previous vblank
-static INT32 psac_still;			// vsnetscr: vblanks the psac2 tilemap hasn't changed for
+static INT32 psac_still;			// vsnetscr: vblanks since the psac2 tilemap was last largely rewritten
 static UINT8 *DrvPsacRAM;		// type 1: PSAC tilemap  (ec0000-edffff)
 static UINT8 *DrvPsac4Ctrl;		// type 1: 056540 regs   (e20000-e2000f)
 static UINT8 *DrvPsac4LRAM;		// type 1: 056540 lines  (f80000-f80fff)
@@ -90,7 +90,7 @@ static INT32 spritebank_enable = 0;
 #define GXF_NOSOUND		0x1000	// no 68000 / k054539 sound board (sexy parodius bootleg)
 #define GXF_NOBIOS		0x2000	// no bios rom on the pcb (sexy parodius bootleg)
 #define GXF_SPRDELAY	0x4000	// each monitor shows the sprite list from its previous picture (rushing heroes, vs net soccer, run and gun 2, crazy cross)
-#define GXF_PSACHOLD	0x8000	// type 4: psac2 shows the tilemap as it was the last time it held still (vs net soccer)
+#define GXF_PSACHOLD	0x8000	// type 4: psac2 keeps showing the old tilemap while the game rewrites all of it (vs net soccer)
 #define GXF_SCREENDIP	0x10000	// "number of screens" dip at 1: only the left monitor gets shown (resizes the output)
 #define GXF_OBJDMA		0x20000	// sprites come from the 053246 dma buffer, kept while dma is off (crazy cross)
 #define GXF_SOCCERSS    0x40000 // soccerss, boost voice
@@ -5268,14 +5268,27 @@ static INT32 DrvFrame()
 
 			if (gx_cfg->flags & GXF_PSACHOLD) {
 				// workaround: when the goal cam (sub monitor) switches on, the game rebuilds the whole psac2
-				// tilemap one block per frame (ground fill first, then the pitch, ending identical to what was
-				// there), which blanks the main monitor's pitch for ~12 frames.  the real board must keep the
-				// two apart somehow, here the layer shows the map once it has held still for 4 frames (the
-				// rebuild writes every other frame).
+				// tilemap one block per frame (ground fill first, then the pitch, thousands of tiles a step,
+				// ending identical to what was there), which blanks the main monitor's pitch for ~12 frames.
+				// the real board must keep the two apart somehow: here a large rewrite (1024+ tiles in a
+				// frame) holds the old map on screen until 4 frames pass without another one (the rebuild
+				// writes every other frame).  small updates, like the intro's bouncing ball (10-20 tiles a
+				// frame), go straight through.
+				INT32 changed = 0;
 				if (memcmp(DrvPsacPrev, DrvPsacRAM, 0x8000)) {
+					UINT16 *prev = (UINT16*)DrvPsacPrev, *ram = (UINT16*)DrvPsacRAM;
+					for (INT32 t = 0; t < 0x4000; t++) changed += (prev[t] != ram[t]);
 					memcpy(DrvPsacPrev, DrvPsacRAM, 0x8000);
+				}
+
+				INT32 released = 0;
+				if (changed >= 0x400) {
 					psac_still = 0;
-				} else if (psac_still < 4 && ++psac_still == 4) {
+				} else if (psac_still < 4) {
+					released = (++psac_still == 4);
+				}
+
+				if (psac_still >= 4 && (changed || released)) {
 					memcpy(DrvPsacShow, DrvPsacPrev, 0x8000);
 				}
 			}

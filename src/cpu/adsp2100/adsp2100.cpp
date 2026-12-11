@@ -559,8 +559,10 @@ static adsp2100_state *adsp21xx_init(adsp2100_state *adsp, cpu_irq_callback irqc
 //	adsp2100_state *adsp = get_safe_token(device);
 
 	/* create the tables */
-	if (!create_tables())
-		fatalerror("creating adsp2100 tables failed");
+	if (!create_tables()) {
+		//fatalerror("creating adsp2100 tables failed");
+		bprintf(0, _T("creating adsp2100 tables failed\n"));
+	}
 
 	/* set the IRQ callback */
 	adsp->chip_type = chiptype;
@@ -744,7 +746,7 @@ void adsp21xx_reset(adsp2100_state *adsp)
 			break;
 
 		default:
-			logerror( "ADSP2100 core: Unknown chip type!. Defaulting to adsp->\n" );
+			//logerror( "ADSP2100 core: Unknown chip type!. Defaulting to adsp->\n" );
 			adsp->pc = 4;
 			adsp->chip_type = CHIP_TYPE_ADSP2100;
 			break;
@@ -1753,7 +1755,7 @@ static CPU_IMPORT_STATE( adsp21xx )
 			break;
 
 		default:
-            fatalerror("CPU_IMPORT_STATE(adsp21xx) called for unexpected value\n");
+            //fatalerror("CPU_IMPORT_STATE(adsp21xx) called for unexpected value\n");
 			break;
 	}
 }

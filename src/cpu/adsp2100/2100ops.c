@@ -335,7 +335,7 @@ INLINE void update_l(adsp2100_state *adsp, int which)
 	adsp->base[which] = adsp->i[which] & adsp->lmask[which];
 }
 
-static void wr_inval(adsp2100_state *adsp, INT32 val) { logerror( "ADSP %04x: Writing to an invalid register!\n", adsp->ppc ); }
+static void wr_inval(adsp2100_state *adsp, INT32 val) { /*logerror( "ADSP %04x: Writing to an invalid register!\n", adsp->ppc );*/ }
 static void wr_ax0(adsp2100_state *adsp, INT32 val)   { adsp->core.ax0.s = val; }
 static void wr_ax1(adsp2100_state *adsp, INT32 val)   { adsp->core.ax1.s = val; }
 static void wr_mx0(adsp2100_state *adsp, INT32 val)   { adsp->core.mx0.s = val; }
@@ -460,7 +460,7 @@ static void (*const wr_reg[4][16])(adsp2100_state*, INT32) =
     register reading
 ===========================================================================*/
 
-static INT32 rd_inval(adsp2100_state *adsp) { logerror( "ADSP %04x: Writing to an invalid register!\n", adsp->ppc ); return 0; }
+static INT32 rd_inval(adsp2100_state *adsp) { /*logerror( "ADSP %04x: Writing to an invalid register!\n", adsp->ppc );*/ return 0; }
 static INT32 rd_ax0(adsp2100_state *adsp)   { return adsp->core.ax0.s; }
 static INT32 rd_ax1(adsp2100_state *adsp)   { return adsp->core.ax1.s; }
 static INT32 rd_mx0(adsp2100_state *adsp)   { return adsp->core.mx0.s; }

@@ -30,9 +30,6 @@
 #endif
 #define INLINE inline
 
-#define logerror(...)
-#define fatalerror(...)
-
 typedef int (*cpu_irq_callback)(int state);
 
 /* register definitions */

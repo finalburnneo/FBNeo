@@ -1749,31 +1749,31 @@ struct BurnDriver BurnDrvCpsDstlkcexj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Alpha 3 Upper (Hack, USA RC4)
-// 2026-11-28
+// Street Fighter Alpha 3 Upper (Hack, USA RC5)
+// 2026-12-10
 static struct BurnRomInfo Sfa3upRomDesc[] = {
-	{ "sz3upu.03c",		0x0080000, 0x571825fd, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.04c",		0x0080000, 0xd4c2ad51, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.03c",		0x0080000, 0x2c725871, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.04c",		0x0080000, 0x27e2513e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.05c",		0x0080000, 0xe88579d0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.08c",		0x0080000, 0xfcdd63d4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.09c",		0x0080000, 0x51bb6491, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.10b",		0x0080000, 0xc42586ee, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.prg",		0x0400000, 0x61119fba, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.08c",		0x0080000, 0xcfc284c8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.09c",		0x0080000, 0x8bed7469, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.10b",		0x0080000, 0x321b3efc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.prg",		0x0400000, 0x6e3bd219, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sz3upu.13m",		0x0400000, 0x6a173b3a, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.15m",		0x0400000, 0x961dad90, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.17m",		0x0400000, 0xfc86e7c5, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.19m",		0x0400000, 0x6b7eccee, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.14m",		0x0400000, 0x8598055a, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.16m",		0x0400000, 0x579b0116, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.18m",		0x0400000, 0x688028bc, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.20m",		0x0400000, 0xe56e5e97, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.21m",		0x0400000, 0x5116f315, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.23m",		0x0400000, 0xccd0fd1a, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.25m",		0x0400000, 0x58846828, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.27m",		0x0400000, 0x0c0660b3, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.14m",		0x0400000, 0xa464b71e, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.16m",		0x0400000, 0x9c27b2d3, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.18m",		0x0400000, 0xa9b270ee, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.20m",		0x0400000, 0xcfd45e7b, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.21m",		0x0400000, 0x63b53797, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.23m",		0x0400000, 0x02d4eabf, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.25m",		0x0400000, 0x256cb836, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.27m",		0x0400000, 0x8d7bbdb0, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.22m",		0x0400000, 0xf975df46, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.24m",		0x0400000, 0x2574fc48, CPS2_GFX | BRF_GRA },
 	{ "sz3upu.26m",		0x0400000, 0xaf231ea1, CPS2_GFX | BRF_GRA },
@@ -1795,7 +1795,7 @@ STD_ROM_FN(Sfa3up)
 
 struct BurnDriver BurnDrvCpsSfa3up = {
 	"sfa3up", "sfa3", NULL, NULL, "2026",
-	"Street Fighter Alpha 3 Upper (Hack, USA RC4)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Alpha 3 Upper (Hack, USA RC5)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Sfa3upRomInfo, Sfa3upRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
@@ -1803,31 +1803,31 @@ struct BurnDriver BurnDrvCpsSfa3up = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero 3 Upper (Hack, Japan RC4)
-// 2026-11-28
+// Street Fighter Zero 3 Upper (Hack, Japan RC5)
+// 2026-12-10
 static struct BurnRomInfo Sfz3upRomDesc[] = {
-	{ "sz3upj.03c",		0x0080000, 0x92cb3a6a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.04c",		0x0080000, 0xa4712eca, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.03c",		0x0080000, 0x802759ef, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.04c",		0x0080000, 0x1f69a19c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.05c",		0x0080000, 0xe88579d0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.08c",		0x0080000, 0xafac9595, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.09c",		0x0080000, 0xfb8f3604, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.10b",		0x0080000, 0x17d9e2da, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.prg",		0x0400000, 0x82781793, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.08c",		0x0080000, 0x9cb37289, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.09c",		0x0080000, 0x21d926fc, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.10b",		0x0080000, 0x9047ab0f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.prg",		0x0400000, 0xced02c01, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "sz3upj.13m",		0x0400000, 0x5482bf5d, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.15m",		0x0400000, 0x68b4e11f, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.17m",		0x0400000, 0x8bb3e155, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.19m",		0x0400000, 0x9361f582, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.14m",		0x0400000, 0x49bb1d15, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.16m",		0x0400000, 0xfb120e2d, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.18m",		0x0400000, 0x8a98076a, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.20m",		0x0400000, 0xc0522ff7, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.21m",		0x0400000, 0x13a9d833, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.23m",		0x0400000, 0x05fa479d, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.25m",		0x0400000, 0xfe16976b, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.27m",		0x0400000, 0x71a23d16, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.14m",		0x0400000, 0x6847af51, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.16m",		0x0400000, 0x30aebde8, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.18m",		0x0400000, 0x4baa5f38, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.20m",		0x0400000, 0xeae82f1b, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.21m",		0x0400000, 0x210a1cb1, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.23m",		0x0400000, 0xcbfe5038, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.25m",		0x0400000, 0x83fe4775, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.27m",		0x0400000, 0xf0dfe015, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.22m",		0x0400000, 0xf55d1427, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.24m",		0x0400000, 0x99bab603, CPS2_GFX | BRF_GRA },
 	{ "sz3upj.26m",		0x0400000, 0xaec99853, CPS2_GFX | BRF_GRA },
@@ -1849,7 +1849,7 @@ STD_ROM_FN(Sfz3up)
 
 struct BurnDriver BurnDrvCpsSfz3up = {
 	"sfz3up", "sfa3", NULL, NULL, "2026",
-	"Street Fighter Zero 3 Upper (Hack, Japan RC4)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero 3 Upper (Hack, Japan RC5)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Sfz3upRomInfo, Sfz3upRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
@@ -1857,44 +1857,44 @@ struct BurnDriver BurnDrvCpsSfz3up = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Alpha 3 MAX (Hack, USA RC1)
-// 2026-11-28
+// Street Fighter Alpha 3 MAX (Hack, USA RC2)
+// 2026-12-10
 static struct BurnRomInfo Sfa3maxRomDesc[] = {
-	{ "sfa3max.03c",		0x0080000, 0x9ec9a93b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfa3max.04c",		0x0080000, 0x960b0cb6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3dup.05c",		0x0080000, 0x49e2fce9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.03c",		0x0080000, 0x141e6c10, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.04c",		0x0080000, 0x252e1f5a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.05c",		0x0080000, 0x49e2fce9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upu.08c",		0x0080000, 0xfcdd63d4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfa3max.09c",		0x0080000, 0xa1ade035, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfa3max.10b",		0x0080000, 0x2804ffd2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfa3max.prg",		0x0400000, 0xdfae9bd2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfa3max.win",		0x0400000, 0xd0310610, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.08c",		0x0080000, 0xcfc284c8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.09c",		0x0080000, 0xa1e739f2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.10b",		0x0080000, 0x4d612c52, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.prg",		0x0400000, 0xa151549c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.win",		0x0400000, 0xf84bffeb, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
-	{ "sfa3max.13m",		0x0400000, 0x94820c14, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.15m",		0x0400000, 0x0adba05d, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.17m",		0x0400000, 0x19176778, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.19m",		0x0400000, 0x79852579, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.14m",		0x0400000, 0x8598055a, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.16m",		0x0400000, 0x579b0116, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.18m",		0x0400000, 0x688028bc, CPS2_GFX | BRF_GRA },
-	{ "sz3upu.20m",		0x0400000, 0xe56e5e97, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.21m",		0x0400000, 0x238aa768, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.23m",		0x0400000, 0xfc0ea4d9, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.25m",		0x0400000, 0xe71d8e87, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.27m",		0x0400000, 0xcf11e824, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.22m",		0x0400000, 0x26b402ff, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.24m",		0x0400000, 0x705b2a1a, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.26m",		0x0400000, 0xf298b2ef, CPS2_GFX | BRF_GRA },
-	{ "sfa3max.28m",		0x0400000, 0xe7604c87, CPS2_GFX | BRF_GRA },
+	{ "sz3max.13m",		0x0400000, 0x94820c14, CPS2_GFX | BRF_GRA },
+	{ "sz3max.15m",		0x0400000, 0x0adba05d, CPS2_GFX | BRF_GRA },
+	{ "sz3max.17m",		0x0400000, 0x19176778, CPS2_GFX | BRF_GRA },
+	{ "sz3max.19m",		0x0400000, 0x79852579, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.14m",		0x0400000, 0xa464b71e, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.16m",		0x0400000, 0x9c27b2d3, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.18m",		0x0400000, 0xa9b270ee, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.20m",		0x0400000, 0xcfd45e7b, CPS2_GFX | BRF_GRA },
+	{ "sz3max.21m",		0x0400000, 0x90ae928d, CPS2_GFX | BRF_GRA },
+	{ "sz3max.23m",		0x0400000, 0x8336e800, CPS2_GFX | BRF_GRA },
+	{ "sz3max.25m",		0x0400000, 0xfdc6528e, CPS2_GFX | BRF_GRA },
+	{ "sz3max.27m",		0x0400000, 0x57273108, CPS2_GFX | BRF_GRA },
+	{ "sz3max.22m",		0x0400000, 0xf5bf8e13, CPS2_GFX | BRF_GRA },
+	{ "sz3max.24m",		0x0400000, 0x7ea40f8e, CPS2_GFX | BRF_GRA },
+	{ "sz3max.26m",		0x0400000, 0x7ed7e691, CPS2_GFX | BRF_GRA },
+	{ "sz3max.28m",		0x0400000, 0x2d00379f, CPS2_GFX | BRF_GRA },
 
-	{ "sz3dup.01",		0x0020000, 0xb569dd9d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.01",		0x0020000, 0xb569dd9d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "sz3up.02",		0x0020000, 0xfed1a62c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
-	{ "sz3dup.z80",		0x0040000, 0x5c98459f, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.z80",		0x0040000, 0x1893ebba, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
 	{ "sz3.11m",		0x0400000, 0x1c89eed1, CPS2_QSND | BRF_SND },
 	{ "sz3.12m",		0x0400000, 0xf392b13a, CPS2_QSND | BRF_SND },
-	{ "sz3dup.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
+	{ "sz3max.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
 
 	{ "sfz3j.key",		0x0000014, 0xd30cca8d, CPS2_ENCRYPTION_KEY },
 };
@@ -1904,7 +1904,7 @@ STD_ROM_FN(Sfa3max)
 
 struct BurnDriver BurnDrvCpsSfa3max = {
 	"sfa3max", "sfa3", NULL, NULL, "2026",
-	"Street Fighter Alpha 3 MAX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Alpha 3 MAX (Hack, USA RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Sfa3maxRomInfo, Sfa3maxRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
@@ -1912,44 +1912,44 @@ struct BurnDriver BurnDrvCpsSfa3max = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Street Fighter Zero 3 Double Upper (Hack, Japan RC1)
-// 2026-11-28
+// Street Fighter Zero 3 Double Upper (Hack, Japan RC2)
+// 2026-12-10
 static struct BurnRomInfo Sfz3dupRomDesc[] = {
-	{ "sfz3dup.03c",		0x0080000, 0x70907c94, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfz3dup.04c",		0x0080000, 0xedcda7a6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3dup.05c",		0x0080000, 0x49e2fce9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.03c",		0x0080000, 0xc1c228db, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.04c",		0x0080000, 0xf306ddf0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.05c",		0x0080000, 0x49e2fce9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sz3upj.08c",		0x0080000, 0xafac9595, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfz3dup.09c",		0x0080000, 0xbe9f7aaa, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfz3dup.10b",		0x0080000, 0xae86e987, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfz3dup.prg",		0x0400000, 0x6898f508, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfz3dup.win",		0x0400000, 0x28a7a30a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.08c",		0x0080000, 0x9cb37289, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.09c",		0x0080000, 0xbed5a36d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.10b",		0x0080000, 0xba43cbc0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.prg",		0x0400000, 0x065a4811, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.win",		0x0400000, 0xcc420ef9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
-	{ "sfz3dup.13m",		0x0400000, 0xde742968, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.15m",		0x0400000, 0x4146c8f1, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.17m",		0x0400000, 0x2c87427a, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.19m",		0x0400000, 0x1b2c97ea, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.14m",		0x0400000, 0x49bb1d15, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.16m",		0x0400000, 0xfb120e2d, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.18m",		0x0400000, 0x8a98076a, CPS2_GFX | BRF_GRA },
-	{ "sz3upj.20m",		0x0400000, 0xc0522ff7, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.21m",		0x0400000, 0x0bfc5db0, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.23m",		0x0400000, 0xc91a7c4d, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.25m",		0x0400000, 0x2b46a03a, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.27m",		0x0400000, 0x4e8bd792, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.22m",		0x0400000, 0x1b74dc35, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.24m",		0x0400000, 0xbc311761, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.26m",		0x0400000, 0xe22cb446, CPS2_GFX | BRF_GRA },
-	{ "sfz3dup.28m",		0x0400000, 0x4d4a9665, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.13m",		0x0400000, 0xde742968, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.15m",		0x0400000, 0x4146c8f1, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.17m",		0x0400000, 0x2c87427a, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.19m",		0x0400000, 0x1b2c97ea, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.14m",		0x0400000, 0x6847af51, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.16m",		0x0400000, 0x30aebde8, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.18m",		0x0400000, 0x4baa5f38, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.20m",		0x0400000, 0xeae82f1b, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.21m",		0x0400000, 0xd211b9ab, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.23m",		0x0400000, 0x4a1c5287, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.25m",		0x0400000, 0x5b54adcd, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.27m",		0x0400000, 0x2a836cad, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.22m",		0x0400000, 0x9da6b3ea, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.24m",		0x0400000, 0xe6f80654, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.26m",		0x0400000, 0x1329066b, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.28m",		0x0400000, 0x52fc98f7, CPS2_GFX | BRF_GRA },
 
-	{ "sz3dup.01",		0x0020000, 0xb569dd9d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.01",		0x0020000, 0xb569dd9d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 	{ "sz3up.02",		0x0020000, 0xfed1a62c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
-	{ "sz3dup.z80",		0x0040000, 0x5c98459f, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.z80",		0x0040000, 0x1893ebba, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
 	{ "sz3.11m",		0x0400000, 0x1c89eed1, CPS2_QSND | BRF_SND },
 	{ "sz3.12m",		0x0400000, 0xf392b13a, CPS2_QSND | BRF_SND },
-	{ "sz3dup.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
+	{ "sz3max.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
 
 	{ "sfz3j.key",		0x0000014, 0xd30cca8d, CPS2_ENCRYPTION_KEY },
 };
@@ -1959,7 +1959,7 @@ STD_ROM_FN(Sfz3dup)
 
 struct BurnDriver BurnDrvCpsSfz3dup = {
 	"sfz3dup", "sfa3", NULL, NULL, "2026",
-	"Street Fighter Zero 3 Double Upper (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	"Street Fighter Zero 3 Double Upper (Hack, Japan RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Sfz3dupRomInfo, Sfz3dupRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,

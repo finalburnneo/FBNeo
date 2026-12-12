@@ -3370,6 +3370,9 @@
     <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp">
       <Filter>cpus\nec</Filter>
     </ClCompile>

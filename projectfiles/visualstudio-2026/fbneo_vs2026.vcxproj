@@ -1164,6 +1164,7 @@
     <ClCompile Include="..\..\src\cpu\drc\core\builder.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\core\opt.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\v25.cpp" />
     <ClCompile Include="..\..\src\cpu\pic16c5x\pic16c5x.cpp" />

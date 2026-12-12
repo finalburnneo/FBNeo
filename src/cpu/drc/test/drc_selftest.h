@@ -1,0 +1,15 @@
+// A test of the framework on its own, with no cpu core: a toy guest written
+// in the DSL, random programs run by a plain C++ reference and by every
+// backend the host has, from the same state, then compared. Also the
+// decoders against a linear search of their tables.
+#pragma once
+
+#include <stdio.h>
+
+namespace drc {
+
+// Runs `cases` random programs from `seed`; reports to `out` (NULL: quiet).
+// Returns the number of failures.
+int selftest(FILE* out, unsigned seed, unsigned cases);
+
+} // namespace drc

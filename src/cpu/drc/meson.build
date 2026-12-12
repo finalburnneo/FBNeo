@@ -8,6 +8,7 @@ drc_sources = files(
     'core/builder.cpp',
     'core/opt.cpp',
     'backend/irinterp/irinterp.cpp',
+    'test/drc_selftest.cpp',
 )
 
 # C++03 where the compiler has the mode (MSVC's oldest is C++14)
@@ -22,3 +23,13 @@ drc_lib = static_library(
     include_directories: include_directories('.'),
     override_options: drc_options,
 )
+
+# the framework's self-test, on its own: `meson test drc_selftest`
+drc_selftest = executable(
+    'drc_selftest',
+    'test/drc_selftest_main.cpp',
+    link_with: drc_lib,
+    override_options: drc_options,
+    build_by_default: false,
+)
+test('drc_selftest', drc_selftest, args: ['1', '100000'])

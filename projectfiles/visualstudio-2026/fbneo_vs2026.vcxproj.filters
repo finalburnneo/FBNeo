@@ -3358,6 +3358,18 @@
     <ClCompile Include="..\..\src\cpu\mips3\mips3.cpp">
       <Filter>cpus\mips</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\core\ir.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\core\builder.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\core\opt.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp">
       <Filter>cpus\nec</Filter>
     </ClCompile>
@@ -4244,6 +4256,9 @@
     </Filter>
     <Filter Include="cpus\mips">
       <UniqueIdentifier>{cd93108e-19a3-4794-bddb-317aead10ec6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\drc">
+      <UniqueIdentifier>{5b3f0c2e-8d4a-4f6b-9e21-7c1d3a9b0e54}</UniqueIdentifier>
     </Filter>
     <Filter Include="cpus\pic16c5x">
       <UniqueIdentifier>{bcd16517-b127-4cc0-ab6b-bf9837a90e47}</UniqueIdentifier>

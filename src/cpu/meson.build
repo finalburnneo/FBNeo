@@ -109,6 +109,9 @@ endif
 # Static library — all enabled CPU core objects go here
 # =============================================================================
 
+# the dynamic recompiler framework (src/cpu/drc): a library of its own
+subdir('drc')
+
 cpu_lib_inc = ['..', '../burn'] + cpu_include_dirs
 
 cpu_defs = platform_math_defs
@@ -125,6 +128,6 @@ cpu_lib = static_library(
 # Dependency object — consumers get the library + all CPU public and
 # internal include directories so they can include <hmcs40.h> etc.
 cpu_dep = declare_dependency(
-    link_with: cpu_lib,
+    link_with: [cpu_lib, drc_lib],
     include_directories: include_directories(cpu_include_dirs),
 )

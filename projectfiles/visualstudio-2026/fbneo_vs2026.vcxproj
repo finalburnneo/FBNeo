@@ -1160,6 +1160,10 @@
     <ClCompile Include="..\..\src\cpu\mips3\mips3.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\core\ir.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\core\builder.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\core\opt.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\v25.cpp" />
     <ClCompile Include="..\..\src\cpu\pic16c5x\pic16c5x.cpp" />

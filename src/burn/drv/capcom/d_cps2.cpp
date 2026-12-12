@@ -18616,3 +18616,93 @@ struct BurnDriver BurnDrvCpsDstlkexj = {
 	Cps2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
+
+// Night Warriors: Darkstalkers' Revenge EX (Hack, USA RC1)
+// 2026-12-11
+static struct BurnRomInfo NwarrexRomDesc[] = {
+	{ "vphex.03f",    0x080000, 0x4c672835, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphex.04c",    0x080000, 0x53f8f199, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphex.05d",    0x080000, 0x7a4c77c7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.06c",     0x080000, 0xac3bd3d5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.07b",     0x080000, 0x0761309f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.08b",     0x080000, 0x5a5c2bf5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphex.09b",    0x080000, 0xd39f8352, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphex.10b",    0x080000, 0xb2b30682, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "vphex.13m",    0x400000, 0xda6e5f0d, CPS2_GFX | BRF_GRA },
+	{ "vphex.15m",    0x400000, 0x82fe8661, CPS2_GFX | BRF_GRA },
+	{ "vph.17m",      0x400000, 0x4f2408e0, CPS2_GFX | BRF_GRA },
+	{ "vphex.19m",    0x400000, 0xd3789851, CPS2_GFX | BRF_GRA },
+	{ "vphex.14m",    0x400000, 0x6bf4c9a8, CPS2_GFX | BRF_GRA },
+	{ "vphex.16m",    0x400000, 0x0b8e5224, CPS2_GFX | BRF_GRA },
+	{ "vphex.18m",    0x400000, 0xf4e3d008, CPS2_GFX | BRF_GRA },
+	{ "vphex.20m",    0x400000, 0x6ebb8505, CPS2_GFX | BRF_GRA },
+
+	{ "vphex.01",     0x020000, 0x52c2ad70, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.02",     0x020000, 0x03f87eea, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.01b",    0x020000, 0x7ee8cdcd, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.02b",    0x020000, 0x7ee8cdcd, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vphex.11m",    0x400000, 0x2b697ed1, CPS2_QSND | BRF_SND },
+	{ "vphex.12m",    0x400000, 0xf069dd95, CPS2_QSND | BRF_SND },
+
+	{ "vhuntj.key",   0x000014, 0x72854f68, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Nwarrex)
+STD_ROM_FN(Nwarrex)
+
+struct BurnDriver BurnDrvCpsNwarrex = {
+	"nwarrex", "nwarr", NULL, NULL, "2026",
+	"Night Warriors: Darkstalkers' Revenge EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, NwarrexRomInfo, NwarrexRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Cps2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Vampire Hunter: Darkstalkers' Revenge EX (Hack, Japan RC1)
+// 2026-12-11
+static struct BurnRomInfo NwarrexjRomDesc[] = {
+	{ "vphexj.03f",   0x080000, 0xdfe33ad6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphexj.04c",   0x080000, 0x6c6ce49c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphexj.05d",   0x080000, 0x53fd4b31, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.06c",     0x080000, 0xac3bd3d5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.07b",     0x080000, 0x0761309f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.08b",     0x080000, 0x5a5c2bf5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphj.09b",     0x080000, 0x823d6d99, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vphexj.10b",   0x080000, 0xd6f73133, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "vph.13m",      0x400000, 0xc51baf99, CPS2_GFX | BRF_GRA },
+	{ "vph.15m",      0x400000, 0x3ce83c77, CPS2_GFX | BRF_GRA },
+	{ "vph.17m",      0x400000, 0x4f2408e0, CPS2_GFX | BRF_GRA },
+	{ "vph.19m",      0x400000, 0x9ff60250, CPS2_GFX | BRF_GRA },
+	{ "vphexj.14m",   0x400000, 0x920275dd, CPS2_GFX | BRF_GRA },
+	{ "vphexj.16m",   0x400000, 0x6607a805, CPS2_GFX | BRF_GRA },
+	{ "vphexj.18m",   0x400000, 0x9f073ac5, CPS2_GFX | BRF_GRA },
+	{ "vphexj.20m",   0x400000, 0x7cf4b96d, CPS2_GFX | BRF_GRA },
+
+	{ "vphex.01",     0x020000, 0x52c2ad70, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.02",     0x020000, 0x03f87eea, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.01b",    0x020000, 0x7ee8cdcd, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vphex.02b",    0x020000, 0x7ee8cdcd, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vphex.11m",    0x400000, 0x2b697ed1, CPS2_QSND | BRF_SND },
+	{ "vphex.12m",    0x400000, 0xf069dd95, CPS2_QSND | BRF_SND },
+
+	{ "vhuntj.key",   0x000014, 0x72854f68, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Nwarrexj)
+STD_ROM_FN(Nwarrexj)
+
+struct BurnDriver BurnDrvCpsNwarrexj = {
+	"nwarrexj", "nwarr", NULL, NULL, "2026",
+	"Vampire Hunter: Darkstalkers' Revenge EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, NwarrexjRomInfo, NwarrexjRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Cps2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};

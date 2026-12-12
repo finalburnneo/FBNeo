@@ -7,6 +7,7 @@
 #include "../backend/backend.h"
 #include "../runtime/code_cache.h"
 #include "../runtime/mirror.h"
+#include "../runtime/sampler.h"
 
 #include <string.h>
 #include <string>
@@ -811,6 +812,114 @@ int test_mirror(FILE* out, const char*& what)
 
 #undef MIRROR_CHECK
 
+// ---------------------------------------------------------------------------
+// The sampler (runtime/sampler.h): this thread sampled while it spins, on
+// x86-64 in code of the test's own, where nearly every sample must then be;
+// the report written, that code named in it
+
+#define SAMPLER_CHECK(x) do { if (!(x)) { if (out) fprintf(out, "  sampler: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
+
+#if defined(_WIN32)
+
+// the spinning code is x86-64's (the host's, not a backend's)
+#if defined(_M_X64) || defined(__x86_64__)
+#define SELFTEST_X64_SPIN
+#endif
+
+int test_sampler(FILE* out, const char*& what)
+{
+	int failures = 0;
+	u64 start = 0, size = 0;		// the spinning code
+#if defined(SELFTEST_X64_SPIN)
+	CodeCache cache(size_t(64) << 10);
+	SAMPLER_CHECK(cache.ok());
+	if (!cache.ok())
+		return failures;
+	static const u8 kSpin[] = { 0x48, 0xff, 0xc9, 0x75, 0xfb, 0xc3 };		// dec rcx; jnz (back); ret (Win64: rcx)
+	u8* code = cache.cursor();
+	memcpy(code, kSpin, sizeof(kSpin));
+	cache.commit(sizeof(kSpin));
+	void (*spin)(u64) = ptr_fn<void (*)(u64)>(code);
+	start = u64(uintptr_t(code));
+	size = sizeof(kSpin);
+	what = "this thread, in code of its own; the report";
+#else
+	what = "this thread; the report";
+#endif
+
+	Sampler s;
+	const bool started = s.start(100);
+	SAMPLER_CHECK(started);
+	if (!started)
+		return failures;
+	// (the samples are taken while this thread is stopped: no race on them.
+	// About 50 ms; a few seconds at most, on a busy machine)
+	for (int k = 0; k < 2000 && s.samples() < 500; k++) {
+#if defined(SELFTEST_X64_SPIN)
+		spin(u64(1) << 22);
+#else
+		volatile u32 x = 0;
+		for (u32 i = 0; i < (1u << 20); i++)
+			x = x + i;
+#endif
+	}
+	s.stop();
+	const size_t n = s.samples();
+	SAMPLER_CHECK(n >= 100);
+	if (size) {
+		size_t in_spin = 0;
+		for (size_t k = 0; k < n; k++)
+			in_spin += s.rips()[k] - start < size ? 1 : 0;
+		SAMPLER_CHECK(in_spin * 10 >= n * 8);
+	}
+
+	FILE* fp = tmpfile();
+	if (!fp) {
+		what = "this thread (no temporary file: the report not checked)";
+		return failures;
+	}
+	std::vector<Sampler::Range> ranges;
+	if (size) {		// (in reverse order: the report sorts them)
+		Sampler::Range r;
+		r.size = 0x100;
+		r.name = "after the spin";
+		r.start = start + 0x200;
+		ranges.push_back(r);
+		r.start = start + 0x100;
+		ranges.push_back(r);
+		r.start = start;
+		r.size = size;
+		r.name = "the spin";
+		ranges.push_back(r);
+	}
+	s.report(fp, ranges);
+	rewind(fp);
+	std::string text;
+	char line[512];
+	while (fgets(line, sizeof(line), fp))
+		text += line;
+	fclose(fp);
+	SAMPLER_CHECK(strtoul(text.c_str(), NULL, 10) == n && text.find(" samples, one per 100 us\n") != std::string::npos);
+	SAMPLER_CHECK(!size || text.find("the spin, by offset:") != std::string::npos);
+	return failures;
+}
+
+#else
+
+// another host: nothing sampled
+int test_sampler(FILE* out, const char*& what)
+{
+	int failures = 0;
+	what = "none on this host (Windows only)";
+	Sampler s;
+	SAMPLER_CHECK(!s.start(100) && s.samples() == 0);
+	return failures;
+}
+
+#endif
+
+#undef SAMPLER_CHECK
+
 } // namespace
 
 int selftest(FILE* out, unsigned seed, unsigned cases)
@@ -823,6 +932,8 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 		fprintf(out, "drc selftest: %d native backends did not start (no code cache)\n", failures);
 	const char* mirror = "";
 	failures += test_mirror(out, mirror);
+	const char* sampler = "";
+	failures += test_sampler(out, sampler);
 	failures += test_decoders(out, rng, toy);
 	failures += test_known_answers(out, toy, runners);
 	u32 sum = 2166136261u;
@@ -894,7 +1005,7 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 				fprintf(out, "%s %s", r ? "," : "", runners.name(r));
 		fprintf(out, "; %d failures, checksum %08x\n", failures, sum);
 		runners.report(out);
-		fprintf(out, "  mirror: %s\n", mirror);
+		fprintf(out, "  mirror: %s\n  sampler: %s\n", mirror, sampler);
 	}
 	return failures;
 }

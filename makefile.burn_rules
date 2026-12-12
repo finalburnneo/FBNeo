@@ -130,7 +130,7 @@ depobj	= 	burn.o burn_artwork.o plutosvg_all.o burn_bitmap.o burn_gun.o burn_led
 			\
 			mips3.o \
 			\
-			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o drc_selftest.o \
+			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o crash_report.o sampler.o drc_selftest.o \
 			\
 			cave.o cave_palette.o cave_sprite.o cave_tile.o \
 			\

@@ -27,7 +27,10 @@ external dependencies:
   backend.
 - `runtime/`: the code cache (executable memory near the program's image, so
   that generated code reaches the cores' variables with 32-bit
-  displacements), and fast memory (`mirror.h`, `fast_memory.h`, below).
+  displacements), fast memory (`mirror.h`, `fast_memory.h`, below), and tools for finding
+  bugs and slow code: a crash report, a sampling profiler, the pieces the
+  cores' fuzz tests share (below). `drc_sample.h` samples a whole run from
+  anywhere (plain C++03, for the cores and the frontends).
 - `test/`: a self-test of the framework with no cpu core (below).
 
 No cpu core uses it yet: it builds on every target so that the first one
@@ -47,21 +50,25 @@ known beforehand (1 + 2 = 3, an overflow to infinity, a signed
 overflow...) check `eval.h` itself. It also checks the decoders against a
 linear search of their tables, that `check_isa` refuses bad tables, and
 the system's side of fast memory: shared memory, views of it in a mirror,
-and faults sent on by the handler (code made to fault on purpose).
+and faults sent on by the handler (code made to fault on purpose). And the
+sampler: its own thread sampled while it spins (on x86-64, in code of its
+own, where nearly every sample must land), then the report.
 
 The report ends with a checksum of the final states: builds of one seed on
 one kind of host give the same one (hosts differ in which NaN an operation
 on two NaNs gives). Then, for each configuration of the backend, the
 blocks compiled, the spills, the slots kept in host registers and the cold
-code written; and what the mirror test covered ("none on this host": no
-mirrors there, or a Windows older than 10 1803).
+code written; and what the mirror and sampler tests covered ("none on this
+host": no mirrors there, or a Windows older than 10 1803; no sampler but on
+Windows).
 
 What the toy does not reach yet: vector operations, host memory, 64-bit
 slots, double floats and the conversions, indirect exits, sync records,
 exposed slots and the page tables; natively, also guards, links between
 blocks, the jump table, the cycle register, the default slot cache (which
 keeps slots in registers only in blocks that loop to themselves), and the
-backend's accesses through a mirror (they need a page cache).
+backend's accesses through a mirror (they need a page cache). The crash
+report is not tested: once installed it stays for the whole process.
 
 `drc::selftest(out, seed, programs)` returns the number of failures; the
 program `test/drc_selftest_main.cpp` runs it (`meson test drc_selftest`, or
@@ -95,6 +102,27 @@ from then on. What shows, and when it is taken back or made read-only
 (translation changes, code on a page, write tracking), is the core's to
 decide (`FastMemory::mirror()`). `FBNEO_DRC_NO_MIRROR=1` turns it off, for
 any runtime.
+
+## Tools
+
+- `runtime/crash_report.h`: on an access violation or an illegal
+  instruction, the host registers, the image offsets of the faulting address
+  and of what looks like return addresses on the stack, then what each
+  recompiler that registered (`DrcCrashReportAdd`) knows of the address.
+  `FBNEO_DRC_CRASH_REPORT=1` installs it (`DrcCrashReportCheckEnv`, from a
+  runtime's init); `FBNEO_DRC_CRASH_DUMP=path` also writes the block's IR
+  and native code (`DrcCrashDump`). The faults of fast memory are not
+  crashes. Windows; full registers on x86-64.
+- `runtime/sampler.h`: a thread stops the profiled one every few hundred
+  microseconds and notes where it was; the report counts the samples by
+  range named by the caller (the blocks of generated code), else by function
+  of the program (from the linker's map file, MSVC `/MAP`), else by module.
+  `drc_sample.h` (`DrcSampleStart`, `DrcSampleStop`) does it for a whole run.
+  Windows only.
+- `runtime/fuzz_core.h`: what a core's fuzz test (its recompiler against its
+  interpreter on random code) shares with the others: the
+  `FBNEO_DRC_FUZZ...` switches, random values, the log of the handlers'
+  accesses, the comparisons, crash guards and the summary. Header only.
 
 ## C++03
 

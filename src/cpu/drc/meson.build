@@ -13,6 +13,8 @@ drc_sources = files(
     'runtime/code_cache.cpp',
     'runtime/mirror.cpp',
     'runtime/fast_memory.cpp',
+    'runtime/crash_report.cpp',
+    'runtime/sampler.cpp',
     'test/drc_selftest.cpp',
 )
 

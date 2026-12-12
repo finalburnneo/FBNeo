@@ -3385,6 +3385,12 @@
     <ClCompile Include="..\..\src\cpu\drc\runtime\mirror.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\runtime\crash_report.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\runtime\sampler.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>

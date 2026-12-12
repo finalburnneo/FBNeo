@@ -3370,6 +3370,15 @@
     <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\backend\backend.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\backend\x64\x64.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\runtime\code_cache.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>

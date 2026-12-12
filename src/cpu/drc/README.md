@@ -10,8 +10,24 @@ external dependencies:
   `Bool`...) whose operators emit IR, guest registers bound to the core's own
   variables, memory spaces, helpers (C functions callable from a block), and
   a decoder built from bit patterns.
+- `backend/backend.h`: what a runtime sees of the native code generator,
+  whatever the host: `drc::Backend` (compile a block, run it, link its exits,
+  answer the mirror's faults), its options and counters, and
+  `create_native_backend()`, which gives this host's backend, or NULL where
+  there is none. A runtime declares what its guest's state is (`Roles`: the
+  cycle count and limit, the state used the most, a memory base, the
+  mirror); where each lives in the generated code, and the code generation
+  switches (`Options`, from the `FBNEO_DRC_NO_*` variables), are the
+  backend's. Only `backend/backend.cpp` knows which backends exist; no
+  frontend includes one.
+- `backend/x64/`: the x86-64 code generator (register allocation, inline
+  memory paths through the core's page tables or caches, block chaining, the
+  slow paths in cold code). It compiles to nothing on other hosts.
 - `backend/irinterp/`: an interpreter of the IR, for hosts without a native
   backend.
+- `runtime/`: the code cache (executable memory near the program's image, so
+  that generated code reaches the cores' variables with 32-bit
+  displacements).
 - `test/`: a self-test of the framework with no cpu core (below).
 
 No cpu core uses it yet: it builds on every target so that the first one
@@ -22,20 +38,26 @@ that does can rely on it.
 `test/drc_selftest.cpp` writes a toy guest in the DSL (eight registers, a
 flag, byte-addressed memory, helpers, branches, single floats), and runs
 random programs of it on a plain C++ reference and on the framework, from
-the same state, comparing everything after (the block as built, and
-optimized). The reference does floating point through `eval.h`, as the
-framework does, so a few results known beforehand (1 + 2 = 3, an overflow
-to infinity, a signed overflow...) check `eval.h` itself. It also checks
-the decoders against a linear search of their tables, and that `check_isa`
-refuses bad tables.
+the same state, comparing everything after: the block as built and
+optimized, on the IR interpreter and, on a host with a backend, natively in three
+configurations of the backend's options (the defaults; the context
+register with every slot in a host register; all off). The reference does
+floating point through `eval.h`, as the framework does, so a few results
+known beforehand (1 + 2 = 3, an overflow to infinity, a signed
+overflow...) check `eval.h` itself. It also checks the decoders against a
+linear search of their tables, and that `check_isa` refuses bad tables.
 
 The report ends with a checksum of the final states: builds of one seed on
 one kind of host give the same one (hosts differ in which NaN an operation
-on two NaNs gives).
+on two NaNs gives). Then, for each configuration of the backend, the
+blocks compiled, the spills, the slots kept in host registers and the cold
+code written.
 
 What the toy does not reach yet: vector operations, host memory, 64-bit
 slots, double floats and the conversions, indirect exits, sync records,
-exposed slots and the page tables.
+exposed slots and the page tables; natively, also guards, links between
+blocks, the jump table, the cycle register, and the default slot cache
+(which keeps slots in registers only in blocks that loop to themselves).
 
 `drc::selftest(out, seed, programs)` returns the number of failures; the
 program `test/drc_selftest_main.cpp` runs it (`meson test drc_selftest`, or

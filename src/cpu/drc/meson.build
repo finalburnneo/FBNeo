@@ -8,6 +8,9 @@ drc_sources = files(
     'core/builder.cpp',
     'core/opt.cpp',
     'backend/irinterp/irinterp.cpp',
+    'backend/backend.cpp',          # (this host's backend: see backend.h)
+    'backend/x64/x64.cpp',          # (empty but on x86-64 hosts: see x64.h)
+    'runtime/code_cache.cpp',
     'test/drc_selftest.cpp',
 )
 
@@ -32,4 +35,4 @@ drc_selftest = executable(
     override_options: drc_options,
     build_by_default: false,
 )
-test('drc_selftest', drc_selftest, args: ['1', '100000'])
+test('drc_selftest', drc_selftest, args: ['1', '100000'], timeout: 300)    # (~20 s in a debug build)

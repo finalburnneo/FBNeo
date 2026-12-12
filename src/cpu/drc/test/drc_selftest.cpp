@@ -4,6 +4,8 @@
 #include "../core/eval.h"
 #include "../core/opt.h"
 #include "../backend/irinterp/irinterp.h"
+#include "../backend/backend.h"
+#include "../runtime/code_cache.h"
 
 #include <string.h>
 #include <string>
@@ -318,6 +320,128 @@ bool same_state(const ToyState& x, const ToyState& y)
 	return memcmp(&x, &y, sizeof(ToyState)) == 0;
 }
 
+// This host's backend, in one configuration of its options: a block compiled
+// and run from the dispatcher (no guard, no links: an exit goes back). A host
+// without a backend has none (backend NULL: only the IR interpreter runs).
+struct Native {
+	CodeCache cache;
+	Backend* backend;
+	std::string name;
+	bool ready;			// (false: no code cache, or no backend)
+
+	explicit Native(const char* what) : cache(size_t(4) << 20), backend(create_native_backend(cache)), ready(false)
+	{
+		name = backend ? backend->name() : "none";
+		name += what;
+		if (backend)
+			backend->options = Options();		// (the defaults, whatever FBNEO_DRC_NO_* say)
+	}
+	~Native() { delete backend; }
+
+	bool start()
+	{
+		cache.reset();
+		ready = backend && cache.ok() && backend->init();
+		return ready;
+	}
+
+	// false when the block wasn't compiled
+	bool run(const Block& blk, const Env& env)
+	{
+		if (!ready || (cache.free_bytes() < (size_t(64) << 10) && !start()))
+			return false;
+		void* entry = backend->compile(blk, env, NULL);
+		if (!entry)
+			return false;
+		backend->run(entry);
+		LinkRequest unused;
+		backend->take_request(unused);		// (an exit not linked: nothing links here)
+		return true;
+	}
+
+private:
+	Native(const Native&);
+	Native& operator=(const Native&);
+};
+
+const int kNatives = 3;
+
+// the options: all on (the defaults); the context register (near the
+// registers, sr and pc) and every slot in a host register; all off
+void configure(Native* n[kNatives])
+{
+	for (int k = 0; k < kNatives; k++)
+		if (!n[k]->backend)
+			return;
+	n[1]->backend->options.slot_cache_all = true;
+	n[1]->backend->roles.state_lo = reinterpret_cast<u8*>(&g);
+	n[1]->backend->roles.state_hi = reinterpret_cast<u8*>(&g.pc + 1);
+	n[2]->backend->options.scratch_pool = false;
+	n[2]->backend->options.slot_cache = false;
+	n[2]->backend->options.cold_paths = false;
+	n[2]->backend->options.const_pages = false;
+}
+
+// Everything that runs a block: the IR interpreter, then the native backend
+// in each configuration (on a host that has one)
+class Runners {
+public:
+	Runners()
+	{
+		static const char* const what[kNatives] = { "", " (context register, all slots cached)", " (options off)" };
+		for (int k = 0; k < kNatives; k++)
+			native_[k] = new Native(what[k]);
+		configure(native_);
+		for (int k = 0; k < kNatives; k++)
+			native_[k]->start();
+	}
+	~Runners()
+	{
+		for (int k = 0; k < kNatives; k++)
+			delete native_[k];
+	}
+
+	int count() const { return 1 + kNatives; }
+	const char* name(int r) const { return r == 0 ? "irinterp" : native_[r - 1]->name.c_str(); }
+	// a host's backend that couldn't start is a failure (see start_failures)
+	bool active(int r) const { return r == 0 || native_[r - 1]->ready; }
+	int start_failures() const
+	{
+		int n = 0;
+		for (int k = 0; k < kNatives; k++)
+			n += native_[k]->backend && !native_[k]->ready ? 1 : 0;
+		return n;
+	}
+	// false when the backend refused the block
+	bool run(int r, const Block& blk, const Env& env)
+	{
+		if (r == 0) {
+			interp_.run(blk, env);
+			return true;
+		}
+		return native_[r - 1]->run(blk, env);
+	}
+	// what each configuration did: the options must make different code
+	void report(FILE* out) const
+	{
+		for (int k = 0; k < kNatives; k++) {
+			if (!native_[k]->backend)
+				continue;
+			const BackendStats& b = native_[k]->backend->stats;
+			// (%u: the counts of a test fit; older msvcrt has no %llu)
+			fprintf(out, "  %s: %u blocks, %u spills, %u slots in registers, %u bytes of cold code\n", native_[k]->name.c_str(),
+				unsigned(b.compiled), unsigned(b.spills), unsigned(b.cached_slots), unsigned(b.cold_bytes));
+		}
+	}
+
+private:
+	Runners(const Runners&);
+	Runners& operator=(const Runners&);
+
+	IrInterpreter interp_;
+	Native* native_[kNatives];
+};
+
 // FNV-1a over the final states: the same for every build of one seed on one
 // kind of host. Hosts differ in which NaN an operation on two NaNs gives:
 // eval.h's x86-64 path keeps the first, its plain C path (32-bit x86, ARM)
@@ -355,10 +479,9 @@ const KnownAnswer kKnown[] = {
 	{ { 0x6209 }, 1, 0x80000001, 0x00000001, 2, 0x00000003, 0 },		// rol r2,r0,r1
 };
 
-int test_known_answers(FILE* out, Toy& toy)
+int test_known_answers(FILE* out, Toy& toy, Runners& runners)
 {
 	int failures = 0;
-	IrInterpreter interp;
 	for (size_t k = 0; k < sizeof(kKnown) / sizeof(kKnown[0]); k++) {
 		const KnownAnswer& ka = kKnown[k];
 		Block blk;
@@ -366,23 +489,26 @@ int test_known_answers(FILE* out, Toy& toy)
 			failures++;
 			continue;
 		}
-		for (int pass = 0; pass < 3; pass++) {		// the reference, the block, optimized
+		Block opt = blk;
+		optimize(opt, toy.env);
+		// the reference, then each runner on the block and optimized
+		for (int pass = -1; pass < 2 * runners.count(); pass++) {
+			const int r = pass >> 1;
+			if (pass >= 0 && !runners.active(r))
+				continue;
 			memset(&g, 0, sizeof(g));
 			g.r[0] = ka.r0;
 			g.r[1] = ka.r1;
-			if (pass == 0) {
+			bool ok = true;
+			if (pass < 0)
 				reference(ka.prog, ka.n);
-			} else {
-				Block run = blk;
-				if (pass == 2)
-					optimize(run, toy.env);
-				interp.run(run, toy.env);
-			}
-			const bool ok = (ka.reg < 0 || g.r[ka.reg] == ka.want) && (g.sr & 1) == ka.want_t;
+			else
+				ok = runners.run(r, (pass & 1) ? opt : blk, toy.env);
+			ok = ok && (ka.reg < 0 || g.r[ka.reg] == ka.want) && (g.sr & 1) == ka.want_t;
 			if (!ok) {
 				if (out)
-					fprintf(out, "  known answer %d (%s): r%d %08x T %u, want %08x T %u\n", int(k),
-						pass == 0 ? "reference" : pass == 1 ? "irinterp" : "irinterp, optimized",
+					fprintf(out, "  known answer %d (%s%s): r%d %08x T %u, want %08x T %u\n", int(k),
+						pass < 0 ? "reference" : runners.name(r), pass > 0 && (pass & 1) ? ", optimized" : "",
 						ka.reg < 0 ? 0 : ka.reg, ka.reg < 0 ? 0 : g.r[ka.reg], g.sr & 1, ka.want, ka.want_t);
 				failures++;
 			}
@@ -505,8 +631,12 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 {
 	Rng rng(seed);
 	Toy toy;
-	int failures = test_decoders(out, rng, toy);
-	failures += test_known_answers(out, toy);
+	Runners runners;
+	int failures = runners.start_failures();
+	if (failures && out)
+		fprintf(out, "drc selftest: %d native backends did not start (no code cache)\n", failures);
+	failures += test_decoders(out, rng, toy);
+	failures += test_known_answers(out, toy, runners);
 	u32 sum = 2166136261u;
 
 	const size_t n_isa = sizeof(kIsa) / sizeof(kIsa[0]);
@@ -514,7 +644,6 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 	for (size_t k = 0; k < n_isa; k++)
 		patterns.push_back(parse_pattern(kIsa[k].pattern));
 
-	IrInterpreter interp;
 	Block blk, opt;
 	u16 prog[24];
 	for (unsigned c = 0; c < cases; c++) {
@@ -547,27 +676,37 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 		opt = blk;
 		optimize(opt, toy.env);
 
-		const Block* runs[2] = { &blk, &opt };
-		static const char* const names[2] = { "irinterp", "irinterp, optimized" };
-		for (int r = 0; r < 2; r++) {
+		// each runner, on the block as built and optimized
+		for (int pass = 0; pass < 2 * runners.count(); pass++) {
+			const int r = pass >> 1;
+			if (!runners.active(r))
+				continue;
+			const Block& run = (pass & 1) ? opt : blk;
 			g = start;
-			interp.run(*runs[r], toy.env);
-			if (same_state(want, g))
+			const bool compiled = runners.run(r, run, toy.env);
+			if (compiled && same_state(want, g))
 				continue;
 			if (out && failures < 20) {
-				fprintf(out, "drc selftest: case %u (seed %u) differs, program:", c, seed);
+				fprintf(out, "drc selftest: case %u (seed %u) %s, program:", c, seed, compiled ? "differs" : "not compiled");
 				for (int k = 0; k < n; k++)
 					fprintf(out, " %04x", prog[k]);
 				fprintf(out, "\n");
-				report_diff(out, names[r], want, g);
-				fprintf(out, "%s", dump(*runs[r], toy.env).c_str());
+				if (compiled)
+					report_diff(out, runners.name(r), want, g);
+				fprintf(out, "  (%s%s)\n%s", runners.name(r), (pass & 1) ? ", optimized" : "", dump(run, toy.env).c_str());
 			}
 			failures++;
 		}
 	}
 
-	if (out)
-		fprintf(out, "drc selftest: %u programs (seed %u), %d failures, checksum %08x\n", cases, seed, failures, sum);
+	if (out) {
+		fprintf(out, "drc selftest: %u programs (seed %u) on", cases, seed);
+		for (int r = 0; r < runners.count(); r++)
+			if (runners.active(r))
+				fprintf(out, "%s %s", r ? "," : "", runners.name(r));
+		fprintf(out, "; %d failures, checksum %08x\n", failures, sum);
+		runners.report(out);
+	}
 	return failures;
 }
 

@@ -62,6 +62,16 @@ int Mips3MapHandler(uintptr_t nHandler, unsigned int nStart, unsigned int nEnd, 
 	return 0;
 }
 
+unsigned char *Mips3AllocRam(unsigned int nBytes)
+{
+	return mips3_alloc_ram(nBytes);
+}
+
+void Mips3FreeRam(unsigned char *pMemory)
+{
+	mips3_free_ram(pMemory);
+}
+
 void Mips3InvalidateRange(unsigned int nStart, unsigned int nEnd)
 {
 	mips3_invalidate(nStart, nEnd);

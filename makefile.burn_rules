@@ -181,3 +181,6 @@ endif
 ifdef	BUILD_X86_ASM
 	autobj += burn_sound_a.o
 endif
+
+# the MIPS3 core with its recompiler (src/cpu/drc), used when bBurnUseRecompiler asks
+mips3.o mips3.d: CXXFLAGS += -DMIPS3_FBDRC

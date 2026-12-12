@@ -1159,6 +1159,7 @@
     <ClCompile Include="..\..\src\cpu\mb88xx\mb88xx.cpp" />
     <ClCompile Include="..\..\src\cpu\mips3\mips3.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+      <PreprocessorDefinitions>MIPS3_FBDRC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\drc\core\ir.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\core\builder.cpp" />

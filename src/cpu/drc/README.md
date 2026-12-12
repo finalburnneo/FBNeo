@@ -37,8 +37,13 @@ external dependencies:
   which it is given through `src/cpu/mips3/mips3_drc.h`, so blocks, cycle
   counts and idle skipping stay the interpreter's.
 
-No cpu core uses it yet (the MIPS3 core does not call its frontend): it
-builds on every target so that the first one that does can rely on it.
+It builds on every target. The MIPS3 core uses it when the build defines
+`MIPS3_FBDRC` for it (the makefiles, meson and the VS2026 project do), and
+`bBurnUseRecompiler` asks for it: the core checks before each run, and
+`FBNEO_DRC=1` / `0` set it when the core starts. Without either, the core is
+its plain interpreter, with the same results as before. On a host without
+a backend (elsewhere than on x86-64) `Mips3DrcInit()` says so and sets up
+nothing: the interpreter runs.
 
 ## Self-test
 
@@ -110,6 +115,13 @@ from then on. What shows, and when it is taken back or made read-only
 decide (`FastMemory::mirror()`). `FBNEO_DRC_NO_MIRROR=1` turns it off, for
 any runtime.
 
+The MIPS3 core shows a virtual page as its page caches fill for it (16
+pages at once, as one view, when they can), and the translation (TLB), the
+map (`mips3_page_mapped`), code on a page and the write tracking take back
+or lower what no longer holds, page by page. Only the memory a driver
+allocates with `Mips3AllocRam()` can show; with none, the mirror stays off
+and native code goes through the page caches.
+
 ## Tools
 
 - `runtime/crash_report.h`: on an access violation or an illegal
@@ -157,3 +169,28 @@ given is spelled out instead (`core/c03.h`):
 
 `g++ -std=c++03 -pedantic` builds every file without a warning (but
 `-Wlong-long`: `long long` is everywhere in FBNeo).
+
+## Testing the MIPS3 recompiler
+
+- `FBNEO_MIPS3_TRACE=file`: the core's state after every `mips3_run()`
+  slice. A run with the interpreter (`FBNEO_DRC=0`) and one with the
+  recompiler (`FBNEO_DRC=1`) must give the same file, from the same saved
+  state (NVRAM and the rest in `config/games`, which a clean exit writes).
+- `FBNEO_DRC_FUZZ=seed[,cases[,length[,branch%]]]`, with a MIPS3 driver
+  (kinst): random code run by the interpreter and by the recompiler from the
+  same state, compared; `FBNEO_DRC_FUZZ_VR5500=1` tests the cpu as a VR5500
+  (`src/cpu/mips3/mips3_drc_fuzz.inc`, `runtime/fuzz_core.h`).
+- `FBNEO_DRC_PROFILE`: at exit, where the blocks ran and why the others did
+  not, the instructions left to the interpreter's handlers, the busiest
+  blocks. `FBNEO_DRC_DUMP=file` writes the IR of each block,
+  `FBNEO_DRC_CODE_DUMP=file` its native code, `FBNEO_DRC_SAMPLE=file`
+  where the time goes (Windows), `FBNEO_DRC_HOT=n` translates a block at its
+  n-th run (4).
+- Switches that take a feature away, to find which one a bug is in (the
+  backend's own are read by `create_native_backend()`, for any runtime):
+  `FBNEO_DRC_NO_LINK`, `FBNEO_DRC_NO_DIRECT_LINK`, `FBNEO_DRC_NO_MIRROR`,
+  `FBNEO_DRC_NO_COLD`, `FBNEO_DRC_NO_CYCLE_REG` (the cycle count in memory,
+  not in R14), `FBNEO_DRC_NO_CTX_REG` (the guest registers RIP-relative, not
+  from R13), `FBNEO_DRC_NO_FOLD_OFFSET`, `FBNEO_DRC_NO_SLOT_CACHE`,
+  `FBNEO_DRC_NO_SCRATCH_POOL`; `FBNEO_DRC_STRESS_FLUSH=n` empties the code
+  cache every n translations.

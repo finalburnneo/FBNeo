@@ -116,6 +116,10 @@ cpu_lib_inc = ['..', '../burn'] + cpu_include_dirs
 
 cpu_defs = platform_math_defs
 cpu_cpp_args = cpu_defs + common_cpp_warning_args
+# the MIPS3 core with its recompiler, used when bBurnUseRecompiler asks
+if enabled_components.contains('mips3')
+    cpu_cpp_args += ['-DMIPS3_FBDRC']
+endif
 cpu_lib = static_library(
     'cpu',
     cpu_sources,

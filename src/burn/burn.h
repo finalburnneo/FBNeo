@@ -401,6 +401,7 @@ INT32 BurnArtworkGetLayers(BurnArtworkLayers *pLayers);	// returns 0 if not laye
 
 extern INT32 nBurnFPS;
 extern INT32 nBurnCPUSpeedAdjust;
+extern INT32 bBurnUseRecompiler;			// 1: CPU cores with a recompiler use it (MIPS III/IV; FBNEO_DRC=1 sets it)
 
 extern UINT32 nBurnDrvCount;		// Count of game drivers
 extern UINT32 nBurnDrvActive;		// Which game driver is selected

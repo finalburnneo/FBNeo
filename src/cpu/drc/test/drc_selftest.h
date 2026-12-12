@@ -9,7 +9,8 @@
 namespace drc {
 
 // Runs `cases` random programs from `seed`; reports to `out` (NULL: quiet).
-// Returns the number of failures.
+// Returns the number of failures. Call it before a core sets its mirror's
+// fault handler (runtime/mirror.h): the test sets its own, then clears it.
 int selftest(FILE* out, unsigned seed, unsigned cases);
 
 } // namespace drc

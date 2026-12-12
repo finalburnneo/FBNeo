@@ -1167,6 +1167,8 @@
     <ClCompile Include="..\..\src\cpu\drc\backend\backend.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\backend\x64\x64.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\runtime\code_cache.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\mirror.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\fast_memory.cpp" />
     <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\v25.cpp" />

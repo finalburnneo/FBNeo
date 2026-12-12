@@ -6,6 +6,7 @@
 #include "../backend/irinterp/irinterp.h"
 #include "../backend/backend.h"
 #include "../runtime/code_cache.h"
+#include "../runtime/mirror.h"
 
 #include <string.h>
 #include <string>
@@ -625,6 +626,191 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 	return failures;
 }
 
+// ---------------------------------------------------------------------------
+// Fast memory (runtime/mirror.h), the system's side: shared memory, views of
+// it in a mirror, and faults sent on by the handler. (The backend's accesses
+// through a mirror need a page cache, which the toy has not.)
+
+#define MIRROR_CHECK(x) do { if (!(x)) { if (out) fprintf(out, "  mirror: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
+
+#if defined(DRC_MIRROR)
+
+// the faults the handler saw
+struct FaultLog {
+	u64 load, store, slow;		// the stubs' faulting instructions, and where they go on
+	u64 rip, addr;
+	bool write;
+	int count;
+};
+
+u64 on_mirror_fault(void* ctx, u64 rip, u64 addr, bool write)
+{
+	FaultLog& f = *static_cast<FaultLog*>(ctx);
+	if (rip != f.load && rip != f.store)
+		return 0;
+	f.rip = rip;
+	f.addr = addr;
+	f.write = write;
+	f.count++;
+	return f.slow;
+}
+
+int test_mirror(FILE* out, const char*& what)
+{
+	int failures = 0;
+	const bool others = shared_any();		// (a core's memory, if it made some)
+	MIRROR_CHECK(shared_alloc(0) == NULL);
+	u8* p = shared_alloc((size_t(3) << 16) - 5);		// (rounded up to 64KB: 192KB)
+	if (!p) {
+		what = "none on this host (Windows 10 1803 or later)";
+		return failures;
+	}
+	what = "shared memory, views, faults";
+	u8* q = shared_alloc(1);
+	MIRROR_CHECK(q != NULL && shared_any());
+	if (!q)
+		return failures;
+	MIRROR_CHECK((uintptr_t(p) & 0xffff) == 0 && (uintptr_t(q) & 0xffff) == 0);
+	bool zero = true;
+	for (size_t k = 0; k < (size_t(3) << 16); k++)
+		zero = zero && p[k] == 0;
+	MIRROR_CHECK(zero);
+	u8 local[8192];
+	MIRROR_CHECK(!shared_free(local));
+
+	const u64 kSize = u64(1) << 32, kGuard = 0x10000, kHigh = 0xffff0000ull;
+	Mirror m;
+	MIRROR_CHECK(m.init(kSize, kGuard) && m.ok() && m.size() == kSize && m.guard() == kGuard);
+	if (!m.ok()) {
+		shared_free(p);
+		shared_free(q);
+		return failures;
+	}
+	u8* const base = m.base();
+
+	// refused: memory not shared, misaligned, empty, out of the mirror or of the block
+	MIRROR_CHECK(!m.map(0, local, 4096, true));
+	MIRROR_CHECK(!m.map(1, p, 4096, true) && !m.map(0, p + 1, 4096, true) && !m.map(0, p, 100, true));
+	MIRROR_CHECK(!m.map(0, p, 0, true) && !m.map(kSize - 4096, p, 8192, true));
+	MIRROR_CHECK(!m.map(0, p + (size_t(3) << 16) - 4096, 8192, true));
+	MIRROR_CHECK(m.maps == 0);
+
+	// views: at the start of the range; two pages in the middle, with one on
+	// each side next to it; p's first page again, high and read-only
+	MIRROR_CHECK(m.map(0, p + 0x8000, 4096, true));
+	MIRROR_CHECK(m.map(0x10000, p, 8192, true));
+	MIRROR_CHECK(m.map(0x12000, q, 4096, true));
+	MIRROR_CHECK(m.map(0xf000, p + 0x2000, 4096, true));
+	MIRROR_CHECK(m.map(kHigh, p, 4096, false));
+	MIRROR_CHECK(m.maps == 5 && m.protects == 1);
+	if (failures) {		// (reading a view not there would crash: no fault handler yet)
+		m.release();
+		shared_free(p);
+		shared_free(q);
+		return failures;
+	}
+
+	// one memory, every view of it
+	p[0x8000] = 0x11;
+	p[4] = 0x5a;
+	p[0x1ffc] = 0x77;
+	q[8] = 0x33;
+	p[0x2010] = 0x44;
+	MIRROR_CHECK(base[0] == 0x11 && base[0x10004] == 0x5a && base[0x11ffc] == 0x77 && base[kHigh + 4] == 0x5a);
+	MIRROR_CHECK(base[0x12008] == 0x33 && base[0xf010] == 0x44);
+	base[0x10008] = 0xc3;
+	base[0x12010] = 0x3c;
+	MIRROR_CHECK(p[8] == 0xc3 && base[kHigh + 8] == 0xc3 && q[0x10] == 0x3c);
+
+	// faults: code that loads or stores a word, and where the handler sends it
+	CodeCache cache(size_t(64) << 10);
+	MIRROR_CHECK(cache.ok());
+	if (!cache.ok()) {
+		m.release();
+		shared_free(p);
+		shared_free(q);
+		return failures;
+	}
+	static const u8 kStubs[] = {
+		0x8b, 0x01, 0xc3,						// load: mov eax, [rcx]; ret (Win64: rcx, rdx)
+		0x89, 0x11, 0x31, 0xc0, 0xc3,			// store: mov [rcx], edx; xor eax, eax; ret
+		0xb8, 0xef, 0xbe, 0xad, 0xde, 0xc3,		// the slow path: mov eax, 0xdeadbeef; ret
+	};
+	u8* code = cache.cursor();
+	memcpy(code, kStubs, sizeof(kStubs));
+	cache.commit(sizeof(kStubs));
+	u32 (*load)(const u8*) = ptr_fn<u32 (*)(const u8*)>(code);
+	u32 (*store)(u8*, u32) = ptr_fn<u32 (*)(u8*, u32)>(code + 3);
+	FaultLog f;
+	memset(&f, 0, sizeof(f));
+	f.load = u64(uintptr_t(code));
+	f.store = f.load + 3;
+	f.slow = f.load + 8;
+	const u64 lo = u64(uintptr_t(base)) - kGuard, hi = u64(uintptr_t(base)) + kSize + kGuard;
+	set_fault_handler(lo, hi, on_mirror_fault, &f);
+	MIRROR_CHECK(in_fault_range(lo) && in_fault_range(hi - 1) && !in_fault_range(lo - 1) && !in_fault_range(hi));
+
+	// shown: no fault
+	MIRROR_CHECK(load(base + 0x10004) == 0x5a && load(base + kHigh) == p[0] && f.count == 0);
+	MIRROR_CHECK(store(base + 0x11000, 0x01020304) == 0 && p[0x1000] == 0x04 && p[0x1003] == 0x01 && f.count == 0);
+	// not shown, in the guards, read-only: the slow path, with where and how
+	MIRROR_CHECK(load(base + 0x20000) == 0xdeadbeef && f.count == 1 && f.rip == f.load && !f.write
+		&& f.addr == u64(uintptr_t(base)) + 0x20000);
+	MIRROR_CHECK(load(base - 16) == 0xdeadbeef && f.count == 2 && f.addr == lo + kGuard - 16);
+	MIRROR_CHECK(load(base + kSize + 8) == 0xdeadbeef && f.count == 3);
+	MIRROR_CHECK(store(base + kHigh + 4, 0x99) == 0xdeadbeef && f.count == 4 && f.rip == f.store && f.write
+		&& p[4] == 0x5a);
+	// made writable, then read-only again (a page of the view)
+	m.protect(kHigh, true);
+	MIRROR_CHECK(store(base + kHigh + 4, 0x99) == 0 && p[4] == 0x99 && f.count == 4);
+	m.protect(kHigh, false);
+	MIRROR_CHECK(store(base + kHigh + 4, 0x98) == 0xdeadbeef && f.count == 5 && p[4] == 0x99);
+
+	// taken back: faults; then one view over the places of two taken back and
+	// a part of the rest (the placeholders joined again)
+	m.unmap(0x10000);
+	m.unmap(0x12000);
+	MIRROR_CHECK(m.unmaps == 2);
+	MIRROR_CHECK(load(base + 0x10004) == 0xdeadbeef && load(base + 0x12008) == 0xdeadbeef && f.count == 7);
+	MIRROR_CHECK(m.map(0x10000, p + 0x4000, 0x4000, true));
+	p[0x4000 + 0x3ff0] = 0x66;
+	MIRROR_CHECK(load(base + 0x13ff0) == 0x66 && load(base + 0x14000) == 0xdeadbeef && f.count == 8);
+	MIRROR_CHECK(base[0xf010] == 0x44 && base[0] == 0x11);		// (the neighbours still there)
+
+	clear_fault_handler();
+	MIRROR_CHECK(!in_fault_range(lo));
+
+	// released, then again
+	m.release();
+	MIRROR_CHECK(!m.ok());
+	MIRROR_CHECK(m.init(kSize, kGuard) && m.map(kHigh, q, 4096, true) && m.base()[kHigh + 8] == 0x33);
+	m.release();
+
+	MIRROR_CHECK(shared_free(p) && !shared_free(p) && shared_any() && shared_free(q) && shared_any() == others);
+	return failures;
+}
+
+#else
+
+// another host: no mirrors, and nothing pretends there are
+int test_mirror(FILE* out, const char*& what)
+{
+	int failures = 0;
+	what = "none on this host (64-bit Windows on x86-64 only)";
+	u8 local[4096];
+	Mirror m;
+	MIRROR_CHECK(shared_alloc(4096) == NULL && !shared_any() && !shared_free(local));
+	MIRROR_CHECK(!m.init(u64(1) << 20) && !m.ok() && !m.map(0, local, 4096, true));
+	set_fault_handler(0, 1 << 20, NULL, NULL);
+	MIRROR_CHECK(!in_fault_range(0));
+	clear_fault_handler();
+	return failures;
+}
+
+#endif
+
+#undef MIRROR_CHECK
+
 } // namespace
 
 int selftest(FILE* out, unsigned seed, unsigned cases)
@@ -635,6 +821,8 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 	int failures = runners.start_failures();
 	if (failures && out)
 		fprintf(out, "drc selftest: %d native backends did not start (no code cache)\n", failures);
+	const char* mirror = "";
+	failures += test_mirror(out, mirror);
 	failures += test_decoders(out, rng, toy);
 	failures += test_known_answers(out, toy, runners);
 	u32 sum = 2166136261u;
@@ -706,6 +894,7 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 				fprintf(out, "%s %s", r ? "," : "", runners.name(r));
 		fprintf(out, "; %d failures, checksum %08x\n", failures, sum);
 		runners.report(out);
+		fprintf(out, "  mirror: %s\n", mirror);
 	}
 	return failures;
 }

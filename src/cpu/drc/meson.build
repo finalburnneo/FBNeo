@@ -11,6 +11,8 @@ drc_sources = files(
     'backend/backend.cpp',          # (this host's backend: see backend.h)
     'backend/x64/x64.cpp',          # (empty but on x86-64 hosts: see x64.h)
     'runtime/code_cache.cpp',
+    'runtime/mirror.cpp',
+    'runtime/fast_memory.cpp',
     'test/drc_selftest.cpp',
 )
 

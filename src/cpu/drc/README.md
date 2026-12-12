@@ -27,7 +27,7 @@ external dependencies:
   backend.
 - `runtime/`: the code cache (executable memory near the program's image, so
   that generated code reaches the cores' variables with 32-bit
-  displacements).
+  displacements), and fast memory (`mirror.h`, `fast_memory.h`, below).
 - `test/`: a self-test of the framework with no cpu core (below).
 
 No cpu core uses it yet: it builds on every target so that the first one
@@ -45,23 +45,56 @@ register with every slot in a host register; all off). The reference does
 floating point through `eval.h`, as the framework does, so a few results
 known beforehand (1 + 2 = 3, an overflow to infinity, a signed
 overflow...) check `eval.h` itself. It also checks the decoders against a
-linear search of their tables, and that `check_isa` refuses bad tables.
+linear search of their tables, that `check_isa` refuses bad tables, and
+the system's side of fast memory: shared memory, views of it in a mirror,
+and faults sent on by the handler (code made to fault on purpose).
 
 The report ends with a checksum of the final states: builds of one seed on
 one kind of host give the same one (hosts differ in which NaN an operation
 on two NaNs gives). Then, for each configuration of the backend, the
 blocks compiled, the spills, the slots kept in host registers and the cold
-code written.
+code written; and what the mirror test covered ("none on this host": no
+mirrors there, or a Windows older than 10 1803).
 
 What the toy does not reach yet: vector operations, host memory, 64-bit
 slots, double floats and the conversions, indirect exits, sync records,
 exposed slots and the page tables; natively, also guards, links between
-blocks, the jump table, the cycle register, and the default slot cache
-(which keeps slots in registers only in blocks that loop to themselves).
+blocks, the jump table, the cycle register, the default slot cache (which
+keeps slots in registers only in blocks that loop to themselves), and the
+backend's accesses through a mirror (they need a page cache).
 
 `drc::selftest(out, seed, programs)` returns the number of failures; the
 program `test/drc_selftest_main.cpp` runs it (`meson test drc_selftest`, or
-any build of the framework's sources with that file).
+any build of the framework's sources with that file). A core calls it before
+it sets its mirror's fault handler: the test sets its own, then clears it.
+Under a debugger, its faults made on purpose show as first-chance access
+violations.
+
+## Fast memory
+
+On 64-bit Windows 10 (1803) and later, on x86-64, a guest's 4GB address
+space can have a mirror in the host's (`runtime/mirror.h`): a reserved range
+whose 4KB pages each show a page of the guest's plain memory, read-only or
+read-write, or nothing, with guard bytes on each side. Only memory from
+`shared_alloc()` can show there (a section, which may be mapped more than
+once), so a core allocates the memory it wants seen with it. Elsewhere
+`shared_alloc()` gives NULL and `Mirror::init()` fails: the core keeps its
+own memory and the page caches.
+
+A runtime uses it through `runtime/fast_memory.h`: `FastMemory::start()`
+reserves the mirror with the guard the backend's accesses need
+(`Backend::mirror_guard()`), hands its base to the backend (`Roles::mirror`,
+`Roles::memory_base`: in a register, R15 on x86-64) and installs the fault
+handler. An access through a space's page cache then tests its alignment and
+is made at `[base + address]`. A page the mirror doesn't show faults; the
+handler gets the faulting address and pc (Rip, or Pc on ARM64), finds the
+access with `Backend::fault_site()` and sends the code to its slow path,
+which may show the page. An access that keeps faulting on one page (a
+device) is patched with `Backend::patch_site()` to go through the page cache
+from then on. What shows, and when it is taken back or made read-only
+(translation changes, code on a page, write tracking), is the core's to
+decide (`FastMemory::mirror()`). `FBNEO_DRC_NO_MIRROR=1` turns it off, for
+any runtime.
 
 ## C++03
 

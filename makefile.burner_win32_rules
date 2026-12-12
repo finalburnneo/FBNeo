@@ -9,7 +9,7 @@ depobj	+= 	about.o bzip.o choose_monitor.o cona.o d3d11shaderparams.o debugger.o
 			romdata.o mbtwc.o zip.o \
 			\
 			conc.o cong.o dat.o inputbuf.o gamc.o gami.o image.o ioapi.o misc.o nvram.o sshot.o state.o statec.o unzip.o zipfn.o \
-			luaconsole.o luaengine.o luasav.o \
+			luaconsole.o luaengine.o luagd.o luasav.o \
 			\
 			lapi.o lauxlib.o lbaselib.o lcode.o ldblib.o ldebug.o ldo.o ldump.o lfunc.o lgc.o linit.o liolib.o llex.o \
 			lmathlib.o lmem.o loadlib.o lobject.o lopcodes.o loslib.o lparser.o lstate.o lstring.o lstrlib.o ltable.o \

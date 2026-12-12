@@ -32,6 +32,7 @@ extern "C" {
 #endif
 #include "luaengine.h"
 #include "luasav.h"
+#include "luagd.h"
 #include "../cpu/m68000_intf.h"
 #include "../cpu/z80/z80.h"
 extern Z80_Regs Z80;
@@ -122,7 +123,9 @@ static unsigned int numMemHooks;
 #else
 	#define stricmp strcasecmp
 	#define strnicmp strncasecmp
-	#define __forceinline __attribute__((always_inline))
+	#ifndef __forceinline
+		#define __forceinline __attribute__((always_inline))
+	#endif
 #endif
 
 static const char* luaCallIDStrings [] =
@@ -3989,6 +3992,7 @@ int FBA_LoadLuaCode(const char *filename) {
 	if (!LUA) {
 		LUA = lua_open();
 		luaL_openlibs(LUA);
+		LuaGD_Register(LUA); // built-in "gd"-simulator
 
 		luaL_register(LUA, "emu", fbalib);
 		luaL_register(LUA, "fba", fbalib);

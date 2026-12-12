@@ -15011,6 +15011,24 @@ struct BurnDriver BurnDrvnes_animclip = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
+// Annalog (HB)
+static struct BurnRomInfo nes_annalogRomDesc[] = {
+	{ "Annalog (2026)(Matthew D. Steele).nes",          393232, 0xfa06bbf5, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_annalog)
+STD_ROM_FN(nes_annalog)
+
+struct BurnDriver BurnDrvnes_annalog = {
+	"nes_annalog", NULL, NULL, NULL, "2026",
+	"Annalog (HB)\0", NULL, "Matthew D. Steele", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_ADV | GBF_PLATFORM, 0,
+	NESGetZipName, nes_annalogRomInfo, nes_annalogRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
 // Antenna Antics (HB)
 static struct BurnRomInfo nes_antennaRomDesc[] = {
 	{ "Antenna Antics (2021)(FG Software).nes",          65552, 0x0f5050e6, BRF_ESS | BRF_PRG },
@@ -16448,10 +16466,10 @@ struct BurnDriver BurnDrvnes_captaintsubasaplus = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
-// Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.2)
+// Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.4)
 // https://romhackplaza.org/romhacks/captain-tsubasa-vol-ii-super-striker-plus-nintendo-entertainment-system-romhack
 static struct BurnRomInfo nes_captatsuvoliiplusRomDesc[] = {
-	{ "Captain Tsubasa Vol. II - Super Striker Plus v1.2 (2026)(V. Hernandez).nes",          786448, 0x2d17945d, BRF_ESS | BRF_PRG },
+	{ "Captain Tsubasa Vol. II - Super Striker Plus v1.4 (2026)(V. Hernandez).nes",          786448, 0x28e623b2, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(nes_captatsuvoliiplus)
@@ -16459,8 +16477,8 @@ STD_ROM_FN(nes_captatsuvoliiplus)
 
 struct BurnDriver BurnDrvnes_captatsuvoliiplus = {
 	"nes_captatsuvoliiplus", "nes_captatsuvolii", NULL, NULL, "2026",
-	"Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.2)\0", NULL, "V. Hernandez", "NES / Famicom",
-	L"Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.2)\0\u30ad\u30e3\u30d7\u30c6\u30f3\u7ffc II Plus\0", NULL, NULL, NULL,
+	"Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.4)\0", NULL, "V. Hernandez", "NES / Famicom",
+	L"Captain Tsubasa Vol. II: Super Striker Plus (Hack, v1.4)\0\u30ad\u30e3\u30d7\u30c6\u30f3\u7ffc II Plus\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_RPG | GBF_SPORTSFOOTBALL, 0,
 	NESGetZipName, nes_captatsuvoliiplusRomInfo, nes_captatsuvoliiplusRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
@@ -16594,6 +16612,42 @@ struct BurnDriver BurnDrvnes_castliih = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_NES, GBF_PLATFORM | GBF_RPG, 0,
 	NESGetZipName, nes_castliihRomInfo, nes_castliihRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Catacombs of the Damned (HB)
+static struct BurnRomInfo nes_cotdRomDesc[] = {
+	{ "Catacombs of the Damned (2026)(Jamesh Howard).nes",          327696, 0xf6ddd2cd, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_cotd)
+STD_ROM_FN(nes_cotd)
+
+struct BurnDriver BurnDrvnes_cotd = {
+	"nes_cotd", NULL, NULL, NULL, "2026",
+	"Catacombs of the Damned (HB)\0", NULL, "Jamesh Howard", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_MAZE | GBF_SHOOT, 0,
+	NESGetZipName, nes_cotdRomInfo, nes_cotdRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Cat Mario ~ Shobon no Action (HB)
+static struct BurnRomInfo nes_catmarioRomDesc[] = {
+	{ "Cat Mario - Shobon no Action (2026)(Sammwy).nes",          147472, 0x34a24d89, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_catmario)
+STD_ROM_FN(nes_catmario)
+
+struct BurnDriver BurnDrvnes_catmario = {
+	"nes_catmario", NULL, NULL, NULL, "2026",
+	"Cat Mario ~ Shobon no Action (HB)\0", NULL, "Sammwy", "NES / Famicom",
+	L"Cat Mario ~ Shobon no Action (HB)\0\u3057\u3087\u307c\u3093\u306e\u30a2\u30af\u30b7\u30e7\u30f3\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_PLATFORM, 0,
+	NESGetZipName, nes_catmarioRomInfo, nes_catmarioRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
@@ -18074,6 +18128,25 @@ struct BurnDriver BurnDrvnes_doodleworldrdw = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
+// Double Dragon ReMastered (Hack, v1.2)
+// https://www.romhacking.net/hacks/5349/
+static struct BurnRomInfo nes_doubledragonrmRomDesc[] = {
+	{ "Double Dragon ReMastered v1.2 (2022)(sebastianangel).nes",          393232, 0xc88c1b44, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_doubledragonrm)
+STD_ROM_FN(nes_doubledragonrm)
+
+struct BurnDriver BurnDrvnes_doubledragonrm = {
+	"nes_doubledragonrm", "nes_doubledragon", NULL, NULL, "2022",
+	"Double Dragon ReMastered (Hack, v1.2)\0", NULL, "sebastianangel", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_NES, GBF_SCRFIGHT, 0,
+	NESGetZipName, nes_doubledragonrmRomInfo, nes_doubledragonrmRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
 // Double Dream (HB, v0.2.0)
 static struct BurnRomInfo nes_doubledreamRomDesc[] = {
 	{ "Double Dream v0.2.0 (2023-25)(Magidev).nes",          65552, 0x1f91e4c6, BRF_ESS | BRF_PRG },
@@ -18370,7 +18443,7 @@ struct BurnDriver BurnDrvnes_etdx = {
 // EarthBound Zero (Hack)
 // https://www.romhacking.net/
 static struct BurnRomInfo nes_earthboundzeroRomDesc[] = {
-	{ "earthbound zero (2014)(Giygas999).nes",          524304, 0x6a5e39e2, BRF_ESS | BRF_PRG },
+	{ "Earthbound Zero (2014)(Giygas999).nes",          524304, 0x6a5e39e2, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(nes_earthboundzero)
@@ -18389,7 +18462,7 @@ struct BurnDriver BurnDrvnes_earthboundzero = {
 // EarthBound Zero (Hack, Spanish v0.99)
 // https://www.romhacking.net/
 static struct BurnRomInfo nes_earthboundzerocRomDesc[] = {
-	{ "earthbound zero T-Spa v0.99 (201x)(jackic).nes",          524304, 0x2e24c315, BRF_ESS | BRF_PRG },
+	{ "Earthbound Zero T-Spa v0.99 (201x)(jackic).nes",          524304, 0x2e24c315, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(nes_earthboundzeroc)
@@ -19036,6 +19109,24 @@ struct BurnDriver BurnDrvnes_foalscreeken = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_ADV, 0,
 	NESGetZipName, nes_foalscreekenRomInfo, nes_foalscreekenRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Fool's Mate (HB)
+static struct BurnRomInfo nes_foolsmateRomDesc[] = {
+	{ "Fool's Mate (2026)(Gamma Correction).nes",          163856, 0xeedc6b5e, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_foolsmate)
+STD_ROM_FN(nes_foolsmate)
+
+struct BurnDriver BurnDrvnes_foolsmate = {
+	"nes_foolsmate", NULL, NULL, NULL, "2026",
+	"Fool's Mate (HB)\0", NULL, "Gamma Correction", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_STRATEGY, 0,
+	NESGetZipName, nes_foolsmateRomInfo, nes_foolsmateRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
@@ -27341,6 +27432,42 @@ struct BurnDriver BurnDrvnes_terminatorjts = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
+// Tesla Downsampled - full fidelity lightning (HB)
+static struct BurnRomInfo nes_teslafflRomDesc[] = {
+	{ "Tesla Downsampled - full fidelity lightning (2026)(protomo).nes",          1310736, 0xff22e76d, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_teslaffl)
+STD_ROM_FN(nes_teslaffl)
+
+struct BurnDriver BurnDrvnes_teslaffl = {
+	"nes_teslaffl", NULL, NULL, NULL, "2026",
+	"Tesla Downsampled - full fidelity lightning (HB)\0", NULL, "protomo", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_SHOOT, 0,
+	NESGetZipName, nes_teslafflRomInfo, nes_teslafflRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Tesla Downsampled - reduced fidelity lightning (HB)
+static struct BurnRomInfo nes_teslarflRomDesc[] = {
+	{ "Tesla Downsampled - reduced fidelity lightning (2026)(protomo).nes",          786448, 0x1cce1577, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_teslarfl)
+STD_ROM_FN(nes_teslarfl)
+
+struct BurnDriver BurnDrvnes_teslarfl = {
+	"nes_teslarfl", "nes_teslaffl", NULL, NULL, "2026",
+	"Tesla Downsampled - reduced fidelity lightning (HB)\0", NULL, "protomo", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_NES, GBF_SHOOT, 0,
+	NESGetZipName, nes_teslarflRomInfo, nes_teslarflRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
 // Tesla vs Edison (HB)
 static struct BurnRomInfo nes_teslavsedisonRomDesc[] = {
 	{ "Tesla vs Edison (2018)(Radtek).nes",          40976, 0x7d646297, BRF_ESS | BRF_PRG },
@@ -31355,6 +31482,43 @@ struct BurnDriver BurnDrvnes_beautandbea = {
 	NESGetZipName, nes_beautandbeaRomInfo, nes_beautandbeaRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT_PAL, SCREEN_WIDTH, SCREEN_HEIGHT_PAL
+};
+
+// Be-Bop-Highschool: Legend of High-School Paradise (Hack, v1.1)
+// https://www.romhacking.net/translations/8151/
+static struct BurnRomInfo nes_bebophsRomDesc[] = {
+	{ "Be-Bop-Highschool - Koukousei Gokuraku Densetsu T-Eng v1.1 (2026)(sja-processes).nes",          393232, 0xaad832e1, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_bebophs)
+STD_ROM_FN(nes_bebophs)
+
+struct BurnDriver BurnDrvnes_bebophs = {
+	"nes_bebophs", NULL, NULL, NULL, "2026",
+	"Be-Bop-Highschool: Legend of High-School Paradise (Hack, v1.1)\0", NULL, "sja-processes", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_ADV, 0,
+	NESGetZipName, nes_bebophsRomInfo, nes_bebophsRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Be-Bop-Highschool: Koukousei Gokuraku Densetsu (Japan)
+static struct BurnRomInfo nes_bebophsjRomDesc[] = {
+	{ "Be-Bop-Highschool - Koukousei Gokuraku Densetsu (Japan)(1988)(Data East).nes",          262160, 0x17d50605, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_bebophsj)
+STD_ROM_FN(nes_bebophsj)
+
+struct BurnDriver BurnDrvnes_bebophsj = {
+	"nes_bebophsj", "nes_bebophs", NULL, NULL, "1988",
+	"Be-Bop-Highschool: Koukousei Gokuraku Densetsu (Japan)\0", NULL, "Data East", "NES / Famicom",
+	L"Be-Bop-Highschool: Koukousei Gokuraku Densetsu (Japan)\0Be-Bop-Highschool \u9ad8\u6821\u751f\u6975\u697d\u4f1d\u8aac\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_ADV, 0,
+	NESGetZipName, nes_bebophsjRomInfo, nes_bebophsjRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
 // Bee 52 (USA)
@@ -40990,7 +41154,7 @@ struct BurnDriver BurnDrvnes_hokutonoken3j = {
 	"nes_hokutonoken3j", "nes_hokutonoken3", NULL, NULL, "1989",
 	"Hokuto no Ken 3: Shin Seiki Souzou Seiken Restuden (Japan)\0", NULL, "Toei Animation", "NES / Famicom",
 	L"Hokuto no Ken 3: Shin Seiki Souzou Seiken Restuden (Japan)\0\u5317\u6597\u306e\u62f3 3\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_RPG, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_ACTION | GBF_RPG, 0,
 	NESGetZipName, nes_hokutonoken3jRomInfo, nes_hokutonoken3jRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
@@ -41009,25 +41173,44 @@ struct BurnDriver BurnDrvnes_hokutonoken3 = {
 	"nes_hokutonoken3", NULL, NULL, NULL, "2024",
 	"Hokuto no Ken: Fist of the North Star 3 (Hack, English)\0", NULL, "BlackPaladin", "NES / Famicom",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_RPG, 0,
+	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_ACTION | GBF_RPG, 0,
 	NESGetZipName, nes_hokutonoken3RomInfo, nes_hokutonoken3RomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
 // Hokuto no Ken 4: Shichisei Haken Den (Japan)
-static struct BurnRomInfo nes_hokutonoken4RomDesc[] = {
+static struct BurnRomInfo nes_hokutonoken4jRomDesc[] = {
 	{ "Hokuto no Ken 4 - Shichisei Haken Den (Japan)(1991)(Shouei System).nes",          262160, 0x06e95541, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_hokutonoken4j)
+STD_ROM_FN(nes_hokutonoken4j)
+
+struct BurnDriver BurnDrvnes_hokutonoken4j = {
+	"nes_hokutonoken4j", "nes_hokutonoken4", NULL, NULL, "1991",
+	"Hokuto no Ken 4: Shichisei Haken Den (Japan)\0", NULL, "Toei Animation", "NES / Famicom",
+	L"Hokuto no Ken 4: Shichisei Haken Den (Japan)\0\u5317\u6597\u306e\u62f3 4\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_ACTION | GBF_RPG, 0,
+	NESGetZipName, nes_hokutonoken4jRomInfo, nes_hokutonoken4jRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Hokuto no Ken 4: Shichisei Haken Den (Hack, English)
+// https://www.romhacking.net/translations/8239/
+static struct BurnRomInfo nes_hokutonoken4RomDesc[] = {
+	{ "Hokuto no Ken 4 - Shichisei Haken Den T-Eng (2026)(Segata Kenshiro).nes",          524304, 0x1a9ef5f2, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(nes_hokutonoken4)
 STD_ROM_FN(nes_hokutonoken4)
 
 struct BurnDriver BurnDrvnes_hokutonoken4 = {
-	"nes_hokutonoken4", NULL, NULL, NULL, "1991",
-	"Hokuto no Ken 4: Shichisei Haken Den (Japan)\0", NULL, "Toei Animation", "NES / Famicom",
-	L"Hokuto no Ken 4: Shichisei Haken Den (Japan)\0\u5317\u6597\u306e\u62f3 4\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_NES, GBF_RPG, 0,
+	"nes_hokutonoken4", NULL, NULL, NULL, "2026",
+	"Hokuto no Ken 4: Shichisei Haken Den (Hack, English)\0", NULL, "Segata Kenshiro", "NES / Famicom",
+	L"Hokuto no Ken 4: Shichisei Haken Den (Hack, English)\0\u5317\u6597\u306e\u62f3 4\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_ACTION | GBF_RPG, 0,
 	NESGetZipName, nes_hokutonoken4RomInfo, nes_hokutonoken4RomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
@@ -54183,6 +54366,44 @@ struct BurnDriver BurnDrvnes_sqoon = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
+// Square no Tom Sawyer (Japan)
+// https://romhackplaza.org/index.php/translations/squares-tom-sawyer-english-translation-nintendo-entertainment-system
+static struct BurnRomInfo nes_squaretomsawjRomDesc[] = {
+	{ "Square no Tom Sawyer (Japan)(1989)(Squaresoft).nes",          262160, 0xaea5b066, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_squaretomsawj)
+STD_ROM_FN(nes_squaretomsawj)
+
+struct BurnDriver BurnDrvnes_squaretomsawj = {
+	"nes_squaretomsawj", "nes_squaretomsaw", NULL, NULL, "2026",
+	"Square no Tom Sawyer (Japan)\0", NULL, "Squaresoft", "NES / Famicom",
+	L"Square no Tom Sawyer (Japan)\0\u30b9\u30af\u30a6\u30a7\u30a2\u306e\u30c8\u30e0\u30fb\u30bd\u30fc\u30e4\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_ACTION | GBF_ADV, 0,
+	NESGetZipName, nes_squaretomsawjRomInfo, nes_squaretomsawjRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
+// Square's Tom Sawyer (Hack, English v1.1)
+// https://romhackplaza.org/index.php/translations/squares-tom-sawyer-english-translation-nintendo-entertainment-system
+static struct BurnRomInfo nes_squaretomsawRomDesc[] = {
+	{ "Square's Tom Sawyer T-Eng v1.1 (2026)(Patch Clan).nes",          524304, 0xfef9ee66, BRF_ESS | BRF_PRG },
+};
+
+STD_ROM_PICK(nes_squaretomsaw)
+STD_ROM_FN(nes_squaretomsaw)
+
+struct BurnDriver BurnDrvnes_squaretomsaw = {
+	"nes_squaretomsaw", NULL, NULL, NULL, "2026",
+	"Square's Tom Sawyer (Hack, English v1.1)\0", NULL, "Patch Clan", "NES / Famicom",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_ACTION | GBF_ADV, 0,
+	NESGetZipName, nes_squaretomsawRomInfo, nes_squaretomsawRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
+	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
+	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
+};
+
 // Squashed (USA, Prototype)
 static struct BurnRomInfo nes_squashedRomDesc[] = {
 	{ "Squashed (USA, Proto)(1991)(Jaleco).nes",          262160, 0xdaad65e0, BRF_ESS | BRF_PRG },
@@ -59053,7 +59274,7 @@ STD_ROM_FN(nes_youkaiclubj)
 struct BurnDriver BurnDrvnes_youkaiclubj = {
 	"nes_youkaiclubj", "nes_youkaiclub", NULL, NULL, "1987",
 	"Youkai Club (Japan)\0", NULL, "Jaleco", "NES / Famicom",
-	NULL, NULL, NULL, NULL,
+	L"Youkai Club (Japan)\0\u5996\u602a\u5036\u697d\u90e8\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_PLATFORM, 0,
 	NESGetZipName, nes_youkaiclubjRomInfo, nes_youkaiclubjRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
@@ -59071,7 +59292,7 @@ STD_ROM_FN(nes_youkaidouchuuki)
 struct BurnDriver BurnDrvnes_youkaidouchuuki = {
 	"nes_youkaidouchuuki", NULL, NULL, NULL, "1988",
 	"Youkai Douchuuki (Japan)\0", NULL, "Namcot", "NES / Famicom",
-	NULL, NULL, NULL, NULL,
+	L"Youkai Douchuuki (Japan)\0\u5996\u602a\u9053\u4e2d\u8a18\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_NES, GBF_PLATFORM, 0,
 	NESGetZipName, nes_youkaidouchuukiRomInfo, nes_youkaidouchuukiRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
@@ -59218,14 +59439,14 @@ STD_ROM_FN(nes_yumepenmonj)
 struct BurnDriver BurnDrvnes_yumepenmonj = {
 	"nes_yumepenmonj", "nes_yumepenmon", NULL, NULL, "1991",
 	"Yume Penguin Monogatari (Japan)\0", NULL, "Konami", "NES / Famicom",
-	NULL, NULL, NULL, NULL,
+	L"Yume Penguin Monogatari (Japan)\0\u5922\u30da\u30f3\u30ae\u30f3\u7269\u8a9e\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_NES, GBF_PLATFORM | GBF_HORSHOOT, 0,
 	NESGetZipName, nes_yumepenmonjRomInfo, nes_yumepenmonjRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
-// Yume Penguin Monogatari (Hack, English)
+// Yume Penguin Monogatari ~ Dream Penguin Adventure (Hack, English)
 // https://www.romhacking.net/translations/678/
 static struct BurnRomInfo nes_yumepenmonRomDesc[] = {
 	{ "Yume Penguin Monogatari T-Eng (2006)(Vice Translations).nes",          262160, 0xdf92c173, BRF_ESS | BRF_PRG },
@@ -59236,7 +59457,7 @@ STD_ROM_FN(nes_yumepenmon)
 
 struct BurnDriver BurnDrvnes_yumepenmon = {
 	"nes_yumepenmon", NULL, NULL, NULL, "2006",
-	"Yume Penguin Monogatari (Hack, English)\0", NULL, "Vice Translations", "NES / Famicom",
+	"Yume Penguin Monogatari ~ Dream Penguin Adventure (Hack, English)\0", NULL, "Vice Translations", "NES / Famicom",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HACK, 1, HARDWARE_NES, GBF_PLATFORM | GBF_HORSHOOT, 0,
 	NESGetZipName, nes_yumepenmonRomInfo, nes_yumepenmonRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
@@ -59244,9 +59465,9 @@ struct BurnDriver BurnDrvnes_yumepenmon = {
 	SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT
 };
 
-// Yuu Yuu Hakusho Final - Makai Saikyou Retsuden (Japan)
+// Yuu Yuu Hakusho FINAL: Makai Saikyou Retsuden (Japan)
 static struct BurnRomInfo nes_yuuyuuhakfinRomDesc[] = {
-	{ "Yuu Yuu Hakusho Final - Makai Saikyou Retsuden (Japan)(1996)(N.T).nes",          393232, 0x93b37bb3, BRF_ESS | BRF_PRG },
+	{ "Yuu Yuu Hakusho FINAL - Makai Saikyou Retsuden (Japan)(1996)(N.T).nes",          393232, 0x93b37bb3, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(nes_yuuyuuhakfin)
@@ -59254,8 +59475,8 @@ STD_ROM_FN(nes_yuuyuuhakfin)
 
 struct BurnDriver BurnDrvnes_yuuyuuhakfin = {
 	"nes_yuuyuuhakfin", NULL, NULL, NULL, "1996",
-	"Yuu Yuu Hakusho Final - Makai Saikyou Retsuden (Japan)\0", NULL, "N.T", "NES / Famicom",
-	NULL, NULL, NULL, NULL,
+	"Yuu Yuu Hakusho FINAL: Makai Saikyou Retsuden (Japan)\0", NULL, "N.T", "NES / Famicom",
+	L"Yuu Yuu Hakusho FINAL: Makai Saikyou Retsuden (Japan)\0\u5e7d\u2606\u904a\u2606\u767d\u66F8 FINAL \u9b54\u754c\u6700\u5f37\u5217\u4f1d\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_NES, GBF_VSFIGHT, 0,
 	NESGetZipName, nes_yuuyuuhakfinRomInfo, nes_yuuyuuhakfinRomName, NULL, NULL, NULL, NULL, NESInputInfo, NESDIPInfo,
 	NESInit, NESExit, NESFrame, NESDraw, NESScan, &NESRecalc, 0x40,

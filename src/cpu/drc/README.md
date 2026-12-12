@@ -119,7 +119,8 @@ The MIPS3 core shows a virtual page as its page caches fill for it (16
 pages at once, as one view, when they can), and the translation (TLB), the
 map (`mips3_page_mapped`), code on a page and the write tracking take back
 or lower what no longer holds, page by page. Only the memory a driver
-allocates with `Mips3AllocRam()` can show; with none, the mirror stays off
+allocates with `Mips3AllocRam()` can show (the main RAM of kinst and of the
+Sega Y2 board); with none, the mirror stays off
 and native code goes through the page caches.
 
 ## Tools

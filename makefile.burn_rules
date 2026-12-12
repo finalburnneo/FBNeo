@@ -4,7 +4,7 @@ alldir	= 	burn burn/devices burn/snd burn/drv burn/drv/atari burn/drv/capcom bur
 			burn/drv/toaplan cpu cpu/a68k cpu/arm cpu/arm7 cpu/arm9 cpu/e132xs cpu/f8 cpu/h6280 cpu/h8 cpu/hd6309 cpu/hmcs40 cpu/i386 cpu/i8039 cpu/i8x41 cpu/i8051 cpu/i8085 cpu/adsp2100 cpu/ccpu cpu/konami cpu/m377 cpu/mips3 cpu/m68k \
 			cpu/i960 cpu/mb86233 cpu/mb86235 cpu/mb88xx cpu/mn10200 cpu/m6502 cpu/m6800 cpu/m6805 cpu/m6809 cpu/nec cpu/pic16c5x cpu/rv32 cpu/s2650 cpu/tlcs90 cpu/tlcs900 cpu/sh2 cpu/sh4 cpu/sharc cpu/t11 cpu/tms32010 cpu/tms32025 cpu/tms32031 \
 			cpu/tms34 cpu/tms57002 cpu/upd7725 cpu/upd7810 cpu/v60 cpu/xa cpu/z80 cpu/z180 cpu/z8000 \
-			cpu/drc/core cpu/drc/backend cpu/drc/backend/irinterp cpu/drc/backend/x64 cpu/drc/runtime cpu/drc/test \
+			cpu/drc/core cpu/drc/backend cpu/drc/backend/irinterp cpu/drc/backend/x64 cpu/drc/runtime cpu/drc/test cpu/drc/frontends/mips3 \
 			dep/libs/dr_libs dep/libs/stb_vorbis dep/libs/r8brain dep/libs/r8brain/fft dep/libs/libchdr dep/libs/libchdr/include dep/libs/lzma dep/libs/lzma/include dep/libs/zstd dep/libs/plutosvg
 
 drvsrc	= 	d_akkaarrh.o d_arcadecl.o d_atari2600.o d_atarig1.o d_atarisy1.o d_atarisy2.o d_badlands.o d_batman.o d_blstroid.o d_eprom.o d_gauntlet.o d_klax.o d_marblmd2.o d_missile.o d_offtwall.o d_rampart.o \
@@ -130,7 +130,7 @@ depobj	= 	burn.o burn_artwork.o plutosvg_all.o burn_bitmap.o burn_gun.o burn_led
 			\
 			mips3.o \
 			\
-			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o crash_report.o sampler.o drc_selftest.o \
+			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o crash_report.o sampler.o drc_selftest.o mips3_jit.o mips3_runtime.o \
 			\
 			cave.o cave_palette.o cave_sprite.o cave_tile.o \
 			\

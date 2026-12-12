@@ -16,6 +16,8 @@ drc_sources = files(
     'runtime/crash_report.cpp',
     'runtime/sampler.cpp',
     'test/drc_selftest.cpp',
+    'frontends/mips3/mips3_jit.cpp',
+    'frontends/mips3/mips3_runtime.cpp',
 )
 
 # C++03 where the compiler has the mode (MSVC's oldest is C++14)

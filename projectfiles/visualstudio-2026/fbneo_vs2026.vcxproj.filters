@@ -3394,6 +3394,12 @@
     <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\frontends\mips3\mips3_jit.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\frontends\mips3\mips3_runtime.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp">
       <Filter>cpus\nec</Filter>
     </ClCompile>

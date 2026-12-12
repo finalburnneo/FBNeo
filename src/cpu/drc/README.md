@@ -39,8 +39,10 @@ external dependencies:
 
 It builds on every target. The MIPS3 core uses it when the build defines
 `MIPS3_FBDRC` for it (the makefiles, meson and the VS2026 project do), and
-`bBurnUseRecompiler` asks for it: the core checks before each run, and
-`FBNEO_DRC=1` / `0` set it when the core starts. Without either, the core is
+`bBurnUseRecompiler` asks for it (in the win32 frontend: Misc > Options >
+"Use the CPU recompiler when supported", off by default): the core checks
+before each run, so it may change while a game runs. `FBNEO_DRC=1` / `0`
+overrides it, without changing the setting. Without either, the core is
 its plain interpreter, with the same results as before. On a host without
 a backend (elsewhere than on x86-64) `Mips3DrcInit()` says so and sets up
 nothing: the interpreter runs.

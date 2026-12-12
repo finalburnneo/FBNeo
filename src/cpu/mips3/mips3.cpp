@@ -237,6 +237,7 @@ static UINT32 nFastGenSeen = 0;
 // blocks go on to the next one while total_cycles < nRunLimit, as the run
 // loop does, and anything that changes the blocks or their mapping forces an
 // event first (nRunLimit = 0): the chains stop, then FastCacheFlush().
+static INT32 nDrcForce = -1;		// FBNEO_DRC=1 / 0 (and the fuzz): on or off whatever bBurnUseRecompiler says
 static INT32 bDrcReady = 0;			// set up, the first time bBurnUseRecompiler asked
 static INT32 bDrcNone = 0;			// ... and found no recompiler for this host
 static INT32 bDrcOn = 0;			// ... and used this slice
@@ -2794,7 +2795,7 @@ static void IdleAnalyse(Mips3Block *b, const Mips3Insn *tmp, INT32 n)
 // ---------------------------------------------------------------------------
 // the recompiler's side (mips3_drc.h)
 //
-// FBNEO_DRC=1            the recompiler on at start (0: off, whatever the config)
+// FBNEO_DRC=1            the recompiler on (0: off), whatever bBurnUseRecompiler says
 // FBNEO_DRC_HOT=n        a block is translated at its n-th run (4)
 // FBNEO_DRC_PROFILE      how many blocks ran natively, and why the others did not
 // FBNEO_MIPS3_TRACE=file the state after every mips3_run() slice, to compare
@@ -3753,8 +3754,9 @@ INT32 mips3_run(INT32 cycles)
 	const UINT64 tsc0 = bDrcStats ? DrcTsc() : 0;
 	mips3_drc_fuzz_check();
 	// the recompiler or not, chosen before each run: the state is the same
-	if (bBurnUseRecompiler && !bDrcReady && !bDrcNone) DrcSetup();
-	bDrcOn = bBurnUseRecompiler && bDrcReady;
+	const INT32 bDrcWanted = (nDrcForce >= 0) ? nDrcForce : bBurnUseRecompiler;
+	if (bDrcWanted && !bDrcReady && !bDrcNone) DrcSetup();
+	bDrcOn = bDrcWanted && bDrcReady;
 #endif
 	nMips3ICount += cycles;	// a negative leftover from the previous slice is paid back here
 	UINT64 start = M.total_cycles;
@@ -4009,8 +4011,9 @@ INT32 mips3_init(INT32 type)
 #if MIPS3_DRC
 	{
 		const char *mode = getenv("FBNEO_DRC");
-		if (mode != NULL && mode[0] == '1') bBurnUseRecompiler = 1;
-		if (mode != NULL && mode[0] == '0') bBurnUseRecompiler = 0;
+		nDrcForce = -1;
+		if (mode != NULL && mode[0] == '1') nDrcForce = 1;
+		if (mode != NULL && mode[0] == '0') nDrcForce = 0;
 		const char *hot = getenv("FBNEO_DRC_HOT");
 		if (hot != NULL && atoi(hot) > 0) nDrcHot = atoi(hot);
 		bDrcStats = getenv("FBNEO_DRC_PROFILE") != NULL;

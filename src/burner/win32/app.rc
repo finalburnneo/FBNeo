@@ -1520,6 +1520,7 @@ BEGIN
            MENUITEM SEPARATOR
            MENUITEM "Save High Scores when supported",			MENU_SAVEHISCORES
 	   MENUITEM "Use alpha blend effects when supported",		MENU_USEBLEND
+	   MENUITEM "Use the CPU recompiler when supported",		MENU_USERECOMPILER
 	   MENUITEM "Display Gear-Shift Indicator when supported",	MENU_GEARSHIFT
 	   MENUITEM "Display Lightgun Reticles when supported",	MENU_LIGHTGUNRETICLES
 

@@ -3458,6 +3458,11 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 			bBurnUseBlend = !bBurnUseBlend;
 			break;
 
+		case MENU_USERECOMPILER:
+			// (the cores look at it before each run: it may change while a game runs)
+			bBurnUseRecompiler = !bBurnUseRecompiler;
+			break;
+
 		case MENU_GEARSHIFT:
 			BurnShiftEnabled = !BurnShiftEnabled;
 			break;

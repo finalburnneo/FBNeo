@@ -5398,6 +5398,7 @@ static void set_sound_volumes()
 
 static INT32 DrvInit()
 {
+    BurnSetRefreshRate(REFRESH_RATE);
     // the "Resolution" dip is read only here, when the game starts
     nHiresMode = DrvDips[3] & 7;
     if (nHiresMode > 4) nHiresMode = 0;
@@ -5590,8 +5591,6 @@ static INT32 DrvInit()
     }
     render_threads_init();
     gamma_init();
-    DrvRecalc = 1;
-    BurnSetRefreshRate(REFRESH_RATE);
 
     DrvDoReset(1);
 

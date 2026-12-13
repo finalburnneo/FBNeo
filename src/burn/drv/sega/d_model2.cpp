@@ -5504,6 +5504,11 @@ static INT32 DrvInit()
     }
     if (has_fb) i960MapMemory((UINT8*)DrvFbRAM, 0x11600000, 0x116fffff, MAP_READ | MAP_WRITE);
     i960SetBurst(0x01800000, 0x0181bfff, 1);
+    if (!BOARD_2BC) {
+        i960SetBurst(0x00804000, 0x00807fff, 1);    // the tgp's program and function ports, as MAME
+        i960SetBurst(0x00880000, 0x00883fff, 1);
+    }
+    if (prot_5881) i960SetBurst(0x01d80000, 0x01d8ffff, 1);
     i960SetReadByteHandler(main_read_byte);
     i960SetReadWordHandler(main_read_word);
     i960SetReadDwordHandler(main_read_dword);

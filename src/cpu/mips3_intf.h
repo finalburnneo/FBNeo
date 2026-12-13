@@ -39,6 +39,11 @@ int Mips3Scan(int nAction);
 int Mips3MapMemory(unsigned char* pMemory, unsigned int nStart, unsigned int nEnd, int nType);
 int Mips3MapHandler(uintptr_t nHandler, unsigned int nStart, unsigned int nEnd, int nType);
 
+// Memory for the main RAM (zeroed, page-aligned): the recompiler's fast memory can show it (with
+// the interpreter or without a recompiler it is plain memory). Any time, before Mips3Init too
+unsigned char *Mips3AllocRam(unsigned int nBytes);
+void Mips3FreeRam(unsigned char *pMemory);
+
 // Must be called when something other than the CPU (DMA, driver code...) writes code into mapped memory
 void Mips3InvalidateRange(unsigned int nStart, unsigned int nEnd);
 // called before the VR5500 data cache model touches memory directly (drivers that let other threads use RAM)

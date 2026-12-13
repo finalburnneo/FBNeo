@@ -1159,7 +1159,22 @@
     <ClCompile Include="..\..\src\cpu\mb88xx\mb88xx.cpp" />
     <ClCompile Include="..\..\src\cpu\mips3\mips3.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+      <PreprocessorDefinitions>MIPS3_FBDRC;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\core\ir.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\core\builder.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\core\opt.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\backend\irinterp\irinterp.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\backend\backend.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\backend\x64\x64.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\code_cache.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\mirror.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\fast_memory.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\crash_report.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\runtime\sampler.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\test\drc_selftest.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\frontends\mips3\mips3_jit.cpp" />
+    <ClCompile Include="..\..\src\cpu\drc\frontends\mips3\mips3_runtime.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\nec.cpp" />
     <ClCompile Include="..\..\src\cpu\nec\v25.cpp" />
     <ClCompile Include="..\..\src\cpu\pic16c5x\pic16c5x.cpp" />

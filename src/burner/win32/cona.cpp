@@ -503,6 +503,7 @@ int ConfigAppLoad()
 
 		VAR(EnableHiscores);
 		VAR(bBurnUseBlend);
+		VAR(bBurnUseRecompiler);
 		VAR(bBurnArtworkEnable);
 		VAR(nBurnArtworkView);
 		VAR(nBurnArtworkMaxHeight);
@@ -1041,6 +1042,9 @@ int ConfigAppSave()
 
 	_ftprintf(h, _T("\n// If non-zero, enable alpha blending support.\n"));
 	VAR(bBurnUseBlend);
+
+	_ftprintf(h, _T("\n// If non-zero, CPU cores with a recompiler use it (MIPS III/IV on x86-64; FBNEO_DRC=1/0 overrides it).\n"));
+	VAR(bBurnUseRecompiler);
 
 	_ftprintf(h, _T("\n// If non-zero, load MAME-style artwork packs (drvname.zip w/default.lay) from szAppArtworkPath.\n"));
 	VAR(bBurnArtworkEnable);

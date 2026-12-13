@@ -257,12 +257,9 @@ static INT32 MemIndex()
 
     DrvBootROM 	= Next;             Next += 0x80000;
 	DrvSoundROM = Next;             Next += 0x1000000;
-	
-    AllRam      = Next;
-    DrvRAM0     = Next;             Next += 0x80000;
-    DrvRAM1     = Next;             Next += 0x800000;
-	RamEnd		= Next;
-    
+
+	// (AllRam to RamEnd: DrvRAM0, DrvRAM1 from Mips3AllocRam(), which the recompiler's fast memory can show)
+
     DrvColorLUT = (UINT32*) Next;   Next += 0x8000 * sizeof(UINT32);
 	
     MemEnd		= Next;
@@ -675,6 +672,10 @@ static INT32 DrvInit(INT32 version)
     DrvDisk->set_irq_callback(IDESetIRQState);
 
     MemIndex();
+    if ((AllRam = Mips3AllocRam(0x880000)) == NULL) return 1;
+    DrvRAM0     = AllRam;
+    DrvRAM1     = AllRam + 0x80000;
+    RamEnd      = AllRam + 0x880000;
 
     struct BurnRomInfo ri;
     nBiosCount = 0;
@@ -743,9 +744,11 @@ static INT32 DrvExit()
 	Mips3Exit();
 	
     delete DrvDisk;
-    
+
     BurnFree(AllMem);
-	
+    Mips3FreeRam(AllRam);
+    AllRam = RamEnd = DrvRAM0 = DrvRAM1 = NULL;
+
     return 0;
 }
 

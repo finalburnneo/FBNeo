@@ -2791,7 +2791,7 @@ static INT32 MemIndex()
 
 	AllRam			= Next;
 
-	DrvRAM			= Next; Next += RAM_SIZE;
+	// (DrvRAM: Mips3AllocRam(), which the recompiler's fast memory can show)
 	DrvBackup		= Next; Next += BACKUP_SIZE;
 	DrvJvsRAM		= Next; Next += 0x4000;
 	DrvRamWritten	= Next; Next += RAM_SIZE >> 12;
@@ -2873,6 +2873,7 @@ static INT32 DrvInit(UINT16 seed, const UINT8 *data_bits, const UINT8 *key_bits,
 	if ((AllMem = (UINT8 *)BurnMalloc(nLen)) == NULL) return 1;
 	memset(AllMem, 0, nLen);
 	MemIndex();
+	if ((DrvRAM = Mips3AllocRam(RAM_SIZE)) == NULL) return 1;
 
 	for (INT32 i = 0; i < snd_roms; i++) {
 		if (BurnLoadRom(DrvSndROM + i * 0x8000000, i, 1)) return 1;
@@ -2973,6 +2974,8 @@ static INT32 DrvExit()
 	}
 
 	BurnFree(AllMem);
+	Mips3FreeRam(DrvRAM);
+	DrvRAM = NULL;
 	BurnFree(DrawLut);
 	DrawLut = NULL;
 

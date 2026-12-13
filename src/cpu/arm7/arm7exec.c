@@ -949,11 +949,16 @@
                             R15 += 2;
                             break;
                         case 0xc: /* POP {Rlist} */
+                            /* POP is an LDMIA, so the address of every word is
+                               word-aligned: mask the low two bits instead of
+                               letting arm7_cpu_read32() apply the unaligned-LDR
+                               rotation. The stack pointer itself keeps its
+                               value (still incremented by 4 per word). */
                             for (offs = 0; offs < 8; offs++)
                             {
                                 if (insn & (1 << offs))
                                 {
-                                    SET_REGISTER(offs, READ32(GET_REGISTER(13)));
+                                    SET_REGISTER(offs, READ32(GET_REGISTER(13) & ~3));
                                     SET_REGISTER(13, GET_REGISTER(13) + 4);
                                 }
                             }
@@ -964,12 +969,12 @@
                             {
                                 if (insn & (1 << offs))
                                 {
-                                    SET_REGISTER(offs, READ32(GET_REGISTER(13)));
+                                    SET_REGISTER(offs, READ32(GET_REGISTER(13) & ~3));
                                     SET_REGISTER(13, GET_REGISTER(13) + 4);
                                 }
                             }
                             {
-                                UINT32 val = READ32(GET_REGISTER(13));
+                                UINT32 val = READ32(GET_REGISTER(13) & ~3);
                                 SET_REGISTER(13, GET_REGISTER(13) + 4);
                                 R15 = val & ~1;
 #if ARM9_MODE

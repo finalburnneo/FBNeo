@@ -481,8 +481,15 @@ static int loadInc(UINT32 pat, UINT32 rbv, UINT32 s)
     int i, result;
     UINT32 value;
 
-    result = 0;
+    /* ARM7TDMI: LDM/STM ignore the low two bits of the base address, so every
+       word of the block is accessed at a word-aligned address. Only a single
+       LDR applies the byte rotation for unaligned addresses; a block transfer
+       must not rotate, otherwise software that keeps an intentionally
+       unaligned stack pointer (e.g. an exception-mode stack seeded from an
+       unaligned constant) restores rotated register values. */
     rbv &= ~3;
+
+    result = 0;
     for (i = 0; i < 16; i++)
     {
         if ((pat >> i) & 1)
@@ -508,6 +515,7 @@ static int loadDec(UINT32 pat, UINT32 rbv, UINT32 s)
     UINT32 value;
 
     result = 0;
+    /* ARM7TDMI: ignore the low two bits of the base address (see loadInc) */
     rbv &= ~3;
     for (i = 15; i >= 0; i--)
     {

@@ -2620,11 +2620,24 @@ static INT32 loop_counters_ok(UINT32 ip, UINT32 end, UINT32 mask)
 	return 0;
 }
 
+// a callback after a few cycles of execution (a device answering an access with a short delay)
+static void (*timer_cb)() = NULL;
+static INT64 timer_at;
+
+static void timer_fire()
+{
+	void (*cb)() = timer_cb;
+	timer_cb = NULL;
+	cb();
+}
+
 INT32 i960Run(INT32 nCycles)
 {
 	m_icount = nCycles;
 	cycles_start = nCycles;
 	end_run = 0;
+
+	if (timer_cb) timer_fire();
 
 	// delay checking irqs if we are in burst stall mode
 	if (!m_stall_state.burst_mode)
@@ -2648,13 +2661,15 @@ INT32 i960Run(INT32 nCycles)
 		// a stalled access (fifo empty / full) gives up the rest of the slice
 		if (m_stalled) m_icount = 0;
 
+		if (timer_cb && total_cycles + (cycles_start - m_icount) >= timer_at) timer_fire();
+
 		// an irq raised by this instruction (e.g. an irq enable write) is taken before the next one,
 		// not at the start of the next run, which could fall in a section where the game masked it
 		if (m_immediate_irq && !m_stall_state.burst_mode) check_immediate_irqs();
 
 		// a polling loop: nothing changes until something outside the i960 does, between runs.
 		// Its whole turns are skipped, the end of the run is executed (same timing)
-		if (m_IP < m_PIP && m_icount > 0 && !m_stall_state.burst_mode) {
+		if (m_IP < m_PIP && m_icount > 0 && !m_stall_state.burst_mode && !timer_cb) {
 			INT32 valid = 0;
 			if (loop_armed && !loop_dirty && m_IP == loop_ip && m_AC == loop_ac && m_PC == loop_pc && !memcmp(m_fp, loop_fp, sizeof(m_fp))) {
 				INT32 turn = loop_icount - m_icount;
@@ -2690,7 +2705,16 @@ INT32 i960Run(INT32 nCycles)
 	total_cycles += ran;
 	cycles_start = m_icount = 0;
 
+	// not kept across runs (nor in savestates): it's due a few cycles from now anyway
+	if (timer_cb) timer_fire();
+
 	return ran;
+}
+
+void i960SetTimer(INT32 nCycles, void (*cb)())
+{
+	timer_cb = cb;
+	timer_at = total_cycles + (cycles_start - m_icount) + nCycles;
 }
 
 void i960ReadIsStable()
@@ -2770,6 +2794,7 @@ void i960Reset()
 
 	memset(&m_stall_state, 0, sizeof(m_stall_state));
 	m_stalled = false;
+	timer_cb = NULL;
 }
 
 void i960Init()

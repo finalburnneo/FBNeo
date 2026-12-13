@@ -34,6 +34,9 @@ void i960SetIRQLine(INT32 nLine, INT32 nState);
 
 // called from a handler when an access can't complete (empty/full fifo)
 void i960Stall();
+
+// calls cb after nCycles of execution (one pending at a time, a new one replaces it)
+void i960SetTimer(INT32 nCycles, void (*cb)());
 // called from a read handler whose value can't change and which has no side effect before the
 // end of the run (a status set at vblank): a polling loop on it can be skipped
 void i960ReadIsStable();

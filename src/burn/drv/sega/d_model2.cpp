@@ -79,6 +79,7 @@ static UINT8 DrvRecalc;
 // board state
 static UINT32 intreq;
 static UINT32 intena;
+static UINT32 intena_pending;	// written, takes effect 2 cycles later (not saved: always within a run)
 static UINT32 timer_val[4];
 static UINT32 timer_orig[4];
 static INT32 timer_start[4];    // i960 cycle the timer was started at
@@ -1561,6 +1562,14 @@ static void irq_raise(INT32 line)
 static void sound_ready_check()
 {
     if (M1UsartTxRdy(0) || M1UsartRxRdy(0)) irq_raise(10);
+}
+
+// the irq mask changes 80ns (2 cycles) after it's written: vcop2 re-enables the sound irq, then
+// stores the new count of its sound queue, which the irq reads
+static void intena_update()
+{
+    intena = intena_pending;
+    sound_ready_check();
 }
 
 static void usart_write(INT32 offset, UINT8 data)
@@ -4677,7 +4686,7 @@ static void main_write_dword(UINT32 address, UINT32 data)
         case 0x00980008: geo_ctl1_write(data); return;
         case 0x0098000c: videocontrol = data; return;
         case 0x00e80000: intreq &= data; irq_update(); return;
-        case 0x00e80004: intena = data; sound_ready_check(); return;
+        case 0x00e80004: intena_pending = data; i960SetTimer(2, intena_update); return;
         case 0x00f00000: case 0x00f00004: case 0x00f00008: case 0x00f0000c:
             timers_write((address >> 2) & 3, data);
             return;
@@ -4989,7 +4998,7 @@ static INT32 DrvDoReset(INT32 clear_mem)
     // the geometrizer reads sane defaults from its buffer
     for (INT32 i = 0; i < 0x20000 / 4; i++) DrvBufferRAM[i] = 0x07800f0f;
 
-    intreq = intena = 0;
+    intreq = intena = intena_pending = 0;
     coproctl = coprocnt = 0;
     geoctl = geocnt = 0;
     geo_write_start = geo_read_start = 0;

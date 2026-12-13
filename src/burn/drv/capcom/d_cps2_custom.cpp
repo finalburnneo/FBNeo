@@ -1749,6 +1749,110 @@ struct BurnDriver BurnDrvCpsDstlkcexj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Hyper Street Fighter II EX: CPS-2+ program extension, 64 MiB graphics, 16 MiB QSound
+static INT32 Hsf2exInit()
+{
+	Ssf2t = 1;
+	nCPS68KClockspeed = 10867500;
+	INT32 nRet = Cps2PlusInit(24);
+	nCpsGfxScroll[3] = 0;
+	return nRet;
+}
+
+static INT32 Hsf2exExit()
+{
+	Ssf2t = 0;
+	return Cps2PlusExit();
+}
+
+// Hyper Street Fighter II EX (Hack, USA RC1)
+// 2026-12-12
+static struct BurnRomInfo Hsf2exRomDesc[] = {
+	{ "hs2ex.03c",		0x080000, 0xbc9ef6f7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.04b",		0x080000, 0x6024df4a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.05",		0x080000, 0x1d79426d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.06",		0x080000, 0x89702b6b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.07",		0x080000, 0x2b623197, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.08",		0x080000, 0x28960818, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2j.09",		0x080000, 0x3fc638a8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.10",		0x080000, 0xf4dd7fb6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2ex.full.prg",	0x400000, 0x2add4080, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "hs2ex.13m",		0x800000, 0x12bea02d, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.15m",		0x800000, 0x395277f1, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.17m",		0x800000, 0x8ff6d8a9, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.19m",		0x800000, 0x54c89bbc, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.14m",		0x800000, 0x4e8c487f, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.16m",		0x800000, 0xd75a4340, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.18m",		0x800000, 0xec3c7d71, CPS2_GFX | BRF_GRA },
+	{ "hs2ex.20m",		0x800000, 0x98c84fc6, CPS2_GFX | BRF_GRA },
+
+	{ "hs2ex.01",		0x020000, 0x7107bc5e, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "hs2ex.02",		0x020000, 0x770fd839, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "hs2ex.11m",		0x800000, 0x320e2261, CPS2_QSND | BRF_SND },
+	{ "hs2ex.q3",		0x800000, 0x320e2261, CPS2_QSND | BRF_SND },
+
+	{ "hsf2j.key",		0x000014, 0x19455a93, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Hsf2ex)
+STD_ROM_FN(Hsf2ex)
+
+struct BurnDriver BurnDrvCpsHsf2ex = {
+	"hsf2ex", "hsf2", NULL, NULL, "2026",
+	"Hyper Street Fighter II EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Hsf2exRomInfo, Hsf2exRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	Hsf2exInit, Hsf2exExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Hyper Street Fighter II EX (Hack, Japan RC1)
+// 2026-12-12
+static struct BurnRomInfo Hsf2exjRomDesc[] = {
+	{ "hs2exj.03c",		0x080000, 0x87be16c2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.04b",		0x080000, 0x85a3712c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.05",		0x080000, 0xc0747bd2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.06",		0x080000, 0x94b6de12, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.07",		0x080000, 0x5ba87506, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.08",		0x080000, 0xbfdcf008, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2j.09",		0x080000, 0x3fc638a8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.10",		0x080000, 0x29f949e6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "hs2exj.full.prg",	0x400000, 0x559c6d5b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "hs2exj.13m",		0x800000, 0x3312dcf6, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.15m",		0x800000, 0xb425d143, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.17m",		0x800000, 0x14a3884c, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.19m",		0x800000, 0xfe2c7d22, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.14m",		0x800000, 0x47cb2952, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.16m",		0x800000, 0x00dc0893, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.18m",		0x800000, 0x41f2938f, CPS2_GFX | BRF_GRA },
+	{ "hs2exj.20m",		0x800000, 0xc1b86c5f, CPS2_GFX | BRF_GRA },
+
+	{ "hs2ex.01",		0x020000, 0x7107bc5e, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "hs2exj.02",		0x020000, 0x78bb8c69, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "hs2ex.11m",		0x800000, 0x320e2261, CPS2_QSND | BRF_SND },
+	{ "hs2ex.q3",		0x800000, 0x320e2261, CPS2_QSND | BRF_SND },
+
+	{ "hsf2j.key",		0x000014, 0x19455a93, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Hsf2exj)
+STD_ROM_FN(Hsf2exj)
+
+struct BurnDriver BurnDrvCpsHsf2exj = {
+	"hsf2exj", "hsf2", NULL, NULL, "2026",
+	"Hyper Street Fighter II EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Hsf2exjRomInfo, Hsf2exjRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	Hsf2exInit, Hsf2exExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // Street Fighter Alpha 3 Upper (Hack, USA RC5)
 // 2026-12-10
 static struct BurnRomInfo Sfa3upRomDesc[] = {

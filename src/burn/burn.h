@@ -48,6 +48,7 @@
  #define BUILD_PGM2
  #define BUILD_PRE90S
  #define BUILD_PSIKYO
+ #define BUILD_PSX
  #define BUILD_PST90S
  #define BUILD_SEGA
  #define BUILD_SG1000
@@ -666,6 +667,7 @@ int BurnComputeSHA1(const UINT8 *buffer, int buffer_size, char *hash_str);
 #define HARDWARE_PREFIX_ASTROHOME                       (0x24000000)
 #define HARDWARE_PREFIX_GBA                             (0x25000000)
 #define HARDWARE_PREFIX_ATARI2600                       (0x26000000)
+#define HARDWARE_PREFIX_SONY_PSX                        (0x27000000)
 
 #define HARDWARE_SNK_NGP								(HARDWARE_PREFIX_NGP | 0x00000000)
 #define HARDWARE_SNK_NGPC								(HARDWARE_PREFIX_NGP | 0x00000001) // must not be 0x10000
@@ -925,6 +927,8 @@ int BurnComputeSHA1(const UINT8 *buffer, int buffer_size, char *hash_str);
 #define HARDWARE_GBA                                    (HARDWARE_PREFIX_GBA)
 
 #define HARDWARE_ATARI2600                              (HARDWARE_PREFIX_ATARI2600)
+
+#define HARDWARE_SONY_PSX                               (HARDWARE_PREFIX_SONY_PSX)
 
 // flags for the genre member
 #define GBF_HORSHOOT									(1 << 0)

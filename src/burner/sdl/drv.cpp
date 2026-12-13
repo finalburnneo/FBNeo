@@ -3,6 +3,7 @@
 #include "neocdlist.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
+#include "psxcdlist.h"
 int bDrvOkay = 0;                       // 1 if the Driver has been initted okay, and it's okay to use the BurnDrv functions
 
 char szAppRomPaths[DIRS_MAX][MAX_PATH] = { { "/usr/local/share/roms/" }, { "roms/" }, };
@@ -87,7 +88,7 @@ int DrvInit(int nDrvNum, bool bRestore)
 	nBurnDrvActive = nDrvNum;		// Set the driver number
 
 	INT32 nHardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
-	if (nHardware == HARDWARE_SNK_NEOCD || nHardware == HARDWARE_PCENGINE_PCE_CD || nHardware == HARDWARE_SEGA_MEGACD) {
+	if (nHardware == HARDWARE_SNK_NEOCD || nHardware == HARDWARE_PCENGINE_PCE_CD || nHardware == HARDWARE_SEGA_MEGACD || nHardware == HARDWARE_SONY_PSX) {
 		if (CDEmuInit()) {
 			printf("CD emu failed\n");
 			return 1;
@@ -103,6 +104,8 @@ int DrvInit(int nDrvNum, bool bRestore)
 			SegaCDInfo_Init();
 
 			NeoCDZRateChange();
+		} else if (nHardware == HARDWARE_SONY_PSX) {
+			PsxCDInfo_Init();
 		}
 	}
 

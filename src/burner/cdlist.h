@@ -12,7 +12,8 @@ enum {
 	CDGAME_NONE = 0,								// not a CD game
 	CDGAME_NEOGEO,									// Neo Geo CD
 	CDGAME_PCE,										// PC Engine CD
-	CDGAME_SEGACD									// Sega CD / Mega-CD
+	CDGAME_SEGACD,									// Sega CD / Mega-CD
+	CDGAME_PSX										// PlayStation
 };
 
 static inline INT32 CDGameType()
@@ -26,6 +27,9 @@ static inline INT32 CDGameType()
 	}
 	if (nHardware == HARDWARE_SEGA_MEGACD) {
 		return CDGAME_SEGACD;
+	}
+	if (nHardware == HARDWARE_SONY_PSX) {
+		return CDGAME_PSX;
 	}
 	return CDGAME_NONE;
 }
@@ -49,7 +53,8 @@ enum CDListPlatform {
 	CDLIST_PLATFORM_NEOCD,
 	CDLIST_PLATFORM_PCECD,
 	CDLIST_PLATFORM_PCFX,
-	CDLIST_PLATFORM_SEGACD
+	CDLIST_PLATFORM_SEGACD,
+	CDLIST_PLATFORM_PSX
 };
 
 enum CDListSource {

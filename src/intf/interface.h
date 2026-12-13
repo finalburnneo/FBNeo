@@ -82,6 +82,9 @@ struct CDEmuDo {
 	INT32			   (*CDEmuGetCurrentLBA)();
 	INT32			   (*CDEmuGetSoundBuffer)(INT16* buffer, INT32 samples);
 	INT32              (*CDEmuScan)(INT32 nAction, INT32 *pnMin);
+	INT32              (*CDEmuReadRawSector)(INT32 nLba, UINT8* pBuffer);
+	INT32              (*CDEmuGetTrackInfo)(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio);
+	INT32              (*CDEmuGetSectorCount)();
 	// Get plugin info
 	INT32			   (*GetPluginSettings)(InterfaceInfo* pInfo);
 	const TCHAR*	 szModuleName;

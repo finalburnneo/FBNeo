@@ -3,10 +3,12 @@
 #include "neocdlist.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
+#include "psxcdlist.h"
 #include "cd_img.h"
 #include "neocdlist_games.h"
 #include "pcecdlist_games.h"
 #include "segacdlist_games.h"
+#include "psxcdlist_games.h"
 
 static NGCDGAME* pNeoGame;
 
@@ -358,6 +360,190 @@ static void SegaCDHeaderText(TCHAR* pszDest, UINT32 nDest, const UINT8* pText, I
 	pszDest[n] = 0;
 }
 
+// PlayStation discs: "PLAYSTATION" as the system id of the ISO 9660 volume, the
+// game's serial from the BOOT line of SYSTEM.CNF (SLUS_008.92 -> SLUS-00892)
+
+// the 2048 bytes of user data of a sector (mode 1, or mode 2 form 1 as on a PlayStation disc; the
+// "user sector" of a mode 2 track starts with the subheader, or is the whole raw sector for a .chd)
+static INT32 PsxReadData(CDImage* pImage, INT32 nLba, UINT8* pData)
+{
+	return CDImageReadDataSector(pImage, nLba, pData) == 0;
+}
+
+static INT32 PsxIsDisc(CDImage* pImage, const CDImageTrack* pTrack, UINT8* pPvd)
+{
+	return PsxReadData(pImage, pTrack->nIndex1LBA + 16, pPvd) && !memcmp(pPvd + 1, "CD001", 5) && !memcmp(pPvd + 8, "PLAYSTATION", 11);
+}
+
+// serial as "SLUS-00892" (empty when there is no SYSTEM.CNF), and the volume name
+static void PsxDiscSerial(CDImage* pImage, const CDImageTrack* pTrack, const UINT8* pPvd, char* pszSerial, UINT32 nSerial, char* pszVolume)
+{
+	pszSerial[0] = 0;
+
+	memcpy(pszVolume, pPvd + 40, 32);
+	pszVolume[32] = 0;
+	for (INT32 i = 31; i >= 0 && (pszVolume[i] == ' ' || pszVolume[i] == 0); i--)
+		pszVolume[i] = 0;
+
+	UINT32 nRootLba  = ReadLE32(pPvd + 158);
+	UINT32 nRootSize = ReadLE32(pPvd + 166);
+	if (!nRootLba || !nRootSize || nRootSize > 0x10000)
+		return;
+
+	UINT32 nFileLba = 0;
+	for (UINT32 nPosition = 0; nPosition < nRootSize && !nFileLba;) {
+		UINT8  sector[2448] = { 0 };
+		INT32  nSectorSize  = 2048;
+		UINT32 nOffset = nPosition % 2048;
+		if (!PsxReadData(pImage, pTrack->nIndex1LBA + (INT32)nRootLba + (INT32)(nPosition / 2048), sector))
+			break;
+		UINT8 nLength = sector[nOffset];
+		if (!nLength) {
+			nPosition = (nPosition + 2048) & ~2047U;
+			continue;
+		}
+		if (nOffset + nLength > (UINT32)nSectorSize || nLength < 34)
+			break;
+		const UINT8* pRecord = sector + nOffset;
+		if (pRecord[32] >= 10 && !memcmp(pRecord + 33, "SYSTEM.CNF", 10))
+			nFileLba = ReadLE32(pRecord + 2);
+		nPosition += nLength;
+	}
+	if (!nFileLba)
+		return;
+
+	UINT8 cnf[2448] = { 0 };
+	if (!PsxReadData(pImage, pTrack->nIndex1LBA + (INT32)nFileLba, cnf))
+		return;
+	cnf[2047] = 0;
+
+	// BOOT = cdrom:\SLUS_008.92;1
+	char* pBoot = strstr((char*)cnf, "BOOT");
+	if (!pBoot)
+		return;
+	char* pName = strstr(pBoot, "cdrom:");
+	if (!pName)
+		pName = strstr(pBoot, "CDROM:");
+	if (!pName)
+		return;
+	pName += 6;
+	while (*pName == '\\' || *pName == '/')
+		pName++;
+	// the last path element
+	for (char* p = pName; *p && *p != ';' && *p != '\r' && *p != '\n' && *p != ' '; p++)
+		if (*p == '\\' || *p == '/') pName = p + 1;
+
+	char szLetters[8] = { 0 }, szDigits[16] = { 0 };
+	INT32 nLetters = 0, nDigits = 0;
+	for (char* p = pName; *p && *p != ';' && *p != '\r' && *p != '\n' && *p != ' '; p++) {
+		if (isalpha((UINT8)*p) && nDigits == 0 && nLetters < 7)
+			szLetters[nLetters++] = toupper(*p);
+		else if (isdigit((UINT8)*p) && nDigits < 15)
+			szDigits[nDigits++] = *p;
+	}
+	if (nLetters >= 3 && nDigits >= 3)
+		snprintf(pszSerial, nSerial, "%s-%s", szLetters, szDigits);
+}
+
+static const TCHAR* PsxSerialRegion(const char* pszSerial)
+{
+	if (pszSerial[0] && pszSerial[1] && pszSerial[2]) {
+		switch (pszSerial[2]) {
+			case 'U': return _T("USA");
+			case 'E': return _T("Europe");
+			case 'P': return _T("Japan");
+			case 'K': return _T("Korea");
+			case 'A': return _T("Asia");
+		}
+	}
+	return _T("");
+}
+
+// the game list entry of a boot id (slus00892), NULL when it isn't listed
+static const psx_cd_dink* FindPsxGame(const TCHAR* pszSerial)
+{
+	if (!pszSerial || !pszSerial[0])
+		return NULL;
+
+	for (UINT32 i = 0; i < sizeof(psx_cd_games) / sizeof(psx_cd_games[0]); i++) {
+		if (!_tcscmp(psx_cd_games[i].serial, pszSerial))
+			return &psx_cd_games[i];
+	}
+	return NULL;
+}
+
+// the image's file name, without the folder or the extension
+static void CDFileTitle(const TCHAR* pszPath, TCHAR* pszTitle, UINT32 nTitle)
+{
+	const TCHAR* pszBase = _tcsrchr(pszPath, _T('\\'));
+	pszBase = pszBase ? pszBase + 1 : pszPath;
+	const TCHAR* pszSlash = _tcsrchr(pszBase, _T('/'));
+	if (pszSlash)
+		pszBase = pszSlash + 1;
+	CopyText(pszTitle, nTitle, pszBase);
+	TCHAR* pszDot = _tcsrchr(pszTitle, _T('.'));
+	if (pszDot)
+		*pszDot = _T('\0');
+}
+
+// multi-disc games: the file name with its "(Disc n)" (or "Disc n", "CD n") taken out, made into a short
+// lower case name; 0 when the name says nothing about a disc number
+static INT32 PsxDiscGroupFromTitle(const TCHAR* pszTitle, TCHAR* pszGroup, UINT32 nGroup)
+{
+	TCHAR szTitle[CDLIST_TEXT_SIZE];
+	CopyText(szTitle, CDLIST_TEXT_SIZE, pszTitle);
+
+	INT32 bDisc = 0;
+	TCHAR szOut[CDLIST_TEXT_SIZE];
+	INT32 n = 0;
+	for (INT32 i = 0; szTitle[i]; ) {
+		if (!_tcsnicmp(szTitle + i, _T("disc"), 4) || !_tcsnicmp(szTitle + i, _T("disk"), 4) || !_tcsnicmp(szTitle + i, _T("cd"), 2)) {
+			INT32 j = i + ((_totlower(szTitle[i]) == _T('c')) ? 2 : 4);
+			while (szTitle[j] == _T(' ') || szTitle[j] == _T('_')) j++;
+			if (szTitle[j] >= _T('0') && szTitle[j] <= _T('9')) {
+				while (szTitle[j] >= _T('0') && szTitle[j] <= _T('9')) j++;
+				// "of n"
+				INT32 k = j;
+				while (szTitle[k] == _T(' ')) k++;
+				if (!_tcsnicmp(szTitle + k, _T("of"), 2)) {
+					k += 2;
+					while (szTitle[k] == _T(' ')) k++;
+					while (szTitle[k] >= _T('0') && szTitle[k] <= _T('9')) k++;
+					j = k;
+				}
+				bDisc = 1;
+				i = j;
+				continue;
+			}
+		}
+		TCHAR c = _totlower(szTitle[i++]);
+		if (((c >= _T('a') && c <= _T('z')) || (c >= _T('0') && c <= _T('9'))) && n < 32)
+			szOut[n++] = c;
+	}
+	szOut[n] = 0;
+
+	if (!bDisc || !n)
+		return 0;
+
+	CopyText(pszGroup, nGroup, szOut);
+	return 1;
+}
+
+static INT32 PsxDiscGroupFromName(const TCHAR* pszPath, TCHAR* pszGroup, UINT32 nGroup)
+{
+	TCHAR szTitle[CDLIST_TEXT_SIZE];
+	CDFileTitle(pszPath, szTitle, CDLIST_TEXT_SIZE);
+	return PsxDiscGroupFromTitle(szTitle, pszGroup, nGroup);
+}
+
+// group of an image: from the game list's title when the disc is listed, else from the file name
+static INT32 PsxDiscGroup(const TCHAR* pszPath, const CDListResult* pResult, TCHAR* pszGroup, UINT32 nGroup)
+{
+	if (pResult && pResult->nPlatform == CDLIST_PLATFORM_PSX && pResult->nSource == CDLIST_SOURCE_GAMEDB && pResult->Metadata.szTitle[0])
+		return PsxDiscGroupFromTitle(pResult->Metadata.szTitle, pszGroup, nGroup);
+	return PsxDiscGroupFromName(pszPath, pszGroup, nGroup);
+}
+
 static INT32 IdentifyPlatform(CDImage* pImage, CDListResult* pResult)
 {
 	static const UINT8 pPceMagic[32] = {
@@ -381,6 +567,37 @@ static INT32 IdentifyPlatform(CDImage* pImage, CDListResult* pResult)
 	const CDImageTrack* pTrack = FindDataTrack(pImage);
 	if (!pTrack)
 		return 0;
+
+	if (PsxIsDisc(pImage, pTrack, sector)) {
+		char szSerial[32], szVolume[33];
+		PsxDiscSerial(pImage, pTrack, sector, szSerial, sizeof(szSerial), szVolume);
+		pResult->nPlatform   = CDLIST_PLATFORM_PSX;
+		pResult->nSource     = CDLIST_SOURCE_MAGIC;
+		pResult->nConfidence = CDLIST_CONFIDENCE_EXACT;
+		if (szSerial[0]) {
+			// short name: the serial in lower case, without the dash (slus00892)
+			TCHAR szName[32];
+			INT32 n = 0;
+			for (INT32 i = 0; szSerial[i] && n < 31; i++)
+				if (szSerial[i] != '-') szName[n++] = _totlower((TCHAR)szSerial[i]);
+			szName[n] = 0;
+			CopyText(pResult->Metadata.szName, CDLIST_TEXT_SIZE, szName);
+			CopyText(pResult->Metadata.szRegion, 64, PsxSerialRegion(szSerial));
+
+			// the game list knows the boot id: its title, short name, year and company
+			const psx_cd_dink* pGame = FindPsxGame(szName);
+			if (pGame) {
+				CopyText(pResult->Metadata.szTitle,   CDLIST_TEXT_SIZE, pGame->name);
+				CopyText(pResult->Metadata.szName,    CDLIST_TEXT_SIZE, pGame->id);
+				CopyText(pResult->Metadata.szYear,    32,               pGame->year);
+				CopyText(pResult->Metadata.szCompany, CDLIST_TEXT_SIZE, pGame->company);
+				pResult->nSource = CDLIST_SOURCE_GAMEDB;
+			}
+		}
+		CopyText(pResult->Metadata.szRequirement, CDLIST_TEXT_SIZE, _T("PlayStation BIOS"));
+		CopyText(pResult->Metadata.szDescriptor,  CDLIST_TEXT_SIZE, _T("PlayStation volume (SYSTEM.CNF)"));
+		return 1;
+	}
 
 	INT32 nSize = 0;
 	if (ReadSector(pImage, pTrack->nIndex1LBA, sector, &nSize) && IsSegaCDHeader(sector, nSize)) {
@@ -941,6 +1158,89 @@ void SegaCDInfo_Exit()
 }
 #endif
 
+#ifdef BUILD_PSX
+static CDListMetadata PsxCdInfo;
+static TCHAR szPsxCdGroup[CDLIST_TEXT_SIZE];
+static INT32 nPsxCdInfoValid = 0;
+
+static INT32 IsPsxCD()
+{
+	return (BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SONY_PSX;
+}
+
+INT32 PsxCDInfo_Init()
+{
+	PsxCDInfo_Exit();
+
+	if (!bCDInfoChangingDisc) {
+		szCDInfoNVRAMKeep[0] = 0;
+	}
+
+	if (!IsPsxCD() || !CDEmuImage[0]) {
+		return 0;
+	}
+
+	// title: the game list's (else the image's file name); short name: the game list's,
+	// else the boot id, else made from the file name
+	CDFileTitle(CDEmuImage, PsxCdInfo.szTitle, CDLIST_TEXT_SIZE);
+
+	CDListResult Result;
+	memset(&Result, 0, sizeof(Result));
+	if (CDListIdentifyEx(CDEmuImage, &Result, CDLIST_IDENTIFY_FAST, NULL, NULL, NULL) && Result.nPlatform == CDLIST_PLATFORM_PSX && Result.Metadata.szName[0]) {
+		CopyText(PsxCdInfo.szName, CDLIST_TEXT_SIZE, Result.Metadata.szName);
+		if (Result.Metadata.szTitle[0]) {
+			CopyText(PsxCdInfo.szTitle,   CDLIST_TEXT_SIZE, Result.Metadata.szTitle);
+			CopyText(PsxCdInfo.szYear,    32,               Result.Metadata.szYear);
+			CopyText(PsxCdInfo.szCompany, CDLIST_TEXT_SIZE, Result.Metadata.szCompany);
+		}
+	} else {
+		INT32 n = 0;
+		for (INT32 i = 0; PsxCdInfo.szTitle[i] && n < 32; i++) {
+			TCHAR c = _totlower(PsxCdInfo.szTitle[i]);
+			if (c == _T('(') || c == _T('[')) break;
+			if ((c >= _T('a') && c <= _T('z')) || (c >= _T('0') && c <= _T('9')))
+				PsxCdInfo.szName[n++] = c;
+		}
+		PsxCdInfo.szName[n] = 0;
+		if (n == 0) {
+			_tcscpy(PsxCdInfo.szName, _T("unknown"));
+		}
+	}
+
+	// the discs of a multi-disc game share their memory cards: the group comes from
+	// the game list's title ("... (Disc 2)"), else from the file name
+	PsxDiscGroup(CDEmuImage, &Result, szPsxCdGroup, CDLIST_TEXT_SIZE);
+
+	nPsxCdInfoValid = 1;
+
+	bprintf(PRINT_NORMAL, _T("    Title: %s\n"    ), PsxCdInfo.szTitle);
+	bprintf(PRINT_NORMAL, _T("    Shortname: %s\n"), PsxCdInfo.szName);
+	if (szPsxCdGroup[0]) bprintf(PRINT_NORMAL, _T("    Disc group: %s\n"), szPsxCdGroup);
+
+	return nPsxCdInfoValid;
+}
+
+TCHAR* PsxCDInfo_Text(INT32 nText)
+{
+	if (!IsPsxCD() || !nPsxCdInfoValid) {
+		return NULL;
+	}
+
+	switch (nText) {
+		case DRV_FULLNAME:		return PsxCdInfo.szTitle;
+		case DRV_NAME:			return PsxCdInfo.szName;
+	}
+	return NULL;
+}
+
+void PsxCDInfo_Exit()
+{
+	memset(&PsxCdInfo, 0, sizeof(PsxCdInfo));
+	szPsxCdGroup[0] = 0;
+	nPsxCdInfoValid = 0;
+}
+#endif
+
 TCHAR* CDInfo_Text(INT32 nText)
 {
 	static TCHAR szNone[] = _T("NOGAME");
@@ -953,6 +1253,8 @@ TCHAR* CDInfo_Text(INT32 nText)
 			return PceCDInfo_Text(nText);
 		case CDGAME_SEGACD:
 			return SegaCDInfo_Text(nText);
+		case CDGAME_PSX:
+			return PsxCDInfo_Text(nText);
 		default:
 			return szNone;
 	}
@@ -962,7 +1264,7 @@ TCHAR *CDInfo_GamePrefix()
 {
 	static TCHAR buffer[128];
 
-	TCHAR g_sys_prefixes[4][20] = { _T("none_"), _T("ngcd_"), _T("pcecd_"), _T("segacd_") };
+	TCHAR g_sys_prefixes[5][20] = { _T("none_"), _T("ngcd_"), _T("pcecd_"), _T("segacd_"), _T("psx_") };
 	const INT32 g_type = CDGameType();
 
 	_stprintf(buffer, _T("%s%s"), g_sys_prefixes[g_type], CDInfo_Text(DRV_NAME));
@@ -985,10 +1287,17 @@ TCHAR *CDInfo_NVRAMPrefix()
 	}
 #endif
 
+#ifdef BUILD_PSX
+	if (CDGameType() == CDGAME_PSX && nPsxCdInfoValid && szPsxCdGroup[0]) {
+		static TCHAR buffer[CDLIST_TEXT_SIZE + 8];
+		_stprintf(buffer, _T("psx_%s"), szPsxCdGroup);
+		return buffer;
+	}
+#endif
+
 	return CDInfo_GamePrefix();
 }
 
-// ----------------------------------------------------------------------------
 // multi-disc games: discs of the same game share a group name (the nvram group for sega cd)
 
 // group of an image, for the cd system of the running driver
@@ -1025,6 +1334,23 @@ INT32 CDInfo_ImageDiscGroup(const TCHAR* pszPath, TCHAR* pszGroup, UINT32 nGroup
 	}
 #endif
 
+#ifdef BUILD_PSX
+	if (CDGameType() == CDGAME_PSX) {
+		CDListResult Result;
+		memset(&Result, 0, sizeof(Result));
+		CDListIdentifyEx(pszPath, &Result, CDLIST_IDENTIFY_FAST, NULL, NULL, NULL);
+		if (PsxDiscGroup(pszPath, &Result, pszGroup, nGroupLen)) {
+			if (pszTitle) {
+				if (Result.nSource == CDLIST_SOURCE_GAMEDB && Result.Metadata.szTitle[0])
+					CopyText(pszTitle, nTitleLen, Result.Metadata.szTitle);
+				else
+					CDFileTitle(pszPath, pszTitle, nTitleLen);
+			}
+			nFound = 1;
+		}
+	}
+#endif
+
 	return nFound;
 }
 
@@ -1034,6 +1360,12 @@ const TCHAR* CDInfo_DiscGroup()
 #ifdef BUILD_MEGADRIVE
 	if (CDGameType() == CDGAME_SEGACD && nSegaCdInfoValid && szSegaCdNVRAM[0]) {
 		return szSegaCdNVRAM;
+	}
+#endif
+
+#ifdef BUILD_PSX
+	if (CDGameType() == CDGAME_PSX && nPsxCdInfoValid && szPsxCdGroup[0]) {
+		return szPsxCdGroup;
 	}
 #endif
 
@@ -1059,6 +1391,7 @@ INT32 CDInfo_ChangeDisc(const TCHAR* pszPath)
 		case CDGAME_NEOGEO:	NeoCDInfo_Init(); break;
 		case CDGAME_PCE:	PceCDInfo_Init(); break;
 		case CDGAME_SEGACD:	SegaCDInfo_Init(); break;
+		case CDGAME_PSX:	PsxCDInfo_Init(); break;
 	}
 	bCDInfoChangingDisc = 0;
 

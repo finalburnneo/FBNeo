@@ -2,6 +2,7 @@
 #include "burner.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
+#include "psxcdlist.h"
 #include <process.h>
 #include <shlobj.h>
 
@@ -1342,6 +1343,7 @@ static t_hw_Struct scrn_gamehw_cfg[] = {
 	{ "neogeocd",	{ HARDWARE_SNK_NEOCD, 0 } },
 	{ "pcecd",		{ HARDWARE_PCENGINE_PCE_CD, 0 } },
 	{ "segacd",		{ HARDWARE_SEGA_MEGACD, 0 } },
+	{ "psx",		{ HARDWARE_SONY_PSX, 0 } },
 	{ "arcade",		{ ~0, 0 } }, // default, if not found above
 	{ "\0", { 0 } } // end
 };
@@ -1875,6 +1877,9 @@ INT32 BurnerQuickLoad(const INT32 nMode, const TCHAR* pszSelect)
 					break;
 				case CDLIST_PLATFORM_SEGACD:
 					pszDrvName = _T("md_segacd");
+					break;
+				case CDLIST_PLATFORM_PSX:
+					pszDrvName = _T("psx");
 					break;
 				default:
 					FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_CD_IMAGE_IDENTIFY), pszSelect);

@@ -157,6 +157,43 @@ INT32 CDEmuScan(INT32 nAction, INT32 *pnMin)
 	return pCDEmuDo[nCDEmuSelect]->CDEmuScan(nAction, pnMin);
 }
 
+INT32 CDEmuReadRawSector(INT32 nLba, UINT8* pBuffer)
+{
+	if (!bCDEmuOkay || nCDEmuSelect >= CDEMU_LEN || !pCDEmuDo[nCDEmuSelect]->CDEmuReadRawSector) {
+		return 1;
+	}
+
+	return pCDEmuDo[nCDEmuSelect]->CDEmuReadRawSector(nLba, pBuffer);
+}
+
+INT32 CDEmuGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio)
+{
+	if (!bCDEmuOkay || nCDEmuSelect >= CDEMU_LEN || !pCDEmuDo[nCDEmuSelect]->CDEmuGetTrackInfo) {
+		return 1;
+	}
+
+	return pCDEmuDo[nCDEmuSelect]->CDEmuGetTrackInfo(nTrack, pnStartLBA, pnAudio);
+}
+
+INT32 CDEmuGetTrackCount()
+{
+	INT32 nCount = 0;
+	while (nCount < 99 && CDEmuGetTrackInfo(nCount, NULL, NULL) == 0) {
+		nCount++;
+	}
+
+	return nCount;
+}
+
+INT32 CDEmuGetSectorCount()
+{
+	if (!bCDEmuOkay || nCDEmuSelect >= CDEMU_LEN || !pCDEmuDo[nCDEmuSelect]->CDEmuGetSectorCount) {
+		return 0;
+	}
+
+	return pCDEmuDo[nCDEmuSelect]->CDEmuGetSectorCount();
+}
+
 // ----------------------------------------------------------------------------
 // disc swapping
 

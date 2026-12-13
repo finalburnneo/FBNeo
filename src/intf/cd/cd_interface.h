@@ -24,6 +24,12 @@ INT32 CDEmuGetCurrentLBA();
 INT32 CDEmuGetSoundBuffer(INT16* buffer, INT32 samples);
 INT32 CDEmuScan(INT32 nAction, INT32 *pnMin);
 
+// whole disc access (PlayStation): absolute sectors, LBA 0 is 00:02:00
+INT32 CDEmuReadRawSector(INT32 nLba, UINT8* pBuffer);	// 2352 bytes, sync and header included
+INT32 CDEmuGetTrackCount();
+INT32 CDEmuGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio);	// nTrack 0-based, start = index 1
+INT32 CDEmuGetSectorCount();		// LBA of the lead-out
+
 // disc swapping (multi-disc games), drivers poll the tray state and the change counter once per frame
 // and tell the frontend they do with CDEmuSetTraySupported() (after CDEmuInit)
 void CDEmuSetTraySupported(INT32 bSupported);

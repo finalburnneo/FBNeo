@@ -35,7 +35,11 @@ external dependencies:
 - `frontends/mips3/`: MIPS III and MIPS IV (R4600, VR5500). It translates the
   blocks of the MIPS3 core's cached interpreter (`src/cpu/mips3/mips3.cpp`),
   which it is given through `src/cpu/mips3/mips3_drc.h`, so blocks, cycle
-  counts and idle skipping stay the interpreter's.
+  counts and idle skipping stay the interpreter's. A frontend belongs to its
+  core: it builds with it (in meson, in the cpu library, not the framework's)
+  and speaks the emulator's types (`UINT32`, `UINT64`: `burnint.h`) to it.
+  The rest of the framework builds on its own, without the emulator's
+  headers, and has its own (`u32`, `u64`: the same types).
 
 It builds on every target. The MIPS3 core uses it when the build defines
 `MIPS3_FBDRC` for it (the makefiles, meson and the VS2026 project do), and

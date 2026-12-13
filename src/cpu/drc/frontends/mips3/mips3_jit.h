@@ -5,6 +5,7 @@
 
 #include "../../dsl/dsl.h"
 #include "../../dsl/decoder.h"
+#include "burnint.h"						// the emulator's types, for mips3_drc.h
 #include "../../../mips3/mips3_drc.h"
 
 namespace drc {

@@ -1,4 +1,4 @@
-// FinalBurn Neo Fearless Pinocchio driver module
+// FinalBurn Neo IGS Fearless Pinocchio driver module
 // Based on MAME driver by David Haywood and XingXing
 
 #include "tiles_generic.h"
@@ -395,6 +395,29 @@ static void xa_cmd_w(UINT16 data)
 	xaSetIRQLine(0, 1);
 }
 
+// IGS027A internal peripherals (timers / irq controller), accessed with any width
+static INT32 igs027_periph_w(UINT32 address, UINT32 data)
+{
+	switch (address)
+	{
+		case 0x70000100:
+			irq_timer0.start(25000000 / ((data & 0xff) / 2 + ((data & 0xff) < 2)), 0, 1, 1);
+		return 1;
+
+		case 0x70000104:
+			irq_timer1.start(25000000 / ((data & 0xff) / 2 + ((data & 0xff) < 2)), 0, 1, 1);
+		return 1;
+
+		case 0x70000200:
+			irq_enable = data & 0xff;
+		return 1;
+	}
+
+	if ((address & 0xfffff000) == 0x70000000) return 1; // other timer/irq regs - ignored
+
+	return 0;
+}
+
 static void main_write_byte(UINT32 address, UINT8 data)
 {
 	if ((address & 0xfffffc00) == 0x50000000) {
@@ -417,25 +440,9 @@ static void main_write_byte(UINT32 address, UINT8 data)
 			GPIO = data;
 		return;
 
-		case 0x70000008:
-		return;
-
-		case 0x70000100:
-			irq_timer0.start(25000000 / (data / 2), 0, 1, 1);
-		return;
-
-		case 0x70000104:
-			irq_timer1.start(25000000 / (data / 2), 0, 1, 1);
-		return;
-
-		case 0x70000108:
-		case 0x7000010c:
-		return;
-
-		case 0x70000200:
-			irq_enable = data;
-		return;
 	}
+
+	if (igs027_periph_w(address, data)) return;
 
 	bprintf (0, _T("MWB: %8.8x %2.2x\n"), address, data);
 }
@@ -465,6 +472,8 @@ static void main_write_word(UINT32 address, UINT16 data)
 		return;
 	}
 
+	if (igs027_periph_w(address, data)) return;
+
 	bprintf (0, _T("MWW: %8.8x %4.4x\n"), address, data);
 }
 
@@ -488,11 +497,9 @@ static void main_write_long(UINT32 address, UINT32 data)
 
 		case 0x40000008:
 		return; // GPIO
-
-		case 0x70000000:
-		case 0x70000004:
-		return;
 	}
+
+	if (igs027_periph_w(address, data)) return;
 
 	bprintf (0, _T("MWL: %8.8x %8.8x\n"), address, data);
 }
@@ -657,6 +664,13 @@ static UINT16 inputs_r(INT32 port)
 	return (DrvInputs[1] & 0xfff7) | (disp_status ? 0 : 0x08); // ticket
 }
 
+static UINT8 irq_pending_r()
+{
+	UINT8 data = irq_pending;
+	irq_pending = 0xff;
+	return data;
+}
+
 static UINT8 main_read_byte(UINT32 address)
 {
 	switch (address)
@@ -673,11 +687,7 @@ static UINT8 main_read_byte(UINT32 address)
 			return inputs_r(1) >> ((address & 1) * 8);
 
 		case 0x70000200:
-		{
-			UINT8 data = irq_pending;
-			irq_pending = 0xff;
-			return data;
-		}
+			return irq_pending_r();
 	}
 
 	bprintf (0, _T("MRB: %8.8x\n"), address);
@@ -700,6 +710,9 @@ static UINT16 main_read_word(UINT32 address)
 
 		case 0x58100000:
 			return inputs_r(1);
+
+		case 0x70000200:
+			return irq_pending_r();
 	}
 
 	if ((address & 0xffffff00) == 0x38008500) return 0xffff;
@@ -732,6 +745,9 @@ static UINT32 main_read_long(UINT32 address)
 
 		case 0x58100000:
 			return inputs_r(1);
+
+		case 0x70000200:
+			return irq_pending_r();
 	}
 
 	if ((address & 0xffffff00) == 0x38008500) return ~0;

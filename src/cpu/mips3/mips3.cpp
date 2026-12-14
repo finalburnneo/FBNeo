@@ -3958,6 +3958,15 @@ void mips3_burn_cycles(INT32 cycles)
 	nMips3ICount -= cycles;
 }
 
+void mips3_use_recompiler(INT32 use)
+{
+#if MIPS3_DRC
+	DrcUseDriver(&DrcUsage, use);
+#else
+	(void)use;
+#endif
+}
+
 UINT8 *mips3_alloc_ram(UINT32 nBytes)
 {
 #if MIPS3_DRC

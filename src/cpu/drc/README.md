@@ -52,8 +52,10 @@ It builds on every target. The MIPS3 core uses it when the build defines
 `bBurnUseRecompiler` asks for it (in the win32 frontend: Misc > Options >
 "Use the CPU recompiler when supported", off by default): the core checks
 before each run, so it may change while a game runs. `FBNEO_DRC=1` / `0`
-overrides it, without changing the setting (`DrcUse` in `drc_burn.h`
-decides, in that order). Without either, the core is
+overrides it, without changing the setting. A driver whose game the
+recompiler gets wrong keeps the interpreter with `Mips3UseRecompiler(false)`,
+whatever the setting and `FBNEO_DRC` say (`DrcUse` in `drc_burn.h` decides,
+in that order). Without the setting or `FBNEO_DRC=1`, the core is
 its plain interpreter, with the same results as before. On a host without
 a backend (elsewhere than on x86-64) `Mips3DrcInit()` says so and sets up
 nothing: the interpreter runs.

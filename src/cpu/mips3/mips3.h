@@ -71,4 +71,8 @@ void mips3_set_write_track(UINT8 *map, UINT32 nBytes, void (*callback)(UINT32 pa
 
 void mips3_burn_cycles(INT32 cycles);
 
+// Mips3UseRecompiler, after mips3_init: 0 keeps the interpreter until the
+// next mips3_init (nothing without the recompiler)
+void mips3_use_recompiler(INT32 use);
+
 #endif

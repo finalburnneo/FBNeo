@@ -30,7 +30,8 @@
 			<WarningLevel>Level3</WarningLevel>
 			<Optimization>MaxSpeed</Optimization>
 			<RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-			<PreprocessorDefinitions>BUILD_ARM64_EXE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+			<PreprocessorDefinitions>BUILD_ARM64_EXE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+			<AdditionalOptions>/source-charset:utf-8 %(AdditionalOptions)</AdditionalOptions>
 		</ClCompile>
 		<Link>
 			<SubSystem>Console</SubSystem>

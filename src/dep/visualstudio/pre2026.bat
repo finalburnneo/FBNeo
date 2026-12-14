@@ -1,5 +1,5 @@
 @echo off
-mkdir generated
+if not exist "generated\%~2" mkdir "generated\%~2"
 cd ..\..\src\dep\scripts
 echo running perl scripts
 perl cave_sprite_func.pl -o ../../../projectfiles/visualstudio-2026/generated/cave_sprite_func.h

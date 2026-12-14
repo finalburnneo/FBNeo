@@ -1980,7 +1980,7 @@ static INT32 cdimgReadRawSectorAbs(INT32 nLba, UINT8* pBuffer)
 	return 0;
 }
 
-static INT32 cdimgGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio)
+static INT32 cdimgGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio, INT32* pnPregap)
 {
 	if (!cdimgImage || nTrack < 0 || nTrack >= CDImageGetTrackCount(cdimgImage))
 		return 1;
@@ -1988,6 +1988,7 @@ static INT32 cdimgGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio)
 	const CDImageTrack* pTrack = CDImageGetTrack(cdimgImage, nTrack);
 	if (pnStartLBA) *pnStartLBA = pTrack->nIndex1LBA;
 	if (pnAudio) *pnAudio = (pTrack->nType == CDIMAGE_TRACK_AUDIO) ? 1 : 0;
+	if (pnPregap) *pnPregap = pTrack->nIndex1LBA - pTrack->nIndex0LBA;
 
 	return 0;
 }

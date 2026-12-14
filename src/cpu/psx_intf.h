@@ -138,6 +138,8 @@ void   PsxSio0Ack(INT64 nDelay);
 // linked-list GPU DMA sent as the GPU draws it, not all at once: on by default,
 // PsxSetGpuDmaPaced(0) (after PsxInit) sends whole lists at once
 void   PsxSetGpuDmaPaced(INT32 nEnable);
+// PsxSetGpuConsoleFillRate(1) (after PsxInit): the GPU fill rates of the console
+void   PsxSetGpuConsoleFillRate(INT32 nEnable);
 // paced GPU DMA: pCb(ram32, addr, size) sees each packet (ram32[addr >> 2],
 // header excluded) just before the GPU takes it, and may change it in RAM
 // (game-specific fixes); cleared by PsxInit()

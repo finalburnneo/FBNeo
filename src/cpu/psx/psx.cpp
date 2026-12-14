@@ -489,12 +489,14 @@ static void rcnt_write(INT32 n, INT32 reg, UINT32 data)
 		break;
 
 		case 1:
-			cpu.rc_count[n] = rcnt_current(n);
+			// writing the mode restarts the count from 0 (Tekken 3 sets up its
+			// frame timer this way from vblank: kept, the count first runs on
+			// through 0xffff and the timer comes ~180 lines late, with the
+			// drawing it starts still going when the frame is shown)
+			rcnt_current(n);	// (latches a pending wrap into the reached-0xffff flag)
+			cpu.rc_count[n] = 0;
 			cpu.rc_start[n] = now;
-			if (data & RC_RESET) {
-				data &= ~(RC_RESET | RC_STOP);
-				cpu.rc_count[n] = 0;
-			}
+			if (data & RC_RESET) data &= ~(RC_RESET | RC_STOP);
 			data &= ~(RC_REACHEDFFFF | RC_REACHEDTARGET);
 			cpu.rc_mode[n] = data | (cpu.rc_mode[n] & (RC_REACHEDFFFF | RC_REACHEDTARGET));
 		break;
@@ -576,6 +578,12 @@ static INT32 dma_gpu_linked_list(UINT32 addr)
 // the positions of its new text after its DrawOTag(), and sent at once they
 // would be stale (flashing shards from old data behind the memory card box).
 static INT32 gpu_dma_paced = 1;
+static INT32 gpu_console_fill = 0;	// the console's fill rates (see gpu_packet_cost)
+
+void PsxSetGpuConsoleFillRate(INT32 nEnable)
+{
+	gpu_console_fill = nEnable ? 1 : 0;
+}
 
 void PsxSetGpuDmaPaced(INT32 nEnable)
 {
@@ -606,7 +614,8 @@ static UINT64 gpu_clipped_area(INT32 x0, INT32 y0, INT32 x1, INT32 y1)
 }
 
 // the time (cpu cycles) the GPU takes for the commands in one packet: a rough
-// fill rate model, as the GPU's clock runs at about 1.6x the CPU's
+// fill rate model, as the GPU's clock runs at about 1.6x a 33.8688MHz CPU's
+// (the GPU keeps its speed whatever rate the CPU runs at here: see the end)
 static UINT32 gpu_packet_cost(const UINT32 *ram32, UINT32 addr, INT32 size)
 {
 	UINT32 cost = size;
@@ -636,9 +645,17 @@ static UINT32 gpu_packet_cost(const UINT32 *ram32, UINT32 addr, INT32 size)
 			// the GPU skips polygons wider than 1023 or taller than 511
 			if (x1 - x0 < 1024 && y1 - y0 < 512) {
 				const INT32 full = (x1 - x0 + 1) * (y1 - y0 + 1);
+				const INT32 semi = (c >> 1) & 1;
 				px = gpu_clipped_area(x0, y0, x1, y1);
 				if (nv == 3 || px * 2 < (UINT64)full) px >>= 1;		// triangles, or clipped quads: about half the box
-				px = (px * (2 + tex + ((c >> 1) & 1))) >> 2;
+				if (gpu_console_fill) {
+					// per pixel: 1 cycle shaded or textured, 0.5 flat (0.75 blended)
+					px = (px * ((tex | g) ? 4 : (semi ? 3 : 2))) >> 2;
+				} else {
+					// the arcade boards' games want it quicker (Ehrgeiz stops drawing at
+					// vblank: with the above its fighters and HUD flicker)
+					px = (px * (2 + tex + semi)) >> 2;
+				}
 			}
 		}
 		else if (c >= 0x40 && c < 0x60) {
@@ -664,7 +681,8 @@ static UINT32 gpu_packet_cost(const UINT32 *ram32, UINT32 addr, INT32 size)
 			else if (sz == 3) w = h = 16;
 			if (w && h) {
 				const INT32 x = gpu_sx(PW(1)), y = gpu_sy(PW(1));
-				px = (gpu_clipped_area(x, y, x + w - 1, y + h - 1) * (2 + tex + ((c >> 1) & 1))) >> 2;
+				const INT32 semi = (c >> 1) & 1;
+				px = (gpu_clipped_area(x, y, x + w - 1, y + h - 1) * (gpu_console_fill ? (tex ? 4 : (semi ? 3 : 2)) : (2 + tex + semi))) >> 2;
 			}
 		}
 		else if (c == 0x02) {
@@ -706,7 +724,12 @@ static UINT32 gpu_packet_cost(const UINT32 *ram32, UINT32 addr, INT32 size)
 		i += len;
 	}
 
-	return cost;
+	// in cycles of the CPU as it runs here (System 10 / 12 at 25MHz, the console
+	// at 22.58MHz unless the fast CPU dip is on): taken as 33.8688MHz cycles, the
+	// GPU was 1.35 - 1.5x too slow, and Ehrgeiz, Gamshara and Star Trigon saw
+	// their frames still drawing at vblank (Ehrgeiz stops them there: the
+	// fighters and HUD flicker, the others show every other frame half drawn)
+	return (UINT32)(((UINT64)cost * psx_cpu_hz) / 33868800);
 }
 
 // sends the packets whose turn has come, then waits for the next one (or the end)
@@ -716,9 +739,11 @@ static void dma_gpu_paced_run()
 	const UINT64 now = current_cycle();
 
 	if (cpu.dma2_gpu_time < now) cpu.dma2_gpu_time = now;
+	UINT64 last_sent = cpu.dma2_gpu_time;	// when the last packet went to the GPU
 
 	while (!(cpu.dma2_list & 0x800000) && cpu.dma2_gpu_time <= now) {
 		const UINT32 addr = cpu.dma2_list & psx_ram_mask & ~3;
+		last_sent = cpu.dma2_gpu_time;
 		const UINT32 header = ram32[addr >> 2];
 		const INT32 size = header >> 24;
 		UINT32 next = header & 0xffffff;
@@ -736,9 +761,14 @@ static void dma_gpu_paced_run()
 	}
 
 	if (cpu.dma2_list & 0x800000) {
+		// the channel is done once the last packet is in the GPU's FIFO: the
+		// GPU still draws it after that (GPUSTAT shows it busy meanwhile, see
+		// dma2_gpu_time). CTR's libgpu only waits for GPUSTAT when the channel
+		// is idle: else it queues the call, keeping a pointer to the caller's
+		// stack (its packet is gone when the queue gets to it).
 		cpu.dma_madr[2] = 0x00ffffff;
 		cpu.dma2_list = 0xffffff;
-		cpu.dma2_event = cpu.dma2_gpu_time + DMA_GPU_MIN_CYCLES;
+		cpu.dma2_event = last_sent + DMA_GPU_MIN_CYCLES;
 	} else {
 		cpu.dma_madr[2] = cpu.dma2_list;
 		cpu.dma2_event = cpu.dma2_gpu_time;
@@ -804,7 +834,8 @@ static void dma_start(INT32 ch)
 					if (gpu_dma_paced) {
 						cpu.dma2_list = cpu.dma_madr[2] & 0xffffff;
 						cpu.dma2_packets = 0;
-						cpu.dma2_gpu_time = current_cycle();
+						// (after what the GPU is still drawing)
+						if (cpu.dma2_gpu_time < current_cycle()) cpu.dma2_gpu_time = current_cycle();
 						dma_gpu_paced_run();
 						return;
 					}
@@ -1131,7 +1162,12 @@ static UINT32 io_read32(UINT32 p)
 		if (offs >= 0x080 && offs < 0x100) return dma_read(offs - 0x080);
 		if (offs >= 0x100 && offs < 0x130) return rcnt_read((offs >> 4) & 3, (offs >> 2) & 3);
 		if (offs == 0x810) return PsxGpuReadData();
-		if (offs == 0x814) return PsxGpuReadStatus();
+		if (offs == 0x814) {
+			UINT32 st = PsxGpuReadStatus();
+			// paced GPU DMA: still drawing what the DMA sent, not ready for commands
+			if (gpu_dma_paced && current_cycle() < cpu.dma2_gpu_time) st &= ~(1 << 26);
+			return st;
+		}
 		if (offs == 0x820) return PsxMdecRead(0);
 		if (offs == 0x824) return PsxMdecRead(1);
 		if (offs >= 0xc00) {
@@ -3699,6 +3735,7 @@ void PsxInit(INT32 nRamSize, UINT8 *pBios, INT32 nBiosSize, INT32 nCpuHz, INT32 
 	psx_bios_mask = nBiosSize - 1;
 	psx_cpu_hz = nCpuHz;
 	psx_cycles_per_frame = nCpuHz / 60;
+	gpu_console_fill = 0;
 	gpu_dma_paced = 1;	// (all boards: linked-list GPU DMA goes at the GPU's speed)
 
 	memset(ro_map, 0, sizeof(ro_map));

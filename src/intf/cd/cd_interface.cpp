@@ -166,13 +166,13 @@ INT32 CDEmuReadRawSector(INT32 nLba, UINT8* pBuffer)
 	return pCDEmuDo[nCDEmuSelect]->CDEmuReadRawSector(nLba, pBuffer);
 }
 
-INT32 CDEmuGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio)
+INT32 CDEmuGetTrackInfo(INT32 nTrack, INT32* pnStartLBA, INT32* pnAudio, INT32* pnPregap)
 {
 	if (!bCDEmuOkay || nCDEmuSelect >= CDEMU_LEN || !pCDEmuDo[nCDEmuSelect]->CDEmuGetTrackInfo) {
 		return 1;
 	}
 
-	return pCDEmuDo[nCDEmuSelect]->CDEmuGetTrackInfo(nTrack, pnStartLBA, pnAudio);
+	return pCDEmuDo[nCDEmuSelect]->CDEmuGetTrackInfo(nTrack, pnStartLBA, pnAudio, pnPregap);
 }
 
 INT32 CDEmuGetTrackCount()

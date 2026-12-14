@@ -146,6 +146,9 @@ struct ZnMcu {
 	UINT8 send[10];
 };
 static ZnMcu znmcu;
+static INT32 zn_rc_controller;	// Go By RC
+static INT16 ZnAnalog[2];
+static UINT8 ZnAnalogPort[8];
 
 // cbaj FIFOs (IDT7202, 1024 bytes each)
 struct ZnFifo {
@@ -412,6 +415,18 @@ static struct BurnInputInfo GlpracrInputList[] = {
 
 STDINPUTINFO(Glpracr)
 
+// Go By RC: the RC transmitter's wheel and trigger (accelerate / brake)
+static struct BurnInputInfo GobyrcInputList[] = {
+	ZN_P1_START,
+	{"P1 Wheel",		BIT_ANALOG_REL,	(UINT8*)&ZnAnalog[0],	"p1 x-axis"	},
+	{"P1 Trigger",		BIT_ANALOG_REL,	(UINT8*)&ZnAnalog[1],	"p1 y-axis"	},	// up: accelerate, down: brake
+	ZI("P1 Button 1",	"p1 fire 1",	0, 4),
+	ZI("P1 Button 2",	"p1 fire 2",	0, 5),
+	ZN_SYSTEM
+};
+
+STDINPUTINFO(Gobyrc)
+
 // DIP switches (Dip A: the 4 position switch read through the MCU)
 
 static struct BurnDIPInfo ZnDIPList[] =
@@ -618,7 +633,7 @@ static void znmcu_latch()
 	znmcu.send[0] = (znmcu.databytes << 4) | (DrvDips[0] & 0x0f);
 	for (INT32 i = 1; i < 10; i++) znmcu.send[i] = 0;
 	if (znmcu.analog_read) {
-		for (INT32 i = 0; i < 8; i++) znmcu.send[1 + i] = 0xff;	// no analog inputs hooked up
+		for (INT32 i = 0; i < 8; i++) znmcu.send[1 + i] = ZnAnalogPort[i];
 	}
 }
 
@@ -876,6 +891,7 @@ static UINT8 *GnFlashMem;	// firm (2MB) + zoom program (512KB) + waves (3 x 2MB,
 static UINT8 *GnEprom;		// the BIOS flasher EPROM (1MB)
 
 static UINT8 gnet_control;
+static INT32 gnet_watchdog;		// frames since the MB3773 was last clocked
 static UINT8 gnet_control3;
 static UINT16 gnet_control2;
 
@@ -1603,6 +1619,8 @@ static void gnet_control_w(UINT8 data)
 		}
 	}
 
+	if ((data ^ gnet_control) & 0x20) gnet_watchdog = 0;
+
 	gnet_control = data;
 }
 
@@ -1692,6 +1710,7 @@ static void gnet_reset()
 	gnet_control = 0x10;
 	gnet_control2 = 0;
 	gnet_control3 = 0;
+	gnet_watchdog = 0;
 
 	TaitoZoomReset();
 	TaitoZoomSetHalt(1);	// no valid program in the flash before the BIOS has put one there
@@ -1717,6 +1736,7 @@ static void gnet_scan(INT32 nAction)
 		SCAN_VAR(gnet_control);
 		SCAN_VAR(gnet_control2);
 		SCAN_VAR(gnet_control3);
+		SCAN_VAR(gnet_watchdog);
 	}
 }
 
@@ -2666,6 +2686,8 @@ static INT32 ZnExit()
 		ZnRegionLen[i] = 0;
 	}
 
+	zn_rc_controller = 0;
+
 	BurnFreeMemIndex();
 
 	return 0;
@@ -2718,7 +2740,7 @@ static void spu_mix(double gain)
 
 static INT32 ZnFrame()
 {
-	if (DrvReset) {
+	if (DrvReset || (board->nFamily == F_GNET && ++gnet_watchdog > 300)) {
 		DrvDoReset();
 	}
 
@@ -2729,6 +2751,12 @@ static INT32 ZnFrame()
 		UINT8 v = 0xff;
 		for (INT32 b = 0; b < 8; b++) if (ZnJoy[p][b]) v &= ~(1 << b);
 		ZnPort[p] = v;
+	}
+
+	memset(ZnAnalogPort, 0xff, sizeof(ZnAnalogPort));
+	if (zn_rc_controller) {
+		ZnAnalogPort[0] = ProcessAnalog(ZnAnalog[0], 0, INPUT_DEADZONE, 0x00, 0xff);	// wheel: 0x00 left .. 0xff right
+		ZnAnalogPort[1] = ProcessAnalog(ZnAnalog[1], 1, INPUT_DEADZONE, 0x00, 0xff);	// trigger: 0x00 brake .. 0xff accelerate
 	}
 
 	PsxNewFrame();
@@ -8584,6 +8612,7 @@ static struct BurnDIPInfo GnZnt2p31DIPList[] =
 };
 ZN_DIPINFO(Znt2pGnZnt2p00, Znt2p, GnZnt2p00)
 ZN_DIPINFO(Znt2pGnZnt2p11, Znt2p, GnZnt2p11)
+ZN_DIPINFO(GobyrcGnZnt2p00, Gobyrc, GnZnt2p00)
 ZN_DIPINFO(RaystormGnAerofgts31, Raystorm, GnAerofgts31)
 ZN_DIPINFO(Znt2pGnZnt2p31, Znt2p, GnZnt2p31)
 ZN_DIPINFO(RaystormGnZnt2p31, Raystorm, GnZnt2p31)
@@ -8816,6 +8845,74 @@ struct BurnDriver BurnDrvFlipmaze = {
 	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
 	NULL, flipmazeRomInfo, flipmazeRomName, flipmazeHDDInfo, flipmazeHDDName, NULL, NULL, Znt2pInputInfo, Znt2pGnZnt2p00DIPInfo,
 	flipmazeInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	320, 240, 4, 3
+};
+
+// Go By RC (V2.03O 1999/05/25 13:31)
+
+static struct BurnRomInfo gobyrcRomDesc[] = {
+	{ "",                                0x0000000, 0x00000000, 0 },
+};
+
+STDROMPICKEXT(gobyrc, gobyrc, coh3002t)
+STD_ROM_FN(gobyrc)
+
+static struct BurnHDDInfo gobyrcHDDDesc[] = {
+	{ "gobyrc", "0bee1f495fc8b033fd56aad9260ae94abb35eb58" }
+};
+
+STD_HDD_PICK(gobyrc)
+STD_HDD_FN(gobyrc)
+
+static INT32 gobyrcInit()
+{
+	gnet_card_type = GN_CARD_TAITO2;
+	gnet_has_zoom = 1;
+	zn_rc_controller = 1;
+	return ZnInit(gnetLoad, ZN_GNET);
+}
+
+struct BurnDriver BurnDrvGobyrc = {
+	"gobyrc", NULL, "coh3002t", NULL, "1999",
+	"Go By RC (V2.03O 1999/05/25 13:31)\0", NULL, "Taito", "Taito G-NET",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING, 1, HARDWARE_MISC_POST90S, GBF_RACING, 0,
+	NULL, gobyrcRomInfo, gobyrcRomName, gobyrcHDDInfo, gobyrcHDDName, NULL, NULL, GobyrcInputInfo, GobyrcGnZnt2p00DIPInfo,
+	gobyrcInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	320, 240, 4, 3
+};
+
+// RC De Go (V2.03J 1999/05/22 19:29)
+
+static struct BurnRomInfo rcdegoRomDesc[] = {
+	{ "",                                0x0000000, 0x00000000, 0 },
+};
+
+STDROMPICKEXT(rcdego, rcdego, coh3002t)
+STD_ROM_FN(rcdego)
+
+static struct BurnHDDInfo rcdegoHDDDesc[] = {
+	{ "rcdego", "9e177f2a3954cfea0c8c5a288e116324d10f5dd1" }
+};
+
+STD_HDD_PICK(rcdego)
+STD_HDD_FN(rcdego)
+
+static INT32 rcdegoInit()
+{
+	gnet_card_type = GN_CARD_TAITO1;
+	gnet_has_zoom = 1;
+	zn_rc_controller = 1;
+	return ZnInit(gnetLoad, ZN_GNET);
+}
+
+struct BurnDriver BurnDrvRcdego = {
+	"rcdego", "gobyrc", "coh3002t", NULL, "1999",
+	"RC De Go (V2.03J 1999/05/22 19:29)\0", NULL, "Taito", "Taito G-NET",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_MISC_POST90S, GBF_RACING, 0,
+	NULL, rcdegoRomInfo, rcdegoRomName, rcdegoHDDInfo, rcdegoHDDName, NULL, NULL, GobyrcInputInfo, GobyrcGnZnt2p00DIPInfo,
+	rcdegoInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
 };
 

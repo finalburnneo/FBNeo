@@ -151,6 +151,7 @@ static cd_state cd;
 static INT32 nRegionChar = 'A';
 static INT32 nTrackCount = 0;
 static INT32 nTrackStart[MAX_TRACKS + 1];	// [nTrackCount] = lead-out
+static INT32 nTrackIndex0[MAX_TRACKS];	// where the pregap (index 0) begins
 static INT32 nTrackAudio[MAX_TRACKS];
 static INT32 bDiscPresent = 0;
 
@@ -179,9 +180,10 @@ static void read_toc()
 	if (!CDEmuImage[0]) return;
 
 	for (INT32 i = 0; i < MAX_TRACKS; i++) {
-		INT32 start = 0, audio = 0;
-		if (CDEmuGetTrackInfo(i, &start, &audio)) break;
+		INT32 start = 0, audio = 0, pregap = 0;
+		if (CDEmuGetTrackInfo(i, &start, &audio, &pregap)) break;
 		nTrackStart[i] = start;
+		nTrackIndex0[i] = start - pregap;
 		nTrackAudio[i] = audio;
 		nTrackCount++;
 	}
@@ -193,7 +195,7 @@ static void read_toc()
 static INT32 track_of(INT32 lba)	// 1-based
 {
 	for (INT32 i = nTrackCount - 1; i >= 0; i--) {
-		if (lba >= nTrackStart[i]) return i + 1;
+		if (lba >= nTrackIndex0[i]) return i + 1;
 	}
 	return 1;
 }
@@ -515,7 +517,7 @@ static void start_play()
 	cd.stat |= ST_PLAY | ST_MOTOR;
 	cd.drive = DRIVE_PLAY;
 	cd.play_track = track_of(cd.lba);
-	cd.report_toggle = 0;
+	cd.report_toggle = 0xff;	// (the frame tens last reported)
 	cd.t_drive = now() + SECTOR_TICKS_1X;
 }
 
@@ -593,15 +595,26 @@ static void play_sector_now()
 	const INT32 lba = cd.lba;
 	cd.lba++;
 
-	// report the position every 10 sectors, alternating absolute and relative
-	if ((cd.mode & MODE_REPORT) && ((lba + 150) % 10) == 0) {
+	UINT8 am, as, af;
+	lba_to_msf(lba, &am, &as, &af);
+	if ((cd.mode & MODE_REPORT) && (af >> 4) != cd.report_toggle) {
+		cd.report_toggle = af >> 4;
+
+		const INT32 right = (af >> 4) & 1;
+		INT32 peak = 0;
+		for (INT32 i = 0; i < 588; i++) {
+			INT32 v = (INT16)(raw[i * 4 + right * 2] | (raw[i * 4 + right * 2 + 1] << 8));
+			if (v < 0) v = -v;
+			if (v > peak) peak = v;
+		}
+		if (peak > 0x7fff) peak = 0x7fff;
+		if (right) peak |= 0x8000;
+
 		UINT8 d[8];
-		UINT8 am, as, af;
-		lba_to_msf(lba, &am, &as, &af);
 		d[0] = cd.stat;
 		d[1] = tobcd(t);
-		d[2] = 0x01;
-		if (cd.report_toggle) {
+		d[2] = (lba < nTrackStart[t - 1]) ? 0x00 : 0x01;	// (index 0: the pregap)
+		if (right) {
 			INT32 rel = lba - nTrackStart[t - 1];
 			if (rel < 0) rel = -rel;
 			d[3] = tobcd((rel / 4500) % 100);
@@ -610,8 +623,8 @@ static void play_sector_now()
 		} else {
 			d[3] = am; d[4] = as; d[5] = af;
 		}
-		d[6] = 0; d[7] = 0;
-		cd.report_toggle ^= 1;
+		d[6] = peak & 0xff;
+		d[7] = peak >> 8;
 		respond(1, d, 8);
 	}
 }
@@ -739,7 +752,8 @@ static void execute_command()
 			if (!param_check(0, 0)) break;
 			if (!need_disc()) break;
 			respond_stat(3);
-			cd.sector_ready = 0;
+			// (the sector buffer keeps what it has: a game can still be
+			// fetching the last sector, CTR does that from its INT1 handler)
 			if (cd.setloc_pending && (cd.setloc_lba != cd.lba || cd.drive != DRIVE_READ)) {
 				start_seek(cd.setloc_lba, AFTER_READ);
 			} else if (cd.drive != DRIVE_READ) {
@@ -1150,12 +1164,7 @@ static void cd_write(INT32 reg, UINT8 data)
 		break;
 
 		case (3 << 2) | 1:	// interrupt flags acknowledge
-			if (data & 0x07) {
-				cd.int_flag &= ~(data & 0x07);
-				if (cd.int_flag == 0) {
-					cd.resp_len = cd.resp_pos = 0;
-				}
-			}
+			cd.int_flag &= ~(data & 0x07);
 			cd.int_flag &= ~(data & 0x18);
 			if (data & 0x40) cd.param_count = 0;
 			queue_check();

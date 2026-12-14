@@ -82,9 +82,11 @@ void c352_set_sync(INT32 (*pCPUCyclesCB)(), INT32 nCPUMhz)
 	stream.set_buffered(pCPUCyclesCB, nCPUMhz);
 }
 
-static INT8 read_byte(INT32 pos)
+static INT8 read_byte(UINT32 pos)
 {
-	if (pos >= m_romsize) {
+	pos &= 0xffffff;	// 24-bit sample address bus (with a high bank, pos went negative here: Tekken 2 crashed at game start)
+
+	if (pos >= (UINT32)m_romsize) {
 		return 0;
 	}
 

@@ -476,8 +476,8 @@ static struct BurnInputInfo NetmercInputList[] = {
 	{"P1 Trigger",			BIT_DIGITAL,	DrvJoy2 + 0,	"p1 fire 1"	},
 	{"P1 Thumb",			BIT_DIGITAL,	DrvJoy2 + 1,	"p1 fire 2"	},
 	{"P1 MVD Holder",		BIT_DIGITAL,	DrvJoy2 + 2,	"p1 fire 3"	},
-	A("P1 Head Yaw",		BIT_ANALOG_REL,	&DrvAnalogPort4,"p2 x-axis"	),
-	A("P1 Head Pitch",		BIT_ANALOG_REL,	&DrvAnalogPort5,"p2 y-axis"	),
+	A("P1 Head Yaw",		BIT_ANALOG_REL,	&DrvAnalogPort4,"p1 rx-axis"),
+	A("P1 Head Pitch",		BIT_ANALOG_REL,	&DrvAnalogPort5,"p1 ry-axis"),
 
 	{"Reset",				BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Service",				BIT_DIGITAL,	DrvJoy1 + 3,	"service"	},

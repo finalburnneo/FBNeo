@@ -4151,8 +4151,8 @@ static struct BurnInputInfo CybrcommInputList[] = {
 	S22_COIN_INPUTS
 	A("P1 Left Stick X",BIT_ANALOG_REL,	&DrvAnalogPort3,"p1 x-axis"	),
 	A("P1 Left Stick Y",BIT_ANALOG_REL,	&DrvAnalogPort1,"p1 y-axis"	),
-	A("P1 Right Stick X",BIT_ANALOG_REL,&DrvAnalogPort2,"p2 x-axis"	),
-	A("P1 Right Stick Y",BIT_ANALOG_REL,&DrvAnalogPort0,"p2 y-axis"	),
+	A("P1 Right Stick X",BIT_ANALOG_REL,&DrvAnalogPort2,"p1 rx-axis"),
+	A("P1 Right Stick Y",BIT_ANALOG_REL,&DrvAnalogPort0,"p1 ry-axis"),
 	{"P1 Gun Trigger",	BIT_DIGITAL,	DrvJoy1 + 0,	"p1 fire 1"	},
 	{"P1 Missile",		BIT_DIGITAL,	DrvJoy1 + 1,	"p1 fire 2"	},
 	{"P1 View Change",	BIT_DIGITAL,	DrvJoy1 + 6,	"p1 fire 3"	},
@@ -4167,7 +4167,7 @@ static struct BurnInputInfo AlpinerInputList[] = {
 	{"P1 Left Select",	BIT_DIGITAL,	DrvJoy1 + 5,	"p1 left"	},
 	{"P1 Right Select",	BIT_DIGITAL,	DrvJoy1 + 6,	"p1 right"	},
 	A("P1 Steps Swing",	BIT_ANALOG_REL,	&DrvAnalogPort0,"p1 x-axis"	),
-	A("P1 Steps Edge",	BIT_ANALOG_REL,	&DrvAnalogPort1,"p2 x-axis"	),
+	A("P1 Steps Edge",	BIT_ANALOG_REL,	&DrvAnalogPort1,"p1 rx-axis"),
 	SS22_SYSTEM_INPUTS
 };
 
@@ -4178,7 +4178,7 @@ static struct BurnInputInfo Airco22InputList[] = {
 	{"P1 Start",		BIT_DIGITAL,	DrvJoy1 + 6,	"p1 start"	},
 	A("P1 Stick X",		BIT_ANALOG_REL,	&DrvAnalogPort0,"p1 x-axis"	),
 	A("P1 Stick Y",		BIT_ANALOG_REL,	&DrvAnalogPort1,"p1 y-axis"	),
-	A("P1 Throttle",	BIT_ANALOG_REL,	&DrvAnalogPort2,"p1 z-axis"	),
+	A("P1 Throttle",	BIT_ANALOG_REL,	&DrvAnalogPort2,"p1 ry-axis"),
 	{"P1 Gun Trigger",	BIT_DIGITAL,	DrvJoy1 + 5,	"p1 fire 1"	},
 	{"P1 Missile",		BIT_DIGITAL,	DrvJoy1 + 4,	"p1 fire 2"	},
 	SS22_SYSTEM_INPUTS
@@ -4250,7 +4250,7 @@ static struct BurnInputInfo PropcyclInputList[] = {
 	{"P1 Start",		BIT_DIGITAL,	DrvJoy1 + 8,	"p1 start"	},
 	A("P1 Stick X",		BIT_ANALOG_REL,	&DrvAnalogPort0,"p1 x-axis"	),
 	A("P1 Stick Y",		BIT_ANALOG_REL,	&DrvAnalogPort1,"p1 y-axis"	),
-	A("P1 Cycle Pedal",	BIT_ANALOG_REL,	&DrvAnalogPort2,"p1 z-axis"	),
+	A("P1 Cycle Pedal",	BIT_ANALOG_REL,	&DrvAnalogPort2,"p1 ry-axis"),
 	SS22_SYSTEM_INPUTS
 };
 

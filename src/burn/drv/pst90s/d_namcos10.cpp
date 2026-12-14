@@ -206,8 +206,8 @@ static struct BurnInputInfo GahahaInputList[] = {
 	S10_P1("P1 Button 2",	"p1 fire 2",	0),
 	A("P1 Left Lever X",	BIT_ANALOG_REL,	&DrvAnalog[0],	"p1 x-axis"	),
 	A("P1 Left Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[1],	"p1 y-axis"	),
-	A("P1 Right Lever X",	BIT_ANALOG_REL,	&DrvAnalog[2],	"p1 z-axis"	),
-	A("P1 Right Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[3],	"p1 rz-axis"),
+	A("P1 Right Lever X",	BIT_ANALOG_REL,	&DrvAnalog[2],	"p1 rx-axis"),
+	A("P1 Right Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[3],	"p1 ry-axis"),
 
 	{"P2 Coin",			BIT_DIGITAL,	DrvJoy3 + 0,	"p2 coin"	},
 	S10_P2("P2 Start",		"p2 start",		7),
@@ -215,8 +215,8 @@ static struct BurnInputInfo GahahaInputList[] = {
 	S10_P2("P2 Button 2",	"p2 fire 2",	0),
 	A("P2 Left Lever X",	BIT_ANALOG_REL,	&DrvAnalog[4],	"p2 x-axis"	),
 	A("P2 Left Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[5],	"p2 y-axis"	),
-	A("P2 Right Lever X",	BIT_ANALOG_REL,	&DrvAnalog[6],	"p2 z-axis"	),
-	A("P2 Right Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[7],	"p2 rz-axis"),
+	A("P2 Right Lever X",	BIT_ANALOG_REL,	&DrvAnalog[6],	"p2 rx-axis"),
+	A("P2 Right Lever Y",	BIT_ANALOG_REL,	&DrvAnalog[7],	"p2 ry-axis"),
 
 	S10_P1("Select Up",		"p1 up",		3),
 	S10_P1("Select Down",	"p1 down",		2),

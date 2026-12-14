@@ -23,7 +23,10 @@ typedef UINT64 (*pMips3ReadDoubleHandler)(UINT32 a);
 typedef void (*pMips3WriteDoubleHandler)(UINT32 a, UINT64 d);
 
 int Mips3Init(int nType = MIPS3_TYPE_R4600);
-int Mips3UseRecompiler(bool use);   // kept for compatibility, ignored
+// false: the interpreter only, for a game the recompiler gets wrong, whatever the setting
+// (bBurnUseRecompiler) or FBNEO_DRC=1 say. After Mips3Init (which forgets the last game's).
+// true (the default) leaves it to them: it doesn't turn the recompiler on
+int Mips3UseRecompiler(bool use);
 int Mips3Exit();
 void Mips3Reset();
 int Mips3Run(int cycles);

@@ -32,7 +32,8 @@ external dependencies:
   for finding bugs and slow code: a crash report, a sampling profiler, the
   pieces the cores' fuzz tests share (below). `drc_sample.h` samples a whole
   run from anywhere (plain C++03, for the cores and the frontends).
-- `test/`: a self-test of the framework with no cpu core (below).
+- `test/`: a self-test of the framework with no cpu core (below); in the
+  emulator, with `DRC_DEV_TOOLS` only.
 - `frontends/mips3/`: MIPS III and MIPS IV (R4600, VR5500). It translates the
   blocks of the MIPS3 core's cached interpreter (`src/cpu/mips3/mips3.cpp`),
   which it is given through `src/cpu/mips3/mips3_drc.h`, so blocks, cycle
@@ -109,11 +110,13 @@ report is not tested: once installed it stays for the whole process.
 `drc::selftest(sink, seed, programs)` returns the number of failures and
 hands its report to the sink, a line at a time (NULL: none); the
 program `test/drc_selftest_main.cpp` runs it (`meson test drc_selftest`, or
-any build of the framework's sources with that file). A core calls it before
-it sets its mirror's fault handler: the test sets its own, then clears it.
-In the emulator, `FBNEO_DRC_SELFTEST=seed[,programs]` (or `1`) runs it when
-the MIPS3 recompiler starts (the defaults: seed 1, 100000 programs), with
-the report in the core's messages (above).
+any build of the framework's sources with that file and `DRC_SELFTEST`
+defined). A development tool: the emulator has it with `DRC_DEV_TOOLS`
+only. A core calls it before it sets its mirror's fault handler: the test
+sets its own, then clears it. In the emulator, with `DRC_DEV_TOOLS`,
+`FBNEO_DRC_SELFTEST=seed[,programs]` (or `1`) runs it when the MIPS3
+recompiler starts (the defaults: seed 1, 100000 programs), with the report
+in the core's messages (above).
 Under a debugger, its faults made on purpose show as first-chance access
 violations.
 

@@ -1,3 +1,7 @@
+// A development tool: built with DRC_DEV_TOOLS (src/cpu/drc/README.md), or
+// with DRC_SELFTEST for the program of its own (drc_selftest_main.cpp)
+#if defined(DRC_DEV_TOOLS) || defined(DRC_SELFTEST)
+
 #include "drc_selftest.h"
 #include "../dsl/dsl.h"
 #include "../dsl/decoder.h"
@@ -1070,3 +1074,5 @@ int selftest(DrcLogSink sink, unsigned seed, unsigned cases)
 }
 
 } // namespace drc
+
+#endif // DRC_DEV_TOOLS || DRC_SELFTEST

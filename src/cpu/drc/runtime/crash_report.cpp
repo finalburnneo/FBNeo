@@ -1,3 +1,6 @@
+// A development tool: built with DRC_DEV_TOOLS only (src/cpu/drc/README.md)
+#if defined(DRC_DEV_TOOLS)
+
 #include "crash_report.h"
 #include "mirror.h"
 
@@ -129,3 +132,5 @@ void DrcCrashReportInstall() {}
 void* DrcAllocAt(uint64_t, size_t) { return NULL; }
 
 #endif
+
+#endif // DRC_DEV_TOOLS

@@ -1960,6 +1960,9 @@
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_f1gp.cpp">
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_fearless.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_funybubl.cpp">
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
@@ -2089,6 +2092,15 @@
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos2.cpp">
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos10.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos11.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos12.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_news.cpp">
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
@@ -2139,6 +2151,12 @@
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_ppmast93.cpp">
       <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\psx\d_psx.cpp">
+      <Filter>burn\drv\psx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\psx\psx_cdrom.cpp">
+      <Filter>burn\drv\psx</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_pushman.cpp">
       <Filter>burn\drv\pst90s</Filter>
@@ -2255,6 +2273,9 @@
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_zerozone.cpp">
+      <Filter>burn\drv\pst90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pst90s\d_zn.cpp">
       <Filter>burn\drv\pst90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\sega\d_angelkds.cpp">
@@ -3040,6 +3061,9 @@
     <ClCompile Include="..\..\src\burner\luaengine.cpp">
       <Filter>burner</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burner\luagd.cpp">
+      <Filter>burner</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burner\luasav.cpp">
       <Filter>burner</Filter>
     </ClCompile>
@@ -3382,6 +3406,9 @@
     <ClCompile Include="..\..\src\cpu\drc\runtime\fast_memory.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\runtime\log.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\drc\runtime\mirror.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
@@ -3408,6 +3435,21 @@
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\pic16c5x\pic16c5x.cpp">
       <Filter>cpus\pic16c5x</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\psx\psx.cpp">
+      <Filter>cpus\psx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\psx\psx_gte.cpp">
+      <Filter>cpus\psx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\psx\psx_gpu.cpp">
+      <Filter>cpus\psx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\psx\psx_mdec.cpp">
+      <Filter>cpus\psx</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\cpu\psx\psx_spu.cpp">
+      <Filter>cpus\psx</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\cpu\s2650\s2650.cpp">
       <Filter>cpus\s2650</Filter>
@@ -4272,6 +4314,9 @@
     <Filter Include="burn\drv\pst90s">
       <UniqueIdentifier>{ea0abb96-fbd6-4b68-b495-ffdc0d9b007e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="burn\drv\psx">
+      <UniqueIdentifier>{D8931580-871E-4A7A-ABA0-6897B67ADD5F}</UniqueIdentifier>
+    </Filter>
     <Filter Include="burn\drv\spectrum">
       <UniqueIdentifier>{9cb4e356-9aa0-474e-b506-7d1faff4220d}</UniqueIdentifier>
     </Filter>
@@ -4292,6 +4337,9 @@
     </Filter>
     <Filter Include="cpus\pic16c5x">
       <UniqueIdentifier>{bcd16517-b127-4cc0-ab6b-bf9837a90e47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\psx">
+      <UniqueIdentifier>{5BDA13BA-EE57-41D3-B36E-55E44E34C73A}</UniqueIdentifier>
     </Filter>
     <Filter Include="cpus\tlcs90">
       <UniqueIdentifier>{ccd35fd5-5be9-4c3b-a68d-9b3a8d31f32b}</UniqueIdentifier>

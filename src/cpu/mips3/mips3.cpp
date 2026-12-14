@@ -33,6 +33,7 @@
 #if defined(MIPS3_FBDRC) && MIPS3_CACHED_INTERPRETER && !MIPS3_DEBUG_TRACE
 #define MIPS3_DRC	1
 #include "mips3_drc.h"
+#include "drc/drc_log.h"
 #else
 #define MIPS3_DRC	0
 #endif
@@ -2799,7 +2800,9 @@ static void IdleAnalyse(Mips3Block *b, const Mips3Insn *tmp, INT32 n)
 // FBNEO_DRC_HOT=n        a block is translated at its n-th run (4)
 // FBNEO_DRC_PROFILE      how many blocks ran natively, and why the others did not
 // FBNEO_MIPS3_TRACE=file the state after every mips3_run() slice, to compare
-//                        the interpreter and the recompiler
+//                        the interpreter and the recompiler (DRC_DEV_TOOLS only)
+//
+// The recompiler's messages go to bprintf (DrcLogLine).
 
 static inline UINT32 BlockBytes(const Mips3Block *b)
 {
@@ -2811,9 +2814,18 @@ static UINT32 nDrcInsnPc = 0, nDrcInsnInfo = 0;
 static UINT32 nDrcAbort = 0;		// a helper ended the block: the state is final
 static UINT32 nDrcExc = 0;			// a block found an exception: its code + 1, at nDrcInsnPc
 
+#if defined(DRC_DEV_TOOLS)
 static FILE *DrcTrace = NULL;
-static UINT64 nDrcNative = 0, nDrcCold = 0, nDrcRejected = 0, nDrcRefused = 0, nDrcOtherPage = 0;
 static UINT32 nDrcTraceSlice = 0;
+#endif
+static UINT64 nDrcNative = 0, nDrcCold = 0, nDrcRejected = 0, nDrcRefused = 0, nDrcOtherPage = 0;
+
+// the recompiler's messages (drc/drc_log.h), a line at a time
+static void DrcLogLine(int level, const char *line)
+{
+	const INT32 status = (level == DRC_LOG_ERROR) ? PRINT_ERROR : (level == DRC_LOG_IMPORTANT) ? PRINT_IMPORTANT : PRINT_NORMAL;
+	bprintf(status, _T("%hs\n"), line);
+}
 
 static inline void DrcSetInsn(Mips3Insn *I, UINT32 op, UINT32 pc, UINT32 info)
 {
@@ -3026,6 +3038,7 @@ static MIPS3_NOINLINE void DrcConsider(Mips3Block *b)
 	}
 }
 
+#if defined(DRC_DEV_TOOLS)
 static void DrcTraceSlice()
 {
 	UINT64 h = 0xcbf29ce484222325ULL;
@@ -3037,6 +3050,7 @@ static void DrcTraceSlice()
 		(unsigned long long)M.total_cycles, M.delay_pending, (unsigned long long)h, (unsigned long long)M.hi,
 		(unsigned long long)M.lo, (unsigned long long)c);
 }
+#endif
 
 static void DrcSetup()
 {
@@ -3085,6 +3099,7 @@ static void DrcSetup()
 	r.vr5500 = IS_VR5500;
 	r.fpu_insn = DrcFpuInsn;
 	r.fpu_exec = DrcFpuExec;
+	DrcSetLogSink(DrcLogLine);
 	if (!Mips3DrcInit(&r)) {
 		bDrcNone = 1;
 		return;
@@ -3103,20 +3118,27 @@ static void DrcSetup()
 
 static void DrcShutdown()
 {
+#if defined(DRC_DEV_TOOLS)
 	if (DrcTrace) { fclose(DrcTrace); DrcTrace = NULL; }
+#endif
 	if (bDrcStats && nDrcLastTsc > nDrcFirstTsc) {
-		fprintf(stderr, "mips3 drc: mips3_run(): %.1f%% of the time from the first run to the last (%llu runs, %llu TSC ticks each); in native code (handlers it calls included) %.1f%%\n",
+		bprintf(PRINT_NORMAL, _T("mips3 drc: mips3_run(): %.1f%% of the time from the first run to the last (%llu runs, %llu TSC ticks each); in native code (handlers it calls included) %.1f%%\n"),
 			100.0 * (double)nDrcRunTsc / (double)(nDrcLastTsc - nDrcFirstTsc), (unsigned long long)nDrcRuns,
 			(unsigned long long)(nDrcRuns ? nDrcRunTsc / nDrcRuns : 0), 100.0 * (double)nDrcNativeTsc / (double)(nDrcLastTsc - nDrcFirstTsc));
 	}
 	if (!bDrcReady) return;
 	if (bDrcStats) {
-		fprintf(stderr, "mips3 drc: blocks entered from the run loop: %llu native; interpreted: %llu not translated yet, %llu never (delay slot apart), %llu refused, %llu from another virtual page\n",
+		bprintf(PRINT_NORMAL, _T("mips3 drc: blocks entered from the run loop: %llu native; interpreted: %llu not translated yet, %llu never (delay slot apart), %llu refused, %llu from another virtual page\n"),
 			(unsigned long long)nDrcNative, (unsigned long long)nDrcCold, (unsigned long long)nDrcRejected, (unsigned long long)nDrcRefused, (unsigned long long)nDrcOtherPage);
-		fprintf(stderr, "mips3 drc: %llu run loop events, %llu FastCache flushes, %llu map changes; MTC0 by register:",
-			(unsigned long long)nDrcLoopTurns, (unsigned long long)nDrcFastFlushes, (unsigned long long)nDrcMapChanges);
-		for (INT32 i = 0; i < 32; i++) if (nDrcMtc0[i]) fprintf(stderr, " %d: %llu", i, (unsigned long long)nDrcMtc0[i]);
-		fprintf(stderr, "\nmips3 drc: native entries from the run loop: %llu idle loops, %llu in the chaining table, %llu not in it; %llu FastCache misses\n",
+		char mtc0[512];
+		INT32 len = 0;
+		mtc0[0] = 0;
+		for (INT32 i = 0; i < 32; i++) {
+			if (nDrcMtc0[i] && len < (INT32)sizeof(mtc0) - 32) len += snprintf(mtc0 + len, sizeof(mtc0) - len, " %d: %llu", i, (unsigned long long)nDrcMtc0[i]);
+		}
+		bprintf(PRINT_NORMAL, _T("mips3 drc: %llu run loop events, %llu FastCache flushes, %llu map changes; MTC0 by register:%hs\n"),
+			(unsigned long long)nDrcLoopTurns, (unsigned long long)nDrcFastFlushes, (unsigned long long)nDrcMapChanges, mtc0);
+		bprintf(PRINT_NORMAL, _T("mips3 drc: native entries from the run loop: %llu idle loops, %llu in the chaining table, %llu not in it; %llu FastCache misses\n"),
 			(unsigned long long)nDrcEntryIdle, (unsigned long long)nDrcEntryInTable, (unsigned long long)nDrcEntryNotInTable, (unsigned long long)nDrcFastMisses);
 	}
 	UINT32 off = 0;
@@ -3744,7 +3766,7 @@ static void ProfileReport()
 }
 #endif
 
-#if MIPS3_DRC
+#if MIPS3_DRC && defined(DRC_DEV_TOOLS)
 #include "mips3_drc_fuzz.inc"		// FBNEO_DRC_FUZZ: the recompiler against the interpreter
 #endif
 
@@ -3752,7 +3774,9 @@ INT32 mips3_run(INT32 cycles)
 {
 #if MIPS3_DRC
 	const UINT64 tsc0 = bDrcStats ? DrcTsc() : 0;
+#if defined(DRC_DEV_TOOLS)
 	mips3_drc_fuzz_check();
+#endif
 	// the recompiler or not, chosen before each run: the state is the same
 	const INT32 bDrcWanted = (nDrcForce >= 0) ? nDrcForce : bBurnUseRecompiler;
 	if (bDrcWanted && !bDrcReady && !bDrcNone) DrcSetup();
@@ -3833,7 +3857,9 @@ INT32 mips3_run(INT32 cycles)
 
 	nMips3ICount = (INT32)(INT64)(nRunTarget - M.total_cycles);
 #if MIPS3_DRC
+#if defined(DRC_DEV_TOOLS)
 	if (DrcTrace) DrcTraceSlice();
+#endif
 	if (bDrcStats) {
 		const UINT64 tsc1 = DrcTsc();
 		nDrcRunTsc += tsc1 - tsc0;
@@ -4017,9 +4043,11 @@ INT32 mips3_init(INT32 type)
 		const char *hot = getenv("FBNEO_DRC_HOT");
 		if (hot != NULL && atoi(hot) > 0) nDrcHot = atoi(hot);
 		bDrcStats = getenv("FBNEO_DRC_PROFILE") != NULL;
+#if defined(DRC_DEV_TOOLS)
 		const char *trace = getenv("FBNEO_MIPS3_TRACE");
 		if (trace != NULL && trace[0]) DrcTrace = fopen(trace, "w");
 		nDrcTraceSlice = 0;
+#endif
 		nDrcAbort = nDrcExc = 0;
 	}
 #endif

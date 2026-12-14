@@ -267,7 +267,7 @@ static void run_side(const Case& c, UINT32 pa, Side& s, INT32 drc)
 	s.log.clear();
 	g_log = &s.log;
 	g_side = drc;
-	nDrcForce = drc;
+	DrcUsage.fuzz = drc;
 	s.ran = mips3_run(kBudget);
 	g_log = NULL;
 	memcpy(&s.st, &M, sizeof(M));

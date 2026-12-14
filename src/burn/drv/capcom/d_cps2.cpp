@@ -9861,8 +9861,17 @@ static INT32 Sfa2Init()
 	return Cps2Init();
 }
 
+static INT32 MpanguInit()
+{
+	Cps2QSndNoByteswap = 1;	// mpn.q1-q4 are 8-bit ROM chips, as on SSF2
+
+	return Cps2Init();
+}
+
 static INT32 Ssf2Init()
 {
+	Cps2QSndNoByteswap = 1;
+
 	INT32 nRet = Cps2Init();
 	
 	nCpsGfxScroll[3] = 0;
@@ -11057,7 +11066,7 @@ struct BurnDriver BurnDrvCpsMPangu = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_PUZZLE, 0,
 	NULL, MpanguRomInfo, MpanguRomName, NULL, NULL, NULL, NULL, MpangInputInfo, NULL,
-	Cps2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	MpanguInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
@@ -14680,6 +14689,8 @@ static INT32 EcofghtPhoenixInit()
 
 static INT32 Ssf2PhoenixInit()
 {
+	Cps2QSndNoByteswap = 1;
+
 	INT32 nRet = PhoenixInit();
 	
 	nCpsGfxScroll[3] = 0;

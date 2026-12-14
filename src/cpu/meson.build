@@ -119,6 +119,7 @@ cpu_cpp_args = cpu_defs + common_cpp_warning_args
 # the MIPS3 core with its recompiler, used when bBurnUseRecompiler asks
 if enabled_components.contains('mips3')
     cpu_cpp_args += ['-DMIPS3_FBDRC']
+    cpu_cpp_args += drc_cpp_args
 endif
 cpu_lib = static_library(
     'cpu',

@@ -13,8 +13,8 @@
 #pragma once
 
 #include "../core/ir.h"
+#include "../runtime/log.h"
 
-#include <cstdio>
 #include <cstdlib>
 #include <vector>
 
@@ -108,7 +108,7 @@ void require_isa(const Insn<F> (&isa)[N], int width)
 {
 	const int bad = check_isa(isa, width);
 	if (bad >= 0) {
-		fprintf(stderr, "drc: ISA table entry %d (\"%s\"): a bad pattern, or two patterns match the same opcode\n", bad, isa[bad].pattern);
+		drc::log(DRC_LOG_ERROR, "drc: ISA table entry %d (\"%s\"): a bad pattern, or two patterns match the same opcode", bad, isa[bad].pattern);
 		abort();
 	}
 }

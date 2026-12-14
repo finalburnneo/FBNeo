@@ -16,7 +16,8 @@
 // FBNEO_DRC_FUZZ_CPU=name   on a board with more than one cpu: the one tested
 //
 // Header only, C++03, in the emulator's types (the cores include it, after
-// burnint.h); one test per translation unit.
+// burnint.h); one test per translation unit. A development tool: the cores
+// include it with DRC_DEV_TOOLS only (src/cpu/drc/README.md).
 #ifndef DRC_FUZZ_CORE_H
 #define DRC_FUZZ_CORE_H
 

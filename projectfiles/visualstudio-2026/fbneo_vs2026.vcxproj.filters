@@ -3382,6 +3382,9 @@
     <ClCompile Include="..\..\src\cpu\drc\runtime\fast_memory.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\drc\runtime\log.cpp">
+      <Filter>cpus\drc</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\drc\runtime\mirror.cpp">
       <Filter>cpus\drc</Filter>
     </ClCompile>

@@ -1,3 +1,6 @@
+// A development tool: built with DRC_DEV_TOOLS only (src/cpu/drc/README.md)
+#if defined(DRC_DEV_TOOLS)
+
 #include "sampler.h"
 
 #include <algorithm>
@@ -277,3 +280,5 @@ void DrcSampleStop(const char* path)
 	delete g_whole;
 	g_whole = NULL;
 }
+
+#endif // DRC_DEV_TOOLS

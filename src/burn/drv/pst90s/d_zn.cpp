@@ -1834,6 +1834,10 @@ static UINT8 zn_read8(UINT32 a)
 	if (board->nFamily == F_CBAJ) {
 		if (a == 0x1fb00000) { sound_sync(); return fifo_read(1); }
 		if (a == 0x1fb00003) { sound_sync(); return fifo_ef(1) << 1; }
+		// (nothing at 1 and 2: going on to zn_read32() below would take a byte out of
+		// the FIFO. The game reads the status as a halfword at 0x1fb00002, so every
+		// poll lost the Z80's reply: "Z80 HARDWEAR ERROR!!")
+		if (a == 0x1fb00001 || a == 0x1fb00002) return 0;
 	}
 	if (board->nFamily == F_TAITO_A && a == 0x1fb80002) {
 		sound_sync();
@@ -9007,7 +9011,7 @@ static INT32 kolloncInit()
 
 struct BurnDriver BurnDrvKollonc = {
 	"kollonc", NULL, "coh3002t", NULL, "2003",
-	"Kollon (V2.04JC 2003/11/01 12:00)\0", NULL, "CyberFront", "Taito G-NET",
+	"Kollon (V2.04JC 2003/11/01 12:00)\0", "Set BIOS Flash to Off after first run!", "CyberFront", "Taito G-NET",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
 	NULL, kolloncRomInfo, kolloncRomName, kolloncHDDInfo, kolloncHDDName, NULL, NULL, Znt2pInputInfo, Znt2pGnZnt2p11DIPInfo,
@@ -9271,7 +9275,7 @@ static INT32 otenamhfInit()
 
 struct BurnDriver BurnDrvOtenamhf = {
 	"otenamhf", NULL, "coh3002t", NULL, "2005",
-	"Otenami Haiken Final (V2.07JC 2005/04/20 15:36)\0", NULL, "Success / Warashi", "Taito G-NET",
+	"Otenami Haiken Final (V2.07JC 2005/04/20 15:36)\0", "Set BIOS Flash to Off after first run!", "Success / Warashi", "Taito G-NET",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
 	NULL, otenamhfRomInfo, otenamhfRomName, otenamhfHDDInfo, otenamhfHDDName, NULL, NULL, Znt2pInputInfo, Znt2pGnZnt2p11DIPInfo,

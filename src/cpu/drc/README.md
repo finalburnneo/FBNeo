@@ -42,13 +42,18 @@ external dependencies:
   and speaks the emulator's types (`UINT32`, `UINT64`: `burnint.h`) to it.
   The rest of the framework builds on its own, without the emulator's
   headers, and has its own (`u32`, `u64`: the same types).
+- `drc_burn.h`: the emulator's side, the same for every core with a
+  recompiler (after `burnint.h`): whether a run takes the recompiler
+  (`DrcUse`, below), the sink that sends the messages to `bprintf()`, and
+  the development tools' trace file.
 
 It builds on every target. The MIPS3 core uses it when the build defines
 `MIPS3_FBDRC` for it (the makefiles, meson and the VS2026 project do), and
 `bBurnUseRecompiler` asks for it (in the win32 frontend: Misc > Options >
 "Use the CPU recompiler when supported", off by default): the core checks
 before each run, so it may change while a game runs. `FBNEO_DRC=1` / `0`
-overrides it, without changing the setting. Without either, the core is
+overrides it, without changing the setting (`DrcUse` in `drc_burn.h`
+decides, in that order). Without either, the core is
 its plain interpreter, with the same results as before. On a host without
 a backend (elsewhere than on x86-64) `Mips3DrcInit()` says so and sets up
 nothing: the interpreter runs.
@@ -206,13 +211,16 @@ given is spelled out instead (`core/c03.h`):
 
 ## Testing the MIPS3 recompiler
 
-With `DRC_DEV_TOOLS` only: `FBNEO_MIPS3_TRACE`, `FBNEO_DRC_FUZZ`,
-`FBNEO_DRC_DUMP`, `FBNEO_DRC_CODE_DUMP` and `FBNEO_DRC_SAMPLE`.
+With `DRC_DEV_TOOLS` only: `FBNEO_MIPS3_TRACE`, `FBNEO_DRC_ALTERNATE`,
+`FBNEO_DRC_FUZZ`, `FBNEO_DRC_DUMP`, `FBNEO_DRC_CODE_DUMP` and
+`FBNEO_DRC_SAMPLE`.
 
 - `FBNEO_MIPS3_TRACE=file`: the core's state after every `mips3_run()`
   slice. A run with the interpreter (`FBNEO_DRC=0`) and one with the
   recompiler (`FBNEO_DRC=1`) must give the same file, from the same saved
   state (NVRAM and the rest in `config/games`, which a clean exit writes).
+  `FBNEO_DRC_ALTERNATE=n`: the two take turns, n slices each (the switch
+  the setting makes while a game runs); the same file again.
 - `FBNEO_DRC_FUZZ=seed[,cases[,length[,branch%]]]`, with a MIPS3 driver
   (kinst): random code run by the interpreter and by the recompiler from the
   same state, compared; `FBNEO_DRC_FUZZ_VR5500=1` tests the cpu as a VR5500

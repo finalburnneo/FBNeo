@@ -13,12 +13,12 @@ drc_sources = files(
     'runtime/code_cache.cpp',
     'runtime/mirror.cpp',
     'runtime/fast_memory.cpp',
+    'runtime/log.cpp',
     'runtime/crash_report.cpp',
     'runtime/sampler.cpp',
     'test/drc_selftest.cpp',
-    'frontends/mips3/mips3_jit.cpp',
-    'frontends/mips3/mips3_runtime.cpp',
 )
+# (the frontends, src/cpu/drc/frontends, build with their cores: src/cpu/meson.build)
 
 # C++03 where the compiler has the mode (MSVC's oldest is C++14)
 drc_options = []
@@ -26,10 +26,17 @@ if cpp.get_id() != 'msvc'
     drc_options += ['cpp_std=c++03']
 endif
 
+# -Ddrc_dev_tools=true: the development tools (dumps, sampler, fuzz, trace)
+drc_cpp_args = []
+if get_option('drc_dev_tools')
+    drc_cpp_args += ['-DDRC_DEV_TOOLS']
+endif
+
 drc_lib = static_library(
     'drc',
     drc_sources,
     include_directories: include_directories('.'),
+    cpp_args: drc_cpp_args,
     override_options: drc_options,
 )
 

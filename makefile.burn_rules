@@ -130,7 +130,7 @@ depobj	= 	burn.o burn_artwork.o plutosvg_all.o burn_bitmap.o burn_gun.o burn_led
 			\
 			mips3.o \
 			\
-			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o crash_report.o sampler.o drc_selftest.o mips3_jit.o mips3_runtime.o \
+			ir.o builder.o opt.o irinterp.o backend.o x64.o code_cache.o mirror.o fast_memory.o log.o crash_report.o sampler.o drc_selftest.o mips3_jit.o mips3_runtime.o \
 			\
 			cave.o cave_palette.o cave_sprite.o cave_tile.o \
 			\
@@ -186,3 +186,10 @@ endif
 
 # the MIPS3 core with its recompiler (src/cpu/drc), used when bBurnUseRecompiler asks
 mips3.o mips3.d: CXXFLAGS += -DMIPS3_FBDRC
+
+# DRC_DEV_TOOLS=1: the recompiler's development tools (dumps, sampler, fuzz,
+# trace: src/cpu/drc/README.md). Off by default.
+ifdef DRC_DEV_TOOLS
+mips3.o mips3.d crash_report.o crash_report.d sampler.o sampler.d drc_selftest.o drc_selftest.d \
+mips3_runtime.o mips3_runtime.d: CXXFLAGS += -DDRC_DEV_TOOLS
+endif

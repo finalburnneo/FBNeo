@@ -7,8 +7,12 @@
 #include "../backend/backend.h"
 #include "../runtime/code_cache.h"
 #include "../runtime/mirror.h"
+#if defined(DRC_DEV_TOOLS)
 #include "../runtime/sampler.h"
+#endif
 
+#include <stdarg.h>
+#include <stdio.h>		// vsnprintf (and with DRC_DEV_TOOLS, the sampler's report in a temporary file)
 #include <string.h>
 #include <string>
 #include <vector>
@@ -18,6 +22,50 @@ namespace drc {
 namespace {
 
 using namespace dsl;
+
+// the report: text gathered into lines, each handed to the sink when it ends
+class Out {
+public:
+	explicit Out(DrcLogSink sink) : sink_(sink) {}
+	~Out() { if (!line_.empty()) flush_line(); }
+
+	bool on() const { return sink_ != NULL; }
+
+	void print(const char* fmt, ...)
+	{
+		if (!sink_)
+			return;
+		char buf[1024];
+		va_list args;
+		va_start(args, fmt);
+		vsnprintf(buf, sizeof(buf), fmt, args);
+		va_end(args);
+		buf[sizeof(buf) - 1] = 0;
+		text(buf);
+	}
+
+	void text(const std::string& s)
+	{
+		if (!sink_)
+			return;
+		for (size_t k = 0; k < s.size(); k++) {
+			if (s[k] == '\n')
+				flush_line();
+			else
+				line_ += s[k];
+		}
+	}
+
+private:
+	void flush_line()
+	{
+		sink_(DRC_LOG_NORMAL, line_.c_str());
+		line_.clear();
+	}
+
+	DrcLogSink sink_;
+	std::string line_;
+};
 
 // ---------------------------------------------------------------------------
 // The guest: eight 32-bit registers, T (bit 0 of SR), a pc, and 256 bytes of
@@ -424,14 +472,14 @@ public:
 		return native_[r - 1]->run(blk, env);
 	}
 	// what each configuration did: the options must make different code
-	void report(FILE* out) const
+	void report(Out& out) const
 	{
 		for (int k = 0; k < kNatives; k++) {
 			if (!native_[k]->backend)
 				continue;
 			const BackendStats& b = native_[k]->backend->stats;
 			// (%u: the counts of a test fit; older msvcrt has no %llu)
-			fprintf(out, "  %s: %u blocks, %u spills, %u slots in registers, %u bytes of cold code\n", native_[k]->name.c_str(),
+			out.print("  %s: %u blocks, %u spills, %u slots in registers, %u bytes of cold code\n", native_[k]->name.c_str(),
 				unsigned(b.compiled), unsigned(b.spills), unsigned(b.cached_slots), unsigned(b.cold_bytes));
 		}
 	}
@@ -481,7 +529,7 @@ const KnownAnswer kKnown[] = {
 	{ { 0x6209 }, 1, 0x80000001, 0x00000001, 2, 0x00000003, 0 },		// rol r2,r0,r1
 };
 
-int test_known_answers(FILE* out, Toy& toy, Runners& runners)
+int test_known_answers(Out& out, Toy& toy, Runners& runners)
 {
 	int failures = 0;
 	for (size_t k = 0; k < sizeof(kKnown) / sizeof(kKnown[0]); k++) {
@@ -508,8 +556,8 @@ int test_known_answers(FILE* out, Toy& toy, Runners& runners)
 				ok = runners.run(r, (pass & 1) ? opt : blk, toy.env);
 			ok = ok && (ka.reg < 0 || g.r[ka.reg] == ka.want) && (g.sr & 1) == ka.want_t;
 			if (!ok) {
-				if (out)
-					fprintf(out, "  known answer %d (%s%s): r%d %08x T %u, want %08x T %u\n", int(k),
+				if (out.on())
+					out.print("  known answer %d (%s%s): r%d %08x T %u, want %08x T %u\n", int(k),
 						pass < 0 ? "reference" : runners.name(r), pass > 0 && (pass & 1) ? ", optimized" : "",
 						ka.reg < 0 ? 0 : ka.reg, ka.reg < 0 ? 0 : g.r[ka.reg], g.sr & 1, ka.want, ka.want_t);
 				failures++;
@@ -519,24 +567,24 @@ int test_known_answers(FILE* out, Toy& toy, Runners& runners)
 	return failures;
 }
 
-void report_diff(FILE* out, const char* what, const ToyState& want, const ToyState& got)
+void report_diff(Out& out, const char* what, const ToyState& want, const ToyState& got)
 {
-	fprintf(out, "  %s:", what);
+	out.print("  %s:", what);
 	for (int k = 0; k < 8; k++)
 		if (want.r[k] != got.r[k])
-			fprintf(out, " r%d %08x (want %08x)", k, got.r[k], want.r[k]);
+			out.print(" r%d %08x (want %08x)", k, got.r[k], want.r[k]);
 	if (want.sr != got.sr)
-		fprintf(out, " sr %08x (want %08x)", got.sr, want.sr);
+		out.print(" sr %08x (want %08x)", got.sr, want.sr);
 	if (want.pc != got.pc)
-		fprintf(out, " pc %08x (want %08x)", got.pc, want.pc);
+		out.print(" pc %08x (want %08x)", got.pc, want.pc);
 	for (int k = 0; k < 256; k++)
 		if (want.mem[k] != got.mem[k])
-			fprintf(out, " [%02x] %02x (want %02x)", k, got.mem[k], want.mem[k]);
-	fprintf(out, "\n");
+			out.print(" [%02x] %02x (want %02x)", k, got.mem[k], want.mem[k]);
+	out.print("\n");
 }
 
 // the decoders against a linear search of their tables; the table checks
-int test_decoders(FILE* out, Rng& rng, Toy& toy)
+int test_decoders(Out& out, Rng& rng, Toy& toy)
 {
 	int failures = 0;
 	const size_t n = sizeof(kIsa) / sizeof(kIsa[0]);
@@ -551,8 +599,8 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 				want = int(k);
 		const int got = toy.decoder.lookup(u16(op));
 		if (got != want) {
-			if (out && failures < 10)
-				fprintf(out, "  decoder16: %04x gives entry %d, want %d\n", op, got, want);
+			if (out.on() && failures < 10)
+				out.print("  decoder16: %04x gives entry %d, want %d\n", op, got, want);
 			failures++;
 			continue;
 		}
@@ -563,8 +611,8 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 				|| (patterns[got].field['s' - 'a'] && toy.s != int((op >> 4) & 7))
 				|| (patterns[got].field['t' - 'a'] && toy.t != int(op & 7))
 				|| (patterns[got].field['i' - 'a'] && toy.i != (op >> 12 == 9 ? lih : int(op & 0xff)))) {
-				if (out && failures < 10)
-					fprintf(out, "  decoder16: %04x fields d %d s %d t %d i %d\n", op, toy.d, toy.s, toy.t, toy.i);
+				if (out.on() && failures < 10)
+					out.print("  decoder16: %04x fields d %d s %d t %d i %d\n", op, toy.d, toy.s, toy.t, toy.i);
 				failures++;
 			}
 		}
@@ -596,14 +644,14 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 				want = int(k);
 		const int got = dec32.lookup(op);
 		if (got != want) {
-			if (out && failures < 10)
-				fprintf(out, "  decoder32: %08x gives entry %d, want %d\n", op, got, want);
+			if (out.on() && failures < 10)
+				out.print("  decoder32: %08x gives entry %d, want %d\n", op, got, want);
 			failures++;
 		} else if (got == 2 || got == 3) {
 			dec32.bind_fields(toy, got, op, kFields);
 			if (toy.s != int((op >> 21) & 31) || toy.t != int((op >> 16) & 31) || toy.i != int(op & 0xffff)) {
-				if (out && failures < 10)
-					fprintf(out, "  decoder32: %08x fields s %d t %d i %d\n", op, toy.s, toy.t, toy.i);
+				if (out.on() && failures < 10)
+					out.print("  decoder32: %08x fields s %d t %d i %d\n", op, toy.s, toy.t, toy.i);
 				failures++;
 			}
 		}
@@ -620,8 +668,8 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 	static const Insn<Toy> kBadWidth[] = { { "0000 0000 0000", "a", &Toy::ADD, 0 } };
 	if (check_isa(kIsa, 16) != -1 || check_isa(kOverlap, 16) != 2 || check_isa(kBadChar, 16) != 0
 		|| check_isa(kBadWidth, 16) != 0) {
-		if (out)
-			fprintf(out, "  check_isa: wrong verdict on a table\n");
+		if (out.on())
+			out.print("  check_isa: wrong verdict on a table\n");
 		failures++;
 	}
 	return failures;
@@ -632,7 +680,7 @@ int test_decoders(FILE* out, Rng& rng, Toy& toy)
 // it in a mirror, and faults sent on by the handler. (The backend's accesses
 // through a mirror need a page cache, which the toy has not.)
 
-#define MIRROR_CHECK(x) do { if (!(x)) { if (out) fprintf(out, "  mirror: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
+#define MIRROR_CHECK(x) do { if (!(x)) { out.print("  mirror: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
 
 #if defined(DRC_MIRROR)
 
@@ -656,7 +704,7 @@ u64 on_mirror_fault(void* ctx, u64 rip, u64 addr, bool write)
 	return f.slow;
 }
 
-int test_mirror(FILE* out, const char*& what)
+int test_mirror(Out& out, const char*& what)
 {
 	int failures = 0;
 	const bool others = shared_any();		// (a core's memory, if it made some)
@@ -794,7 +842,7 @@ int test_mirror(FILE* out, const char*& what)
 #else
 
 // another host: no mirrors, and nothing pretends there are
-int test_mirror(FILE* out, const char*& what)
+int test_mirror(Out& out, const char*& what)
 {
 	int failures = 0;
 	what = "none on this host (64-bit Windows on x86-64 only)";
@@ -815,18 +863,27 @@ int test_mirror(FILE* out, const char*& what)
 // ---------------------------------------------------------------------------
 // The sampler (runtime/sampler.h): this thread sampled while it spins, on
 // x86-64 in code of the test's own, where nearly every sample must then be;
-// the report written, that code named in it
+// the report written, that code named in it. A development tool: with
+// DRC_DEV_TOOLS only
 
-#define SAMPLER_CHECK(x) do { if (!(x)) { if (out) fprintf(out, "  sampler: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
+#define SAMPLER_CHECK(x) do { if (!(x)) { out.print("  sampler: line %d: %s\n", __LINE__, #x); failures++; } } while (0)
 
-#if defined(_WIN32)
+#if !defined(DRC_DEV_TOOLS)
+
+int test_sampler(Out&, const char*& what)
+{
+	what = "not built (DRC_DEV_TOOLS)";
+	return 0;
+}
+
+#elif defined(_WIN32)
 
 // the spinning code is x86-64's (the host's, not a backend's)
 #if defined(_M_X64) || defined(__x86_64__)
 #define SELFTEST_X64_SPIN
 #endif
 
-int test_sampler(FILE* out, const char*& what)
+int test_sampler(Out& out, const char*& what)
 {
 	int failures = 0;
 	u64 start = 0, size = 0;		// the spinning code
@@ -907,7 +964,7 @@ int test_sampler(FILE* out, const char*& what)
 #else
 
 // another host: nothing sampled
-int test_sampler(FILE* out, const char*& what)
+int test_sampler(Out& out, const char*& what)
 {
 	int failures = 0;
 	what = "none on this host (Windows only)";
@@ -922,14 +979,15 @@ int test_sampler(FILE* out, const char*& what)
 
 } // namespace
 
-int selftest(FILE* out, unsigned seed, unsigned cases)
+int selftest(DrcLogSink sink, unsigned seed, unsigned cases)
 {
+	Out out(sink);
 	Rng rng(seed);
 	Toy toy;
 	Runners runners;
 	int failures = runners.start_failures();
-	if (failures && out)
-		fprintf(out, "drc selftest: %d native backends did not start (no code cache)\n", failures);
+	if (failures && out.on())
+		out.print("drc selftest: %d native backends did not start (no code cache)\n", failures);
 	const char* mirror = "";
 	failures += test_mirror(out, mirror);
 	const char* sampler = "";
@@ -967,8 +1025,8 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 
 		blk.clear();
 		if (!toy.translate(blk, prog, n)) {
-			if (out && failures < 20)
-				fprintf(out, "drc selftest: case %u not translated\n", c);
+			if (out.on() && failures < 20)
+				out.print("drc selftest: case %u not translated\n", c);
 			failures++;
 			continue;
 		}
@@ -985,27 +1043,28 @@ int selftest(FILE* out, unsigned seed, unsigned cases)
 			const bool compiled = runners.run(r, run, toy.env);
 			if (compiled && same_state(want, g))
 				continue;
-			if (out && failures < 20) {
-				fprintf(out, "drc selftest: case %u (seed %u) %s, program:", c, seed, compiled ? "differs" : "not compiled");
+			if (out.on() && failures < 20) {
+				out.print("drc selftest: case %u (seed %u) %s, program:", c, seed, compiled ? "differs" : "not compiled");
 				for (int k = 0; k < n; k++)
-					fprintf(out, " %04x", prog[k]);
-				fprintf(out, "\n");
+					out.print(" %04x", prog[k]);
+				out.print("\n");
 				if (compiled)
 					report_diff(out, runners.name(r), want, g);
-				fprintf(out, "  (%s%s)\n%s", runners.name(r), (pass & 1) ? ", optimized" : "", dump(run, toy.env).c_str());
+				out.print("  (%s%s)\n", runners.name(r), (pass & 1) ? ", optimized" : "");
+				out.text(dump(run, toy.env));
 			}
 			failures++;
 		}
 	}
 
-	if (out) {
-		fprintf(out, "drc selftest: %u programs (seed %u) on", cases, seed);
+	if (out.on()) {
+		out.print("drc selftest: %u programs (seed %u) on", cases, seed);
 		for (int r = 0; r < runners.count(); r++)
 			if (runners.active(r))
-				fprintf(out, "%s %s", r ? "," : "", runners.name(r));
-		fprintf(out, "; %d failures, checksum %08x\n", failures, sum);
+				out.print("%s %s", r ? "," : "", runners.name(r));
+		out.print("; %d failures, checksum %08x\n", failures, sum);
 		runners.report(out);
-		fprintf(out, "  mirror: %s\n  sampler: %s\n", mirror, sampler);
+		out.print("  mirror: %s\n  sampler: %s\n", mirror, sampler);
 	}
 	return failures;
 }

@@ -11,11 +11,14 @@
 #include "../../backend/backend.h"
 #include "../../runtime/code_cache.h"
 #include "../../runtime/fast_memory.h"
-#include "../../runtime/sampler.h"
+#include "../../runtime/log.h"
 #include "../../test/drc_selftest.h"
+#if defined(DRC_DEV_TOOLS)
+#include "../../runtime/sampler.h"
+#endif
 
 #include <algorithm>
-#include <cstdio>
+#include <cstdio>		// snprintf (and with DRC_DEV_TOOLS, the dumps' files)
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -53,10 +56,21 @@ static bool same_entries(const std::vector<Mips3DrcEntry>& a, const Mips3DrcEntr
 static const size_t kCodeSize = size_t(256) << 20;
 static const size_t kCodeReserve = size_t(1) << 20;	// below this, start over
 
+#if defined(DRC_DEV_TOOLS)
+// the development tools' files (src/cpu/drc/README.md)
+struct DevTools {
+	DevTools() : dump(NULL), code_dump(NULL), sample_path(getenv("FBNEO_DRC_SAMPLE")) {}
+	FILE* dump;				// FBNEO_DRC_DUMP: each block's IR
+	FILE* code_dump;		// FBNEO_DRC_CODE_DUMP: each block's native code (pc, insns, address, size, bytes)
+	const char* sample_path;	// FBNEO_DRC_SAMPLE: the sampler's report
+	Sampler sampler;
+};
+#endif
+
 struct Runtime {
 	explicit Runtime(const Mips3DrcRefs& r)
-		: refs(r), jit(r), code(kCodeSize), backend(create_native_backend(code)), native(false), chain_enabled(true), dump(NULL), code_dump(NULL), counting(getenv("FBNEO_DRC_PROFILE") != NULL),
-		  sample_path(getenv("FBNEO_DRC_SAMPLE")), compiled(0), refused(0), reused(0), flushes(0), guest_insns(0),
+		: refs(r), jit(r), code(kCodeSize), backend(create_native_backend(code)), native(false), chain_enabled(true), counting(getenv("FBNEO_DRC_PROFILE") != NULL),
+		  compiled(0), refused(0), reused(0), flushes(0), guest_insns(0),
 		  stress_flush(0), stress_count(0)
 	{
 		pending.at = 0;
@@ -131,11 +145,10 @@ struct Runtime {
 	// the exit asking to be linked to the next block run (at 0: none)
 	LinkRequest pending;
 	std::multimap<u64, Translation*> translations;
-	FILE* dump;
-	FILE* code_dump;		// FBNEO_DRC_CODE_DUMP: each block's native code (pc, insns, address, size, bytes)
 	bool counting;			// FBNEO_DRC_PROFILE: each block counts its runs
-	const char* sample_path;
-	Sampler sampler;
+#if defined(DRC_DEV_TOOLS)
+	DevTools tools;
+#endif
 	u64 compiled, refused, reused, flushes, guest_insns;
 	// FBNEO_DRC_STRESS_FLUSH=n: every n translations, the code cache is full
 	// (a test of the core's way out: every native pointer forgotten)
@@ -188,8 +201,10 @@ void* Runtime::translate(u32 vpage, u32 start, const Mips3DrcEntry* entries, int
 	if (jit.translate(blk, vpage, start, entries, count, fall, chain)) {
 		t->insns = blk.guest_insns;
 		optimize(blk, jit.env);
-		if (dump)
-			fprintf(dump, "%s\n", drc::dump(blk, jit.env).c_str());
+#if defined(DRC_DEV_TOOLS)
+		if (tools.dump)
+			fprintf(tools.dump, "%s\n", drc::dump(blk, jit.env).c_str());
+#endif
 		const u8* before = code.cursor();
 		entry = backend->compile(blk, jit.env, chain ? &guard : NULL, counting ? &t->runs : NULL);
 		bytes = u32(code.cursor() - before);
@@ -199,14 +214,16 @@ void* Runtime::translate(u32 vpage, u32 start, const Mips3DrcEntry* entries, int
 			return NULL;
 		}
 		guest_insns += blk.guest_insns;
-		if (entry && code_dump) {
+#if defined(DRC_DEV_TOOLS)
+		if (entry && tools.code_dump) {
 			const u32 hdr[2] = { vpc, blk.guest_insns };
 			const u64 at = u64(reinterpret_cast<uintptr_t>(before));
-			fwrite(hdr, 4, 2, code_dump);
-			fwrite(&at, 8, 1, code_dump);
-			fwrite(&bytes, 4, 1, code_dump);
-			fwrite(before, 1, bytes, code_dump);
+			fwrite(hdr, 4, 2, tools.code_dump);
+			fwrite(&at, 8, 1, tools.code_dump);
+			fwrite(&bytes, 4, 1, tools.code_dump);
+			fwrite(before, 1, bytes, tools.code_dump);
 		}
+#endif
 	}
 	if (entry)
 		compiled++;
@@ -237,30 +254,18 @@ using drc::u64;
 using drc::mips3::g_rt;
 using drc::mips3::Runtime;
 
-// FBNEO_DRC_SELFTEST=file[,seed[,programs]]: the framework's self-test
-// (src/cpu/drc/test), its report in the file (a GUI build has no console).
-// Run before the runtime sets its fault handler: the test sets its own.
+// FBNEO_DRC_SELFTEST=seed[,programs]: the framework's self-test
+// (src/cpu/drc/test), its report in the log. Run before the runtime sets its
+// fault handler: the test sets its own.
 static void run_selftest(const char* spec)
 {
-	std::string path(spec);
-	unsigned seed = 1, programs = 100000;
-	const std::string::size_type comma = path.find(',');
-	if (comma != std::string::npos) {
-		const char* p = spec + comma + 1;
-		char* end = NULL;
-		seed = unsigned(strtoul(p, &end, 0));
-		if (*end == ',')
-			programs = unsigned(strtoul(end + 1, NULL, 0));
-		path.erase(comma);
-	}
-	FILE* fp = fopen(path.c_str(), "w");
-	if (!fp) {
-		fprintf(stderr, "mips3 drc: can't write the self-test's report to %s\n", path.c_str());
-		return;
-	}
-	const int failures = drc::selftest(fp, seed, programs);
-	fclose(fp);
-	fprintf(stderr, "mips3 drc: the framework's self-test: %d failures (report in %s)\n", failures, path.c_str());
+	char* end = NULL;
+	const unsigned seed = unsigned(strtoul(spec, &end, 0));
+	unsigned programs = 100000;
+	if (*end == ',')
+		programs = unsigned(strtoul(end + 1, NULL, 0));
+	const int failures = drc::selftest(drc::log_sink(), seed, programs);
+	drc::log(failures ? DRC_LOG_ERROR : DRC_LOG_IMPORTANT, "mips3 drc: the framework's self-test: %d failures", failures);
 }
 
 int Mips3DrcInit(const Mips3DrcRefs* refs)
@@ -270,25 +275,70 @@ int Mips3DrcInit(const Mips3DrcRefs* refs)
 	if (const char* spec = getenv("FBNEO_DRC_SELFTEST"))
 		run_selftest(spec);
 	if (!drc::has_native_backend()) {
-		fprintf(stderr, "mips3 drc: no recompiler for this host: the interpreter runs\n");
+		drc::log(DRC_LOG_IMPORTANT, "mips3 drc: no recompiler for this host: the interpreter runs");
 		return 0;
 	}
 	g_rt = new Runtime(*refs);
+#if defined(DRC_DEV_TOOLS)
 	if (const char* path = getenv("FBNEO_DRC_DUMP"))
-		g_rt->dump = fopen(path, "w");
+		g_rt->tools.dump = fopen(path, "w");
 	if (const char* path = getenv("FBNEO_DRC_CODE_DUMP"))
-		g_rt->code_dump = fopen(path, "wb");
-	if (g_rt->sample_path && !g_rt->sampler.start(200))
-		fprintf(stderr, "mips3 drc: sampling isn't available here\n");
+		g_rt->tools.code_dump = fopen(path, "wb");
+	if (g_rt->tools.sample_path && !g_rt->tools.sampler.start(200))
+		drc::log(DRC_LOG_IMPORTANT, "mips3 drc: sampling isn't available here");
+#endif
 	return 1;
 }
+
+#if defined(DRC_DEV_TOOLS)
+// FBNEO_DRC_SAMPLE=file: the sampler's report, the blocks named
+static void write_samples(Runtime& rt)
+{
+	rt.tools.sampler.stop();
+	// FBNEO_DRC_SAMPLE_RIPS=file: the samples as they are (u64 each), with FBNEO_DRC_CODE_DUMP
+	if (const char* rp = getenv("FBNEO_DRC_SAMPLE_RIPS")) {
+		FILE* rf = fopen(rp, "wb");
+		if (rf) {
+			if (!rt.tools.sampler.rips().empty())
+				fwrite(&rt.tools.sampler.rips()[0], 8, rt.tools.sampler.rips().size(), rf);
+			fclose(rf);
+		}
+	}
+	FILE* fp = fopen(rt.tools.sample_path, "w");
+	if (!fp)
+		return;
+	std::vector<drc::Sampler::Range> ranges;
+	char rname[64];
+	typedef std::multimap<u64, drc::mips3::Translation*>::const_iterator Iter;
+	for (Iter it = rt.translations.begin(); it != rt.translations.end(); ++it) {
+		const drc::mips3::Translation& t = *it->second;
+		if (!t.code)
+			continue;
+		snprintf(rname, sizeof(rname), "block %08x (%u entries%s)", t.vpc, unsigned(t.entries.size()), t.chain ? "" : ", idle");
+		drc::Sampler::Range r;
+		r.start = u64(reinterpret_cast<uintptr_t>(t.code));
+		r.size = t.bytes;
+		r.name = rname;
+		ranges.push_back(r);
+	}
+	if (rt.code.ok() && rt.code.cursor() > rt.code.base()) {
+		drc::Sampler::Range r;
+		r.start = u64(reinterpret_cast<uintptr_t>(rt.code.base()));
+		r.size = 64;
+		r.name = "generated: the entry/exit thunk";
+		ranges.push_back(r);
+	}
+	rt.tools.sampler.report(fp, ranges);
+	fclose(fp);
+}
+#endif
 
 void Mips3DrcExit()
 {
 	if (!g_rt)
 		return;
 	Runtime& rt = *g_rt;
-	fprintf(stderr, "mips3 drc: %s backend %s: %llu blocks compiled (%.1f instructions each), %llu refused, %llu found again; %llu flushes, %llu spills, %llu blocks looping inside, %llu exits linked; code cache %s the image\n",
+	drc::log(DRC_LOG_NORMAL, "mips3 drc: %s backend %s: %llu blocks compiled (%.1f instructions each), %llu refused, %llu found again; %llu flushes, %llu spills, %llu blocks looping inside, %llu exits linked; code cache %s the image",
 		rt.backend->name(), rt.native ? "on" : "off", (unsigned long long)rt.compiled, rt.compiled ? double(rt.guest_insns) / double(rt.compiled) : 0.0,
 		(unsigned long long)rt.refused, (unsigned long long)rt.reused, (unsigned long long)(rt.flushes - 1),
 		(unsigned long long)rt.backend->stats.spills, (unsigned long long)rt.backend->stats.self_loops, (unsigned long long)rt.backend->stats.links, rt.code.near_image() ? "near" : "far from");
@@ -296,11 +346,11 @@ void Mips3DrcExit()
 		u64 hot = 0;
 		for (std::multimap<u64, drc::mips3::Translation*>::const_iterator it = rt.translations.begin(); it != rt.translations.end(); ++it)
 			hot += it->second->bytes;
-		fprintf(stderr, "mips3 drc: native code %llu KB (%.1f bytes a guest instruction), %llu KB more out of the way (the slow paths)\n",
+		drc::log(DRC_LOG_NORMAL, "mips3 drc: native code %llu KB (%.1f bytes a guest instruction), %llu KB more out of the way (the slow paths)",
 			(unsigned long long)(hot >> 10), rt.guest_insns ? double(hot) / double(rt.guest_insns) : 0.0, (unsigned long long)(rt.backend->stats.cold_bytes >> 10));
 	}
 	if (rt.fast.on())
-		fprintf(stderr, "mips3 drc: fast memory: %llu faults (%llu accesses sent to their slow path for good); %llu pages shown, %llu taken back, %llu made read-only or writable\n",
+		drc::log(DRC_LOG_NORMAL, "mips3 drc: fast memory: %llu faults (%llu accesses sent to their slow path for good); %llu pages shown, %llu taken back, %llu made read-only or writable",
 			(unsigned long long)rt.fast.faults, (unsigned long long)rt.fast.patched, (unsigned long long)rt.fast.mirror().maps,
 			(unsigned long long)rt.fast.mirror().unmaps, (unsigned long long)rt.fast.mirror().protects);
 
@@ -334,10 +384,13 @@ void Mips3DrcExit()
 	u64 total = 0;
 	for (size_t k = 0; k < top.size(); k++)
 		total += top[k].first;
-	fprintf(stderr, "mips3 drc: %llu instructions run by the interpreter's handlers:", (unsigned long long)total);
-	for (size_t k = 0; k < top.size() && k < 12; k++)
-		fprintf(stderr, " %s %llu%s", top[k].second.c_str(), (unsigned long long)top[k].first, k + 1 < top.size() && k < 11 ? "," : "");
-	fprintf(stderr, "\n");
+	std::string ops;
+	for (size_t k = 0; k < top.size() && k < 12; k++) {
+		char item[64];
+		snprintf(item, sizeof(item), " %s %llu%s", top[k].second.c_str(), (unsigned long long)top[k].first, k + 1 < top.size() && k < 11 ? "," : "");
+		ops += item;
+	}
+	drc::log(DRC_LOG_NORMAL, "mips3 drc: %llu instructions run by the interpreter's handlers:%s", (unsigned long long)total, ops.c_str());
 	memset(drc::mips3::g_interpreted, 0, sizeof(drc::mips3::g_interpreted));
 	memset(drc::mips3::g_interpreted_special, 0, sizeof(drc::mips3::g_interpreted_special));
 	memset(drc::mips3::g_interpreted_cop1, 0, sizeof(drc::mips3::g_interpreted_cop1));
@@ -352,53 +405,19 @@ void Mips3DrcExit()
 			runs += it->second->runs;
 		}
 		std::sort(all.begin(), all.end(), drc::mips3::ByWork());
-		fprintf(stderr, "mips3 drc: native code ran %llu blocks, %llu instructions; the most:\n", (unsigned long long)runs, (unsigned long long)insns);
+		drc::log(DRC_LOG_NORMAL, "mips3 drc: native code ran %llu blocks, %llu instructions; the most:", (unsigned long long)runs, (unsigned long long)insns);
 		for (size_t k = 0; k < all.size() && k < 25; k++)
-			fprintf(stderr, "mips3 drc:   %08x %3u insns %10llu runs %5.2f%%%s\n", all[k]->vpc, all[k]->insns, (unsigned long long)all[k]->runs,
+			drc::log(DRC_LOG_NORMAL, "mips3 drc:   %08x %3u insns %10llu runs %5.2f%%%s", all[k]->vpc, all[k]->insns, (unsigned long long)all[k]->runs,
 				insns ? 100.0 * double(all[k]->runs * all[k]->insns) / double(insns) : 0.0, all[k]->chain ? "" : " (idle)");
 	}
-	if (rt.sample_path) {
-		rt.sampler.stop();
-		// FBNEO_DRC_SAMPLE_RIPS=file: the samples as they are (u64 each), with FBNEO_DRC_CODE_DUMP
-		if (const char* rp = getenv("FBNEO_DRC_SAMPLE_RIPS")) {
-			FILE* rf = fopen(rp, "wb");
-			if (rf) {
-				if (!rt.sampler.rips().empty())
-					fwrite(&rt.sampler.rips()[0], 8, rt.sampler.rips().size(), rf);
-				fclose(rf);
-			}
-		}
-		FILE* fp = fopen(rt.sample_path, "w");
-		if (fp) {
-			std::vector<drc::Sampler::Range> ranges;
-			char rname[64];
-			typedef std::multimap<u64, drc::mips3::Translation*>::const_iterator Iter;
-			for (Iter it = rt.translations.begin(); it != rt.translations.end(); ++it) {
-				const drc::mips3::Translation& t = *it->second;
-				if (!t.code)
-					continue;
-				snprintf(rname, sizeof(rname), "block %08x (%u entries%s)", t.vpc, unsigned(t.entries.size()), t.chain ? "" : ", idle");
-				drc::Sampler::Range r;
-				r.start = u64(reinterpret_cast<uintptr_t>(t.code));
-				r.size = t.bytes;
-				r.name = rname;
-				ranges.push_back(r);
-			}
-			if (rt.code.ok() && rt.code.cursor() > rt.code.base()) {
-				drc::Sampler::Range r;
-				r.start = u64(reinterpret_cast<uintptr_t>(rt.code.base()));
-				r.size = 64;
-				r.name = "generated: the entry/exit thunk";
-				ranges.push_back(r);
-			}
-			rt.sampler.report(fp, ranges);
-			fclose(fp);
-		}
-	}
-	if (rt.dump)
-		fclose(rt.dump);
-	if (rt.code_dump)
-		fclose(rt.code_dump);
+#if defined(DRC_DEV_TOOLS)
+	if (rt.tools.sample_path)
+		write_samples(rt);
+	if (rt.tools.dump)
+		fclose(rt.tools.dump);
+	if (rt.tools.code_dump)
+		fclose(rt.tools.code_dump);
+#endif
 	delete g_rt;
 	g_rt = NULL;
 }

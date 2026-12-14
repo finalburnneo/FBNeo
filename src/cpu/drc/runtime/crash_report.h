@@ -6,6 +6,7 @@
 //
 // The fuzz tests install it; FBNEO_DRC_CRASH_REPORT=1 installs it for any run
 // (a runtime's init checks). Windows only; elsewhere these do nothing.
+// A development tool: built with DRC_DEV_TOOLS only (src/cpu/drc/README.md).
 // Plain C++03 and <stdint.h> types: the cores include it.
 #ifndef DRC_CRASH_REPORT_H
 #define DRC_CRASH_REPORT_H

@@ -40,7 +40,7 @@ all_cpu = {
     'mb86233': {'desc': 'Fujitsu MB86233 (TGP)', 'sources': ['mb86233/mb86233.cpp'], 'inc': ['mb86233']},
     'mb86235': {'desc': 'Fujitsu MB86235 (TGPx4)', 'sources': ['mb86235/mb86235.cpp'], 'inc': ['mb86235']},
     'mb88xx': {'desc': 'Fujitsu MB88xx', 'sources': ['mb88xx/mb88xx.cpp'], 'inc': ['mb88xx']},
-    'mips3': {'desc': 'MIPS III', 'sources': ['mips3/mips3.cpp', 'mips3_intf.cpp'], 'inc': ['mips3']},
+    'mips3': {'desc': 'MIPS III', 'sources': ['mips3/mips3.cpp', 'mips3_intf.cpp', 'drc/frontends/mips3/mips3_jit.cpp', 'drc/frontends/mips3/mips3_runtime.cpp'], 'inc': ['mips3']},
     'mn10200': {'desc': 'Panasonic MN10200', 'sources': ['mn10200/mn10200.cpp'], 'inc': ['mn10200']},
     'nec': {'desc': 'NEC V30 / V33', 'sources': ['nec/nec.cpp', 'nec/v25.cpp', 'nec_intf.cpp'], 'inc': ['nec']},
     'pic16c5x': {'desc': 'Microchip PIC16C5x', 'sources': ['pic16c5x/pic16c5x.cpp', 'pic16c5x_intf.cpp'], 'inc': ['pic16c5x']},
@@ -119,6 +119,7 @@ cpu_cpp_args = cpu_defs + common_cpp_warning_args
 # the MIPS3 core with its recompiler, used when bBurnUseRecompiler asks
 if enabled_components.contains('mips3')
     cpu_cpp_args += ['-DMIPS3_FBDRC']
+    cpu_cpp_args += drc_cpp_args
 endif
 cpu_lib = static_library(
     'cpu',

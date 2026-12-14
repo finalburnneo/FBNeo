@@ -5,6 +5,8 @@
 // The report attributes each sample to a range the user names (the blocks of
 // generated code), or else to a function of the program, from the linker's
 // map file when there is one (MSVC: link with /MAP).
+//
+// A development tool: built with DRC_DEV_TOOLS only (src/cpu/drc/README.md).
 #pragma once
 
 #include "../core/ir.h"

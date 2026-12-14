@@ -18,11 +18,14 @@ namespace drc {
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
-typedef uint64_t u64;
 typedef int8_t i8;
 typedef int16_t i16;
 typedef int32_t i32;
-typedef int64_t i64;
+// 64 bits as the emulator's UINT64 / INT64 (burn.h), not uint64_t: that is
+// unsigned long on LP64 hosts (64-bit Linux), and the cores' variables must
+// bind as they are
+typedef unsigned long long u64;
+typedef long long i64;
 
 // The enumerations below are scoped as in C++11 (Type::I32, Op::Add) and held
 // in a byte: a struct around the enum E, which converts to and from E. A

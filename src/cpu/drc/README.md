@@ -27,15 +27,20 @@ external dependencies:
   backend.
 - `runtime/`: the code cache (executable memory near the program's image, so
   that generated code reaches the cores' variables with 32-bit
-  displacements), fast memory (`mirror.h`, `fast_memory.h`, below), and tools for finding
-  bugs and slow code: a crash report, a sampling profiler, the pieces the
-  cores' fuzz tests share (below). `drc_sample.h` samples a whole run from
-  anywhere (plain C++03, for the cores and the frontends).
+  displacements), fast memory (`mirror.h`, `fast_memory.h`, below), the
+  messages (`log.h`, below), and, built with `DRC_DEV_TOOLS` only, tools
+  for finding bugs and slow code: a crash report, a sampling profiler, the
+  pieces the cores' fuzz tests share (below). `drc_sample.h` samples a whole
+  run from anywhere (plain C++03, for the cores and the frontends).
 - `test/`: a self-test of the framework with no cpu core (below).
 - `frontends/mips3/`: MIPS III and MIPS IV (R4600, VR5500). It translates the
   blocks of the MIPS3 core's cached interpreter (`src/cpu/mips3/mips3.cpp`),
   which it is given through `src/cpu/mips3/mips3_drc.h`, so blocks, cycle
-  counts and idle skipping stay the interpreter's.
+  counts and idle skipping stay the interpreter's. A frontend belongs to its
+  core: it builds with it (in meson, in the cpu library, not the framework's)
+  and speaks the emulator's types (`UINT32`, `UINT64`: `burnint.h`) to it.
+  The rest of the framework builds on its own, without the emulator's
+  headers, and has its own (`u32`, `u64`: the same types).
 
 It builds on every target. The MIPS3 core uses it when the build defines
 `MIPS3_FBDRC` for it (the makefiles, meson and the VS2026 project do), and
@@ -46,6 +51,26 @@ overrides it, without changing the setting. Without either, the core is
 its plain interpreter, with the same results as before. On a host without
 a backend (elsewhere than on x86-64) `Mips3DrcInit()` says so and sets up
 nothing: the interpreter runs.
+
+## Messages
+
+The framework opens no files and writes nothing on the console itself. Its
+messages (`drc::log()`, `runtime/log.h`) go, a line at a time, to the
+sink a core installs with `DrcSetLogSink()` (`drc_log.h`); with none they
+are dropped. The MIPS3 core's sink is `bprintf()`: the messages show in the
+log of a debug build (win32) and on the console (SDL), and a release win32
+build drops them. `test/drc_selftest_main.cpp` prints them on stdout.
+
+## Development tools
+
+The tools that write files or take over the process (the crash report, the
+sampler, the fuzz tests, the MIPS3 dumps and trace: below) are built only
+when `DRC_DEV_TOOLS` is defined, which no build does by default. With
+make, `DRC_DEV_TOOLS=1` (make does not track the flag: touch
+`src/cpu/drc` and `src/cpu/mips3` when it changes); with meson,
+`-Ddrc_dev_tools=true`; in the VS2026 project, `DRC_DEV_TOOLS` in the
+preprocessor definitions of `mips3.cpp` and of the files of `src/cpu/drc`.
+Without it the `FBNEO_...` variables of those tools do nothing.
 
 ## Self-test
 
@@ -61,8 +86,8 @@ known beforehand (1 + 2 = 3, an overflow to infinity, a signed
 overflow...) check `eval.h` itself. It also checks the decoders against a
 linear search of their tables, that `check_isa` refuses bad tables, and
 the system's side of fast memory: shared memory, views of it in a mirror,
-and faults sent on by the handler (code made to fault on purpose). And the
-sampler: its own thread sampled while it spins (on x86-64, in code of its
+and faults sent on by the handler (code made to fault on purpose). And,
+with `DRC_DEV_TOOLS`, the sampler: its own thread sampled while it spins (on x86-64, in code of its
 own, where nearly every sample must land), then the report.
 
 The report ends with a checksum of the final states: builds of one seed on
@@ -71,7 +96,7 @@ on two NaNs gives). Then, for each configuration of the backend, the
 blocks compiled, the spills, the slots kept in host registers and the cold
 code written; and what the mirror and sampler tests covered ("none on this
 host": no mirrors there, or a Windows older than 10 1803; no sampler but on
-Windows).
+Windows, or without `DRC_DEV_TOOLS`).
 
 What the toy does not reach yet: vector operations, host memory, 64-bit
 slots, double floats and the conversions, indirect exits, sync records,
@@ -81,13 +106,14 @@ keeps slots in registers only in blocks that loop to themselves), and the
 backend's accesses through a mirror (they need a page cache). The crash
 report is not tested: once installed it stays for the whole process.
 
-`drc::selftest(out, seed, programs)` returns the number of failures; the
+`drc::selftest(sink, seed, programs)` returns the number of failures and
+hands its report to the sink, a line at a time (NULL: none); the
 program `test/drc_selftest_main.cpp` runs it (`meson test drc_selftest`, or
 any build of the framework's sources with that file). A core calls it before
 it sets its mirror's fault handler: the test sets its own, then clears it.
-In the emulator, `FBNEO_DRC_SELFTEST=file[,seed[,programs]]` runs it when
+In the emulator, `FBNEO_DRC_SELFTEST=seed[,programs]` (or `1`) runs it when
 the MIPS3 recompiler starts (the defaults: seed 1, 100000 programs), with
-the report in the file.
+the report in the core's messages (above).
 Under a debugger, its faults made on purpose show as first-chance access
 violations.
 
@@ -126,6 +152,8 @@ Sega Y2 board); with none, the mirror stays off
 and native code goes through the page caches.
 
 ## Tools
+
+Built with `DRC_DEV_TOOLS` only (above).
 
 - `runtime/crash_report.h`: on an access violation or an illegal
   instruction, the host registers, the image offsets of the faulting address
@@ -175,6 +203,9 @@ given is spelled out instead (`core/c03.h`):
 
 ## Testing the MIPS3 recompiler
 
+With `DRC_DEV_TOOLS` only: `FBNEO_MIPS3_TRACE`, `FBNEO_DRC_FUZZ`,
+`FBNEO_DRC_DUMP`, `FBNEO_DRC_CODE_DUMP` and `FBNEO_DRC_SAMPLE`.
+
 - `FBNEO_MIPS3_TRACE=file`: the core's state after every `mips3_run()`
   slice. A run with the interpreter (`FBNEO_DRC=0`) and one with the
   recompiler (`FBNEO_DRC=1`) must give the same file, from the same saved
@@ -183,8 +214,8 @@ given is spelled out instead (`core/c03.h`):
   (kinst): random code run by the interpreter and by the recompiler from the
   same state, compared; `FBNEO_DRC_FUZZ_VR5500=1` tests the cpu as a VR5500
   (`src/cpu/mips3/mips3_drc_fuzz.inc`, `runtime/fuzz_core.h`).
-- `FBNEO_DRC_PROFILE`: at exit, where the blocks ran and why the others did
-  not, the instructions left to the interpreter's handlers, the busiest
+- `FBNEO_DRC_PROFILE`: at exit, in the core's messages, where the blocks
+  ran and why the others did not, the instructions left to the interpreter's handlers, the busiest
   blocks. `FBNEO_DRC_DUMP=file` writes the IR of each block,
   `FBNEO_DRC_CODE_DUMP=file` its native code, `FBNEO_DRC_SAMPLE=file`
   where the time goes (Windows), `FBNEO_DRC_HOT=n` translates a block at its

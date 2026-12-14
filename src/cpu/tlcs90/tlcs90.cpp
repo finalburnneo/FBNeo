@@ -1501,35 +1501,33 @@ INT32 tlcs90Run(INT32 nCycles)
 				else    Cyc_f(cpustate);
 				break;
 
-
-//          case CPD:
-//              Cyc(cpustate);
-//              break;
-//          case CPDR:
-//              Cyc(cpustate);
-//              break;
 			case CPI:
+			case CPIR:
+			case CPD:
+			case CPDR:
 				a8 = RM8(cpustate, cpustate->hl.w.l);
 				b8 = cpustate->af.b.h - a8;
-				cpustate->hl.w.l++;
+
+				if ( cpustate->op == CPD || cpustate->op == CPDR )
+					cpustate->hl.w.l--;
+				else
+					cpustate->hl.w.l++;
 				cpustate->bc.w.l--;
 				F = (F & (IF | CF)) | SZ[b8] | ((cpustate->af.b.h^a8^b8)&HF) | NF;
 				if ( cpustate->bc.w.l ) F |= VF;
-				Cyc(cpustate);
-				break;
-			case CPIR:
-				a8 = RM8(cpustate, cpustate->hl.w.l);
-				b8 = cpustate->af.b.h - a8;
-				cpustate->hl.w.l++;
-				cpustate->bc.w.l--;
-				F = (F & (IF | CF)) | SZ[b8] | ((cpustate->af.b.h^a8^b8)&HF) | NF;
-				if ( cpustate->bc.w.l )
-				{
-					F |= VF;
-					cpustate->pc.w.l -= 2;
+
+				if ( cpustate->op == CPI || cpustate->op == CPD )
 					Cyc(cpustate);
+				else
+				{
+					// repeated forms scan until BC is exhausted OR the compare matches
+					if ( cpustate->bc.w.l && b8 != 0 )
+					{
+						cpustate->pc.w.l -= 2;
+						Cyc(cpustate);
+					}
+					else    Cyc_f(cpustate);
 				}
-				else    Cyc_f(cpustate);
 				break;
 
 			case PUSH:

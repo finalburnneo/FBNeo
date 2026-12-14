@@ -12,9 +12,9 @@
 #include "../../runtime/code_cache.h"
 #include "../../runtime/fast_memory.h"
 #include "../../runtime/log.h"
-#include "../../test/drc_selftest.h"
 #if defined(DRC_DEV_TOOLS)
 #include "../../runtime/sampler.h"
+#include "../../test/drc_selftest.h"
 #endif
 
 #include <algorithm>
@@ -254,6 +254,7 @@ using drc::u64;
 using drc::mips3::g_rt;
 using drc::mips3::Runtime;
 
+#if defined(DRC_DEV_TOOLS)
 // FBNEO_DRC_SELFTEST=seed[,programs]: the framework's self-test
 // (src/cpu/drc/test), its report in the log. Run before the runtime sets its
 // fault handler: the test sets its own.
@@ -267,13 +268,16 @@ static void run_selftest(const char* spec)
 	const int failures = drc::selftest(drc::log_sink(), seed, programs);
 	drc::log(failures ? DRC_LOG_ERROR : DRC_LOG_IMPORTANT, "mips3 drc: the framework's self-test: %d failures", failures);
 }
+#endif
 
 int Mips3DrcInit(const Mips3DrcRefs* refs)
 {
 	delete g_rt;
 	g_rt = NULL;
+#if defined(DRC_DEV_TOOLS)
 	if (const char* spec = getenv("FBNEO_DRC_SELFTEST"))
 		run_selftest(spec);
+#endif
 	if (!drc::has_native_backend()) {
 		drc::log(DRC_LOG_IMPORTANT, "mips3 drc: no recompiler for this host: the interpreter runs");
 		return 0;

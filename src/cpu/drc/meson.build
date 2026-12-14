@@ -40,11 +40,17 @@ drc_lib = static_library(
     override_options: drc_options,
 )
 
-# the framework's self-test, on its own: `meson test drc_selftest`
+# the framework's self-test, on its own: `meson test drc_selftest` (in the
+# library it is built with the development tools only)
+drc_selftest_sources = ['test/drc_selftest_main.cpp']
+if not get_option('drc_dev_tools')
+    drc_selftest_sources += ['test/drc_selftest.cpp']
+endif
 drc_selftest = executable(
     'drc_selftest',
-    'test/drc_selftest_main.cpp',
+    drc_selftest_sources,
     link_with: drc_lib,
+    cpp_args: drc_cpp_args + ['-DDRC_SELFTEST'],
     override_options: drc_options,
     build_by_default: false,
 )

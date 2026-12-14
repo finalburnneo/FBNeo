@@ -142,8 +142,9 @@ unsigned int Mips3GetPC()
 	return mips3_get_pc();
 }
 
-int Mips3UseRecompiler(bool)
+int Mips3UseRecompiler(bool use)
 {
+	mips3_use_recompiler(use ? 1 : 0);
 	return 0;
 }
 

@@ -44,6 +44,9 @@ static INT32 is_umk3_patchable = 0;
 static INT32 is_umk3w_boss_patchable = 0;
 static UINT32 nUMK3PalHackStart = 0;
 
+// The program ROMs end at the top of memory: 1 MiB answers from FF800000, 2 MiB from FF000000.
+static UINT32 nBootROMBase = 0xFF800000;
+
 static INT32 nExtraCycles = 0;
 
 static INT32 vb_start = 0;
@@ -369,13 +372,21 @@ static INT32 ScanlineRender(INT32 line, TMS34010Display *info)
 }
 
 
+// Every sound ROM (type 2) in the set fills the next DCS bank, in ROM list order (up to eight).
 static INT32 LoadSoundBanks()
 {
+    char *pRomName;
+    struct BurnRomInfo ri;
+    INT32 nBank = 0;
+
     memset(DrvSoundROM, 0xFF, 0x1000000);
-    if (BurnLoadRom(DrvSoundROM + 0x000000, 2, 2)) return 1;
-    if (BurnLoadRom(DrvSoundROM + 0x200000, 3, 2)) return 1;
-    if (BurnLoadRom(DrvSoundROM + 0x400000, 4, 2)) return 1;
-    if (BurnLoadRom(DrvSoundROM + 0x600000, 5, 2)) return 1;
+    for (INT32 i = 0; !BurnDrvGetRomName(&pRomName, i, 0); i++) {
+        BurnDrvGetRomInfo(&ri, i);
+        if ((ri.nType & 7) != 2) continue;
+        if (nBank == 8) return 1;
+        if (BurnLoadRom(DrvSoundROM + nBank * 0x200000, i, 2)) return 1;
+        nBank++;
+    }
 
     return 0;
 }
@@ -405,13 +416,13 @@ static INT32 LoadGfxBanks()
 
 static UINT32 WolfUnitBootRomRead32(UINT32 address)
 {
-	UINT32 offs = (address - 0xff800000) >> 3;
+	UINT32 offs = (address - nBootROMBase) >> 3;
 	return DrvBootROM[offs + 0] | (DrvBootROM[offs + 1] << 8) | (DrvBootROM[offs + 2] << 16) | ((UINT32)DrvBootROM[offs + 3] << 24);
 }
 
 static void WolfUnitBootRomWrite32(UINT32 address, UINT32 data)
 {
-	UINT32 offs = (address - 0xff800000) >> 3;
+	UINT32 offs = (address - nBootROMBase) >> 3;
 	DrvBootROM[offs + 0] = data >> 0;
 	DrvBootROM[offs + 1] = data >> 8;
 	DrvBootROM[offs + 2] = data >> 16;
@@ -520,6 +531,12 @@ INT32 WolfUnitInit()
     if (nRet != 0)
         return 1;
 
+    struct BurnRomInfo ri;
+    BurnDrvGetRomInfo(&ri, 0);
+    if (ri.nLen * 2 > 0x800000)
+        return 1;
+    nBootROMBase = (UINT32)(0x100000000ULL - (UINT64)ri.nLen * 2 * 8);	// bit address
+
     if (strcmp(BurnDrvGetTextA(DRV_NAME), "umk3w") == 0 || strcmp(BurnDrvGetTextA(DRV_NAME), "umk3wp") == 0) {
         UMK3WBossAnimTablesInit();
     }
@@ -535,7 +552,8 @@ INT32 WolfUnitInit()
     for (INT32 i = 0; i < 16; i++) nIOShuffle[i] = i % 8;
 
 	wwfmania = (strstr(BurnDrvGetTextA(DRV_NAME), "wwfmania") ? 1 : 0);
-	is_umk3 = (strstr(BurnDrvGetTextA(DRV_NAME), "umk3") ? 1 : 0);
+	char *pszParent = BurnDrvGetTextA(DRV_PARENT);
+	is_umk3 = ((strstr(BurnDrvGetTextA(DRV_NAME), "umk3") || (pszParent && strstr(pszParent, "umk3"))) ? 1 : 0);
 
     Dcs2kInit(DCS_8K, MHz(10));
     Dcs2kMapSoundROM(DrvSoundROM, 0x1000000);
@@ -556,7 +574,7 @@ INT32 WolfUnitInit()
     TMS34010SetToShift(WolfUnitToShift);
     TMS34010SetFromShift(WolfUnitFromShift);
 
-    TMS34010MapMemory(DrvBootROM, 0xFF800000, 0xFFFFFFFF, MAP_READ);
+    TMS34010MapMemory(DrvBootROM, nBootROMBase, 0xFFFFFFFF, MAP_READ);
     TMS34010MapMemory(DrvRAM,     0x01000000, 0x013FFFFF, MAP_READ | MAP_WRITE);
 
     TMS34010SetHandlers(1, WolfUnitIoRead, WolfUnitIoWrite);
@@ -684,6 +702,7 @@ INT32 WolfUnitExit()
 	is_umk3 = 0;
 	is_umk3_patchable = 0;
 	is_umk3w_boss_patchable = 0;
+	nBootROMBase = 0xFF800000;
 
     return 0;
 }

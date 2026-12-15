@@ -1165,7 +1165,7 @@ static INT32 nPsxCdInfoValid = 0;
 
 static INT32 IsPsxCD()
 {
-	return (BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SONY_PSX;
+	return (BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SONY_PSX_CONSOLE;
 }
 
 INT32 PsxCDInfo_Init()

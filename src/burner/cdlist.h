@@ -28,7 +28,7 @@ static inline INT32 CDGameType()
 	if (nHardware == HARDWARE_SEGA_MEGACD) {
 		return CDGAME_SEGACD;
 	}
-	if (nHardware == HARDWARE_SONY_PSX) {
+	if (nHardware == HARDWARE_SONY_PSX_CONSOLE) {
 		return CDGAME_PSX;
 	}
 	return CDGAME_NONE;

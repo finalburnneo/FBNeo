@@ -1343,7 +1343,7 @@ static t_hw_Struct scrn_gamehw_cfg[] = {
 	{ "neogeocd",	{ HARDWARE_SNK_NEOCD, 0 } },
 	{ "pcecd",		{ HARDWARE_PCENGINE_PCE_CD, 0 } },
 	{ "segacd",		{ HARDWARE_SEGA_MEGACD, 0 } },
-	{ "psx",		{ HARDWARE_SONY_PSX, 0 } },
+	{ "psx",		{ HARDWARE_SONY_PSX_CONSOLE, 0 } },
 	{ "arcade",		{ ~0, 0 } }, // default, if not found above
 	{ "\0", { 0 } } // end
 };
@@ -1606,7 +1606,7 @@ static void QuitGame()
 bool BurnerDrvIsCDSystem()
 {
 	const UINT32 nHardware = BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK;
-	return (nHardware == HARDWARE_SNK_NEOCD || nHardware == HARDWARE_PCENGINE_PCE_CD || nHardware == HARDWARE_SEGA_MEGACD);
+	return (nHardware == HARDWARE_SNK_NEOCD || nHardware == HARDWARE_PCENGINE_PCE_CD || nHardware == HARDWARE_SEGA_MEGACD || nHardware == HARDWARE_SONY_PSX_CONSOLE);
 }
 
 static INT32 CDSystemGetDrvIndex(const TCHAR* pszDrvName)

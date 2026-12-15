@@ -8495,7 +8495,7 @@ struct BurnDriver BurnDrvSchamp = {
     "schamp", NULL, NULL, NULL, "1996",
     "Sonic Championship (USA)\0", NULL, "Sega", "Model 2B",
     NULL, NULL, NULL, NULL,
-    BDF_GAME_WORKING, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, 0,
+    BDF_GAME_WORKING, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_SONIC,
     NULL, schampRomInfo, schampRomName, NULL, NULL, NULL, NULL, SchampInputInfo, Vf2DIPInfo,
     FvipersInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
     496, 384, 4, 3
@@ -8537,7 +8537,7 @@ struct BurnDriver BurnDrvSfight = {
     "sfight", "schamp", NULL, NULL, "1996",
     "Sonic the Fighters (Japan)\0", NULL, "Sega", "Model 2B",
     NULL, NULL, NULL, NULL,
-    BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, 0,
+    BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_SONIC,
     NULL, sfightRomInfo, sfightRomName, NULL, NULL, NULL, NULL, SchampInputInfo, Vf2DIPInfo,
     FvipersInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x2000,
     496, 384, 4, 3

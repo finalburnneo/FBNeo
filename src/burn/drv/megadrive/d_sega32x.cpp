@@ -187,7 +187,7 @@ struct BurnDriver BurnDrvs32x_chaotix = {
 	"s32x_chaotix", NULL, NULL, NULL, "1995",
 	"Knuckles' Chaotix (Japan, USA)\0", NULL, "Sega", "Sega 32X",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_32X, GBF_PLATFORM, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SEGA_32X, GBF_PLATFORM, FBF_SONIC,
 	S32XGetZipName, s32x_chaotixRomInfo, s32x_chaotixRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
 	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -738,7 +738,7 @@ struct BurnDriver BurnDrvs32x_sonic = {
 	"s32x_sonic", NULL, NULL, NULL, "2007",
 	"Sonic the Hedgehog (World)\0", NULL, "<unknown>", "Sega 32X",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_32X, GBF_PLATFORM, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_32X, GBF_PLATFORM, FBF_SONIC,
 	S32XGetZipName, s32x_sonicRomInfo, s32x_sonicRomName, NULL, NULL, NULL, NULL, S32XInputInfo, S32XDIPInfo,
 	MegadriveInit32X, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3

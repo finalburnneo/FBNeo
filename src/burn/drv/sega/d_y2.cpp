@@ -3300,7 +3300,7 @@ struct BurnDriver BurnDrvKof2002um = {
 	"kof2002um", NULL, "systemy2", NULL, "2009",
 	"The King of Fighters - Fuchou Zhi Lu (Chinese/English)\0", NULL, "SNK Playmore / New Channel", "System Board Y2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_KOF,
 	NULL, kof2002umRomInfo, kof2002umRomName, kof2002umHDDInfo, kof2002umHDDName, NULL, NULL, Y2InputInfo, Y2DIPInfo,
 	kof2002umInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0,
 	640, 480, 4, 3
@@ -3333,7 +3333,7 @@ struct BurnDriver BurnDrvKof2002umj = {
 	"kof2002umj", "kof2002um", "systemy2", NULL, "2009",
 	"The King of Fighters 2002 - Unlimited Match (Japanese/English)\0", NULL, "SNK Playmore", "System Board Y2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_KOF,
 	NULL, kof2002umjRomInfo, kof2002umjRomName, kof2002umjHDDInfo, kof2002umjHDDName, NULL, NULL, Y2InputInfo, Y2DIPInfo,
 	kof2002umjInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0,
 	640, 480, 4, 3

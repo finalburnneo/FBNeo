@@ -719,7 +719,7 @@ struct BurnDriver BurnDrvPsx = {
 	"psx", NULL, NULL, NULL, "1994",
 	"Sony PlayStation\0", "System - media selected separately", "Sony", "PlayStation",
 	NULL, NULL, NULL, NULL,
-	BDF_BOARDROM, 2, HARDWARE_SONY_PSX_CONSOLE, GBF_BIOS, 0,
+	BDF_GAME_WORKING | BDF_BOARDROM, 2, HARDWARE_SONY_PSX_CONSOLE, GBF_BIOS, 0,
 	NULL, psxRomInfo, psxRomName, NULL, NULL, NULL, NULL, PsxInputInfo, PsxDIPInfo,
 	PsxDrvInit, PsxDrvExit, PsxDrvFrame, PsxDrvDraw, PsxDrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3

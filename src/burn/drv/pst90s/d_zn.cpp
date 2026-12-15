@@ -3719,7 +3719,7 @@ struct BurnDriver BurnDrvSfex = {
 	"sfex", NULL, "coh1000c", NULL, "1996",
 	"Street Fighter EX (Europe 961219)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexRomInfo, sfexRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -3774,7 +3774,7 @@ struct BurnDriver BurnDrvSfexu = {
 	"sfexu", "sfex", "coh1000c", NULL, "1996",
 	"Street Fighter EX (USA 961219)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexuRomInfo, sfexuRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexuInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -3829,7 +3829,7 @@ struct BurnDriver BurnDrvSfexa = {
 	"sfexa", "sfex", "coh1000c", NULL, "1996",
 	"Street Fighter EX (Asia 961219)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexaRomInfo, sfexaRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexaInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -3884,7 +3884,7 @@ struct BurnDriver BurnDrvSfexj = {
 	"sfexj", "sfex", "coh1000c", NULL, "1996",
 	"Street Fighter EX (Japan 961130)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexjRomInfo, sfexjRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexjInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -3939,7 +3939,7 @@ struct BurnDriver BurnDrvSfexp = {
 	"sfexp", NULL, "coh1000c", NULL, "1997",
 	"Street Fighter EX Plus (USA 970407)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexpRomInfo, sfexpRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexpInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -3994,7 +3994,7 @@ struct BurnDriver BurnDrvSfexpu1 = {
 	"sfexpu1", "sfexp", "coh1000c", NULL, "1997",
 	"Street Fighter EX Plus (USA 970311)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexpu1RomInfo, sfexpu1RomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexpu1Init, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -4049,7 +4049,7 @@ struct BurnDriver BurnDrvSfexpj = {
 	"sfexpj", "sfexp", "coh1000c", NULL, "1997",
 	"Street Fighter EX Plus (Japan 970407)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexpjRomInfo, sfexpjRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexpjInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -4104,7 +4104,7 @@ struct BurnDriver BurnDrvSfexpj1 = {
 	"sfexpj1", "sfexp", "coh1000c", NULL, "1997",
 	"Street Fighter EX Plus (Japan 970311)\0", NULL, "Capcom / Arika", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfexpj1RomInfo, sfexpj1RomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bBiosDIPInfo,
 	sfexpj1Init, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -5374,7 +5374,7 @@ struct BurnDriver BurnDrvAerofgts = {
 	"aerofgts", NULL, "coh1002v", NULL, "1996",
 	"Aero Fighters Special (USA)\0", NULL, "McO'River, Inc.", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, FBF_SONICWI,
 	NULL, aerofgtsRomInfo, aerofgtsRomName, NULL, NULL, NULL, NULL, AerofgtsInputInfo, AerofgtsDIPInfo,
 	aerofgtsInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	240, 320, 3, 4
@@ -5429,7 +5429,7 @@ struct BurnDriver BurnDrvAerofgtst = {
 	"aerofgtst", "aerofgts", "coh1002v", NULL, "1996",
 	"Aero Fighters Special (Taiwan)\0", NULL, "Video System Co.", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, FBF_SONICWI,
 	NULL, aerofgtstRomInfo, aerofgtstRomName, NULL, NULL, NULL, NULL, AerofgtsInputInfo, AerofgtsDIPInfo,
 	aerofgtstInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	240, 320, 3, 4
@@ -5484,7 +5484,7 @@ struct BurnDriver BurnDrvSncwgltd = {
 	"sncwgltd", "aerofgts", "coh1002v", NULL, "1996",
 	"Sonic Wings Limited (Japan)\0", NULL, "Video System Co.", "ZN-1",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, FBF_SONICWI,
 	NULL, sncwgltdRomInfo, sncwgltdRomName, NULL, NULL, NULL, NULL, AerofgtsInputInfo, AerofgtsDIPInfo,
 	sncwgltdInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	240, 320, 3, 4
@@ -6217,7 +6217,7 @@ struct BurnDriver BurnDrvSfex2 = {
 	"sfex2", NULL, "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (Europe 980312)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2RomInfo, sfex2RomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2Init, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6268,7 +6268,7 @@ struct BurnDriver BurnDrvSfex2u = {
 	"sfex2u", "sfex2", "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (USA 980526)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2uRomInfo, sfex2uRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2uInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6319,7 +6319,7 @@ struct BurnDriver BurnDrvSfex2u1 = {
 	"sfex2u1", "sfex2", "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (USA 980312)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2u1RomInfo, sfex2u1RomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2u1Init, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6370,7 +6370,7 @@ struct BurnDriver BurnDrvSfex2a = {
 	"sfex2a", "sfex2", "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (Asia 980312)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2aRomInfo, sfex2aRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2aInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6421,7 +6421,7 @@ struct BurnDriver BurnDrvSfex2h = {
 	"sfex2h", "sfex2", "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (Hispanic 980312)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2hRomInfo, sfex2hRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2hInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6472,7 +6472,7 @@ struct BurnDriver BurnDrvSfex2j = {
 	"sfex2j", "sfex2", "coh3002c", NULL, "1998",
 	"Street Fighter EX2 (Japan 980312)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2jRomInfo, sfex2jRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2jInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -6951,7 +6951,7 @@ struct BurnDriver BurnDrvSfex2p = {
 	"sfex2p", NULL, "coh3002c", NULL, "1999",
 	"Street Fighter EX2 Plus (Europe 990611)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2pRomInfo, sfex2pRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2pInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -7006,7 +7006,7 @@ struct BurnDriver BurnDrvSfex2pu = {
 	"sfex2pu", "sfex2p", "coh3002c", NULL, "1999",
 	"Street Fighter EX2 Plus (USA 990611)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2puRomInfo, sfex2puRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2puInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -7061,7 +7061,7 @@ struct BurnDriver BurnDrvSfex2pa = {
 	"sfex2pa", "sfex2p", "coh3002c", NULL, "1999",
 	"Street Fighter EX2 Plus (Asia 990611)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2paRomInfo, sfex2paRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2paInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -7116,7 +7116,7 @@ struct BurnDriver BurnDrvSfex2ph = {
 	"sfex2ph", "sfex2p", "coh3002c", NULL, "1999",
 	"Street Fighter EX2 Plus (Hispanic 990611)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2phRomInfo, sfex2phRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2phInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
@@ -7171,7 +7171,7 @@ struct BurnDriver BurnDrvSfex2pj = {
 	"sfex2pj", "sfex2p", "coh3002c", NULL, "1999",
 	"Street Fighter EX2 Plus (Japan 990611)\0", NULL, "Capcom / Arika", "ZN-2",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, FBF_SF,
 	NULL, sfex2pjRomInfo, sfex2pjRomName, NULL, NULL, NULL, NULL, Capcom6bInputInfo, Capcom6bDIPInfo,
 	sfex2pjInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3

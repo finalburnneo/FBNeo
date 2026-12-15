@@ -1039,7 +1039,7 @@ struct BurnDriver BurnDrvTekken3 = {
 	"tekken3", NULL, NULL, NULL, "1997",
 	"Tekken 3 (World, TET2/VER.E1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3RomInfo, tekken3RomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1093,7 +1093,7 @@ struct BurnDriver BurnDrvTekken3a = {
 	"tekken3a", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (World, TET2/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3aRomInfo, tekken3aRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3aInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1147,7 +1147,7 @@ struct BurnDriver BurnDrvTekken3b = {
 	"tekken3b", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (World, TET2/VER.B)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3bRomInfo, tekken3bRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3bInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1201,7 +1201,7 @@ struct BurnDriver BurnDrvTekken3c = {
 	"tekken3c", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (World, TET2/VER.C)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3cRomInfo, tekken3cRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3cInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1255,7 +1255,7 @@ struct BurnDriver BurnDrvTekken3d = {
 	"tekken3d", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (World, TET2/VER.D)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3dRomInfo, tekken3dRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3dInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1309,7 +1309,7 @@ struct BurnDriver BurnDrvTekken3ua = {
 	"tekken3ua", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (US, TET3/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3uaRomInfo, tekken3uaRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3uaInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1363,7 +1363,7 @@ struct BurnDriver BurnDrvTekken3ud = {
 	"tekken3ud", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (US, TET3/VER.D)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3udRomInfo, tekken3udRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3udInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1417,7 +1417,7 @@ struct BurnDriver BurnDrvTekken3ja = {
 	"tekken3ja", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (Japan, TET1/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3jaRomInfo, tekken3jaRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3jaInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1471,7 +1471,7 @@ struct BurnDriver BurnDrvTekken3jd = {
 	"tekken3jd", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (Japan, TET1/VER.D)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3jdRomInfo, tekken3jdRomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3jdInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1525,7 +1525,7 @@ struct BurnDriver BurnDrvTekken3je1 = {
 	"tekken3je1", "tekken3", NULL, NULL, "1997",
 	"Tekken 3 (Japan, TET1/VER.E1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken3je1RomInfo, tekken3je1RomName, NULL, NULL, NULL, NULL, Tekken3InputInfo, Namcos12_Tekken3DIPInfo,
 	tekken3je1Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1569,7 +1569,7 @@ struct BurnDriver BurnDrvLbgrande = {
 	"lbgrande", NULL, NULL, NULL, "1997",
 	"Libero Grande (World, LG2/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SPORTSFOOTBALL, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSFOOTBALL, 0,
 	NULL, lbgrandeRomInfo, lbgrandeRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	lbgrandeInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1611,7 +1611,7 @@ struct BurnDriver BurnDrvToukon3 = {
 	"toukon3", NULL, NULL, NULL, "1997",
 	"Shin Nihon Pro Wrestling Toukon Retsuden 3 Arcade Edition (Japan, TR1/VER.A)\0", NULL, "Namco / Tomy", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, toukon3RomInfo, toukon3RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	toukon3Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1657,7 +1657,7 @@ struct BurnDriver BurnDrvSoulclbr = {
 	"soulclbr", NULL, NULL, NULL, "1998",
 	"Soul Calibur (World, SOC12/VER.A2)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrRomInfo, soulclbrRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1703,7 +1703,7 @@ struct BurnDriver BurnDrvSoulclbrab = {
 	"soulclbrab", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (Asia, SOC14/VER.B)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrabRomInfo, soulclbrabRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrabInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1749,7 +1749,7 @@ struct BurnDriver BurnDrvSoulclbrac = {
 	"soulclbrac", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (Asia, SOC14/VER.C)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbracRomInfo, soulclbracRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbracInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1795,7 +1795,7 @@ struct BurnDriver BurnDrvSoulclbrub = {
 	"soulclbrub", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (US, SOC13/VER.B)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrubRomInfo, soulclbrubRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrubInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1841,7 +1841,7 @@ struct BurnDriver BurnDrvSoulclbruc = {
 	"soulclbruc", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (US, SOC13/VER.C)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrucRomInfo, soulclbrucRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrucInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1887,7 +1887,7 @@ struct BurnDriver BurnDrvSoulclbrja2 = {
 	"soulclbrja2", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (Japan, SOC11/VER.A2)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrja2RomInfo, soulclbrja2RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrja2Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1933,7 +1933,7 @@ struct BurnDriver BurnDrvSoulclbrjb = {
 	"soulclbrjb", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (Japan, SOC11/VER.B)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrjbRomInfo, soulclbrjbRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrjbInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1979,7 +1979,7 @@ struct BurnDriver BurnDrvSoulclbrjc = {
 	"soulclbrjc", "soulclbr", NULL, NULL, "1998",
 	"Soul Calibur (Japan, SOC11/VER.C)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, soulclbrjcRomInfo, soulclbrjcRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	soulclbrjcInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2031,7 +2031,7 @@ struct BurnDriver BurnDrvEhrgeiz = {
 	"ehrgeiz", NULL, NULL, NULL, "1998",
 	"Ehrgeiz (World, EG2/VER.A)\0", NULL, "Square / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, ehrgeizRomInfo, ehrgeizRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	ehrgeizInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2083,7 +2083,7 @@ struct BurnDriver BurnDrvEhrgeizua = {
 	"ehrgeizua", "ehrgeiz", NULL, NULL, "1998",
 	"Ehrgeiz (US, EG3/VER.A)\0", NULL, "Square / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, ehrgeizuaRomInfo, ehrgeizuaRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	ehrgeizuaInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2135,7 +2135,7 @@ struct BurnDriver BurnDrvEhrgeizja = {
 	"ehrgeizja", "ehrgeiz", NULL, NULL, "1998",
 	"Ehrgeiz (Japan, EG1/VER.A)\0", NULL, "Square / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, ehrgeizjaRomInfo, ehrgeizjaRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	ehrgeizjaInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2185,7 +2185,7 @@ struct BurnDriver BurnDrvSws98 = {
 	"sws98", NULL, NULL, NULL, "1998",
 	"Super World Stadium '98 (Japan, SS81/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SPORTSMISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSMISC, 0,
 	NULL, sws98RomInfo, sws98RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	sws98Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2233,7 +2233,7 @@ struct BurnDriver BurnDrvMdhorse = {
 	"mdhorse", NULL, NULL, NULL, "1998",
 	"Derby Quiz My Dream Horse (Japan, MDH1/VER.A2)\0", NULL, "MOSS / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_QUIZ, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_QUIZ, 0,
 	NULL, mdhorseRomInfo, mdhorseRomName, NULL, NULL, NULL, NULL, MdhorseInputInfo, Namcos12_MdhorseDIPInfo,
 	mdhorseInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2287,7 +2287,7 @@ struct BurnDriver BurnDrvTenkomor = {
 	"tenkomor", NULL, NULL, NULL, "1998",
 	"Tenkomori Shooting (World, TKM2/VER.A1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, tenkomorRomInfo, tenkomorRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tenkomorInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	480, 640, 3, 4
@@ -2341,7 +2341,7 @@ struct BurnDriver BurnDrvTenkomorja1 = {
 	"tenkomorja1", "tenkomor", NULL, NULL, "1998",
 	"Tenkomori Shooting (Japan, TKM1/VER.A1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, tenkomorja1RomInfo, tenkomorja1RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tenkomorja1Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	480, 640, 3, 4
@@ -2393,7 +2393,7 @@ struct BurnDriver BurnDrvFgtlayer = {
 	"fgtlayer", NULL, NULL, NULL, "1998",
 	"Fighting Layer (Asia, FTL3/VER.A)\0", NULL, "Arika / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, fgtlayerRomInfo, fgtlayerRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	fgtlayerInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2445,7 +2445,7 @@ struct BurnDriver BurnDrvFgtlayerja = {
 	"fgtlayerja", "fgtlayer", NULL, NULL, "1998",
 	"Fighting Layer (Japan, FTL0/VER.A)\0", NULL, "Arika / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, fgtlayerjaRomInfo, fgtlayerjaRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	fgtlayerjaInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2495,7 +2495,7 @@ struct BurnDriver BurnDrvPacapp = {
 	"pacapp", NULL, NULL, NULL, "1998",
 	"Paca Paca Passion (Japan, PPP1/VER.A2)\0", NULL, "Produce / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_ACTION, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_ACTION, 0,
 	NULL, pacappRomInfo, pacappRomName, NULL, NULL, NULL, NULL, PacappInputInfo, Namcos12_PacappDIPInfo,
 	pacappInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2536,7 +2536,7 @@ struct BurnDriver BurnDrvPtblank2 = {
 	"ptblank2", NULL, NULL, NULL, "1999",
 	"Point Blank 2 (World, GNB5/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank2RomInfo, ptblank2RomName, NULL, NULL, NULL, NULL, Ptblank2InputInfo, Namcos12_Ptblank2DIPInfo,
 	ptblank2Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2577,7 +2577,7 @@ struct BurnDriver BurnDrvGunbarl = {
 	"gunbarl", "ptblank2", NULL, NULL, "1999",
 	"Gunbarl (Japan, GNB4/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, gunbarlRomInfo, gunbarlRomName, NULL, NULL, NULL, NULL, Ptblank2InputInfo, Namcos12_Ptblank2DIPInfo,
 	gunbarlInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2627,7 +2627,7 @@ struct BurnDriver BurnDrvSws99 = {
 	"sws99", NULL, NULL, NULL, "1999",
 	"Super World Stadium '99 (Japan, SS91/VER.A3)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SPORTSMISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSMISC, 0,
 	NULL, sws99RomInfo, sws99RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	sws99Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2685,7 +2685,7 @@ struct BurnDriver BurnDrvTektagt = {
 	"tektagt", NULL, NULL, NULL, "1999",
 	"Tekken Tag Tournament (World, TEG2/VER.C1, set 1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tektagtRomInfo, tektagtRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tektagtInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2755,7 +2755,7 @@ struct BurnDriver BurnDrvTektagtc1a = {
 	"tektagtc1a", "tektagt", NULL, NULL, "1999",
 	"Tekken Tag Tournament (World, TEG2/VER.C1, set 2)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tektagtc1aRomInfo, tektagtc1aRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tektagtc1aInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2813,7 +2813,7 @@ struct BurnDriver BurnDrvTektagtub = {
 	"tektagtub", "tektagt", NULL, NULL, "1999",
 	"Tekken Tag Tournament (US, TEG3/VER.B)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tektagtubRomInfo, tektagtubRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tektagtubInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2871,7 +2871,7 @@ struct BurnDriver BurnDrvTektagtuc1 = {
 	"tektagtuc1", "tektagt", NULL, NULL, "1999",
 	"Tekken Tag Tournament (US, TEG3/VER.C1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tektagtuc1RomInfo, tektagtuc1RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tektagtuc1Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2929,7 +2929,7 @@ struct BurnDriver BurnDrvTektagtjc1 = {
 	"tektagtjc1", "tektagt", NULL, NULL, "1999",
 	"Tekken Tag Tournament (Japan, TEG1/VER.C1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tektagtjc1RomInfo, tektagtjc1RomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Namcos12_Namcos12DIPInfo,
 	tektagtjc1Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2969,7 +2969,7 @@ struct BurnDriver BurnDrvGhlpanic = {
 	"ghlpanic", NULL, NULL, NULL, "1999",
 	"Ghoul Panic (World, OB2/VER.A)\0", NULL, "Eighting / Raizing / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ghlpanicRomInfo, ghlpanicRomName, NULL, NULL, NULL, NULL, Ptblank2InputInfo, Namcos12_Ptblank2DIPInfo,
 	ghlpanicInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3009,7 +3009,7 @@ struct BurnDriver BurnDrvOhbakyuun = {
 	"ohbakyuun", "ghlpanic", NULL, NULL, "1999",
 	"Oh! Bakyuuun (Japan, OB1/VER.A)\0", NULL, "Eighting / Raizing / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ohbakyuunRomInfo, ohbakyuunRomName, NULL, NULL, NULL, NULL, Ptblank2InputInfo, Namcos12_Ptblank2DIPInfo,
 	ohbakyuunInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3053,7 +3053,7 @@ struct BurnDriver BurnDrvPacapp2 = {
 	"pacapp2", NULL, NULL, NULL, "1999",
 	"Paca Paca Passion 2 (Japan, PKS1/VER.A)\0", NULL, "Produce / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_ACTION, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_ACTION, 0,
 	NULL, pacapp2RomInfo, pacapp2RomName, NULL, NULL, NULL, NULL, Pacapp2InputInfo, Namcos12_Pacapp2DIPInfo,
 	pacapp2Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3093,7 +3093,7 @@ struct BurnDriver BurnDrvMrdrillr = {
 	"mrdrillr", NULL, NULL, NULL, "1999",
 	"Mr. Driller (US, DRI3/VER.A2)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrillrRomInfo, mrdrillrRomName, NULL, NULL, NULL, NULL, MrdrillrInputInfo, Lbgrande_MrdrillrDIPInfo,
 	mrdrillrInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3133,7 +3133,7 @@ struct BurnDriver BurnDrvMrdrillrja2 = {
 	"mrdrillrja2", "mrdrillr", NULL, NULL, "1999",
 	"Mr. Driller (Japan, DRI1/VER.A2)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrillrja2RomInfo, mrdrillrja2RomName, NULL, NULL, NULL, NULL, MrdrillrInputInfo, Lbgrande_MrdrillrDIPInfo,
 	mrdrillrja2Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3181,7 +3181,7 @@ struct BurnDriver BurnDrvKaiunqz = {
 	"kaiunqz", NULL, NULL, NULL, "1999",
 	"Kaiun Quiz (Japan, KW1/VER.A)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_QUIZ, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_QUIZ, 0,
 	NULL, kaiunqzRomInfo, kaiunqzRomName, NULL, NULL, NULL, NULL, MdhorseInputInfo, Namcos12_MdhorseDIPInfo,
 	kaiunqzInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3225,7 +3225,7 @@ struct BurnDriver BurnDrvPacappsp = {
 	"pacappsp", NULL, NULL, NULL, "1999",
 	"Paca Paca Passion Special (Japan, PSP1/VER.A)\0", NULL, "Produce / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_ACTION, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_ACTION, 0,
 	NULL, pacappspRomInfo, pacappspRomName, NULL, NULL, NULL, NULL, Pacapp2InputInfo, Namcos12_Pacapp2DIPInfo,
 	pacappspInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3265,7 +3265,7 @@ struct BurnDriver BurnDrvAquarush = {
 	"aquarush", NULL, NULL, NULL, "1999",
 	"Aqua Rush (Japan, AQ1/VER.A1)\0", NULL, "Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, aquarushRomInfo, aquarushRomName, NULL, NULL, NULL, NULL, Namcos12InputInfo, Lbgrande_Namcos12DIPInfo,
 	aquarushInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3327,7 +3327,7 @@ struct BurnDriver BurnDrvGolgo13 = {
 	"golgo13", NULL, NULL, NULL, "1999",
 	"Golgo 13 (Japan, GLG1/VER.A)\0", NULL, "Eighting / Raizing / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, golgo13RomInfo, golgo13RomName, NULL, NULL, NULL, NULL, Golgo13InputInfo, Golgo13_Golgo13DIPInfo,
 	golgo13Init, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3389,7 +3389,7 @@ struct BurnDriver BurnDrvG13knd = {
 	"g13knd", NULL, NULL, NULL, "2000",
 	"Golgo 13 Kiseki no Dandou (Japan, GLS1/VER.A)\0", NULL, "Eighting / Raizing / Namco", "System 12",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, g13kndRomInfo, g13kndRomName, NULL, NULL, NULL, NULL, Golgo13InputInfo, Golgo13_Golgo13DIPInfo,
 	g13kndInit, S12Exit, S12Frame, S12Draw, S12Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3

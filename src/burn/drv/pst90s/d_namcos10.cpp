@@ -2119,7 +2119,7 @@ struct BurnDriver BurnDrvMrdrilr2 = {
 	"mrdrilr2", NULL, NULL, NULL, "2000",
 	"Mr. Driller 2 (World, DR22 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrilr2RomInfo, mrdrilr2RomName, NULL, NULL, NULL, NULL, Mrdrilr2InputInfo, Mrdrilr2DIPInfo,
 	mrdrilr2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2141,7 +2141,7 @@ struct BurnDriver BurnDrvMrdrilr2j = {
 	"mrdrilr2j", "mrdrilr2", NULL, NULL, "2000",
 	"Mr. Driller 2 (Japan, DR21 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrilr2jRomInfo, mrdrilr2jRomName, NULL, NULL, NULL, NULL, Mrdrilr2InputInfo, Mrdrilr2DIPInfo,
 	mrdrilr2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2163,7 +2163,7 @@ struct BurnDriver BurnDrvMrdrilr2u = {
 	"mrdrilr2u", "mrdrilr2", NULL, NULL, "2000",
 	"Mr. Driller 2 (US, DR23 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrilr2uRomInfo, mrdrilr2uRomName, NULL, NULL, NULL, NULL, Mrdrilr2InputInfo, Mrdrilr2DIPInfo,
 	mrdrilr2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2218,7 +2218,7 @@ struct BurnDriver BurnDrvGahaha = {
 	"gahaha", NULL, NULL, NULL, "2000",
 	"GAHAHA Ippatsudou (World, GID2 Ver.A)\0", NULL, "Namco / Metro", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_MISC, 0,
 	NULL, gahahaRomInfo, gahahaRomName, NULL, NULL, NULL, NULL, GahahaInputInfo, GahahaDIPInfo,
 	gahahaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2271,7 +2271,7 @@ struct BurnDriver BurnDrvPtblank3 = {
 	"ptblank3", NULL, NULL, NULL, "2000",
 	"Point Blank 3 (World, GNN2 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank3RomInfo, ptblank3RomName, NULL, NULL, NULL, NULL, Ptblank3InputInfo, Ptblank3DIPInfo,
 	ptblank3Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2293,7 +2293,7 @@ struct BurnDriver BurnDrvGunbalina = {
 	"gunbalina", "ptblank3", NULL, NULL, "2000",
 	"Gunbalina (Japan, GNN1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, gunbalinaRomInfo, gunbalinaRomName, NULL, NULL, NULL, NULL, Ptblank3InputInfo, Ptblank3DIPInfo,
 	ptblank3Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2347,7 +2347,7 @@ struct BurnDriver BurnDrvGahaha2 = {
 	"gahaha2", NULL, NULL, NULL, "2001",
 	"GAHAHA Ippatsudou 2 (Japan, GIS1 Ver.A)\0", NULL, "Namco / Metro", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_MISC, 0,
 	NULL, gahaha2RomInfo, gahaha2RomName, NULL, NULL, NULL, NULL, GahahaInputInfo, GahahaDIPInfo,
 	gahaha2Init, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2396,7 +2396,7 @@ struct BurnDriver BurnDrvGjspace = {
 	"gjspace", NULL, NULL, NULL, "2001",
 	"GekiToride-Jong Space (10011 Ver.A)\0", NULL, "Namco / Metro", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, gjspaceRomInfo, gjspaceRomName, NULL, NULL, NULL, NULL, Namcos10_3bInputInfo, GjspaceDIPInfo,
 	gjspaceInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2450,7 +2450,7 @@ struct BurnDriver BurnDrvKnpuzzle = {
 	"knpuzzle", NULL, NULL, NULL, "2001",
 	"Kotoba no Puzzle Mojipittan (Japan, KPM1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, knpuzzleRomInfo, knpuzzleRomName, NULL, NULL, NULL, NULL, Namcos10InputInfo, Namcos10DIPInfo,
 	knpuzzleInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2513,7 +2513,7 @@ struct BurnDriver BurnDrvMrdrilrg = {
 	"mrdrilrg", NULL, NULL, NULL, "2001",
 	"Mr. Driller G (Japan, DRG1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, mrdrilrgRomInfo, mrdrilrgRomName, NULL, NULL, NULL, NULL, Mrdrilr2InputInfo, Mrdrilr2DIPInfo,
 	mrdrilrgInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2569,7 +2569,7 @@ struct BurnDriver BurnDrvChocovdr = {
 	"chocovdr", NULL, NULL, NULL, "2002",
 	"Uchuu Daisakusen: Chocovader Contactee (Japan, CVC1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, chocovdrRomInfo, chocovdrRomName, NULL, NULL, NULL, NULL, Namcos10InputInfo, Namcos10DIPInfo,
 	chocovdrInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2623,7 +2623,7 @@ struct BurnDriver BurnDrvGamshara = {
 	"gamshara", NULL, NULL, NULL, "2002",
 	"Gamshara (20020912A / 10021 Ver.A)\0", NULL, "Mitchell", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, gamsharaRomInfo, gamsharaRomName, NULL, NULL, NULL, NULL, Namcos10_3bInputInfo, GamsharaDIPInfo,
 	gamsharaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2644,7 +2644,7 @@ struct BurnDriver BurnDrvGamsharao = {
 	"gamsharao", "gamshara", NULL, NULL, "2002",
 	"Gamshara (20020716A / 10021 Ver.A)\0", NULL, "Mitchell", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, gamsharaoRomInfo, gamsharaoRomName, NULL, NULL, NULL, NULL, Namcos10_3bInputInfo, GamsharaDIPInfo,
 	gamsharaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2706,7 +2706,7 @@ struct BurnDriver BurnDrvPanikuru = {
 	"panikuru", NULL, NULL, NULL, "2002",
 	"Panikuru Panekuru (Japan, PPA1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, panikuruRomInfo, panikuruRomName, NULL, NULL, NULL, NULL, Namcos10InputInfo, Namcos10DIPInfo,
 	panikuruInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2759,7 +2759,7 @@ struct BurnDriver BurnDrvStartrgn = {
 	"startrgn", NULL, NULL, NULL, "2002",
 	"Star Trigon (Japan, STT1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, startrgnRomInfo, startrgnRomName, NULL, NULL, NULL, NULL, StartrgnInputInfo, StartrgnDIPInfo,
 	startrgnInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2812,7 +2812,7 @@ struct BurnDriver BurnDrvKonotako = {
 	"konotako", NULL, NULL, NULL, "2003",
 	"Kono e Tako (10021 Ver.A)\0", NULL, "Mitchell", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, konotakoRomInfo, konotakoRomName, NULL, NULL, NULL, NULL, KonotakoInputInfo, KonotakoDIPInfo,
 	konotakoInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2871,7 +2871,7 @@ struct BurnDriver BurnDrvG13jnr = {
 	"g13jnr", NULL, NULL, NULL, "2001",
 	"Golgo 13: Juusei no Requiem (Japan, GLT1 VER.A)\0", NULL, "Eighting / Raizing / Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, g13jnrRomInfo, g13jnrRomName, NULL, NULL, NULL, NULL, G13jnrInputInfo, G13jnrDIPInfo,
 	g13jnrInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2930,7 +2930,7 @@ struct BurnDriver BurnDrvNicetsuk = {
 	"nicetsuk", NULL, NULL, NULL, "2002",
 	"Tsukkomi Yousei Gips Nice Tsukkomi (NTK1 Ver.A)\0", NULL, "Namco / Metro", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_MISC, 0,
 	NULL, nicetsukRomInfo, nicetsukRomName, NULL, NULL, NULL, NULL, NicetsukInputInfo, NicetsukDIPInfo,
 	nicetsukInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -3005,7 +3005,7 @@ struct BurnDriver BurnDrvSquizchs = {
 	"squizchs", NULL, NULL, NULL, "2003",
 	"Seishun-Quiz Colorful High School (CHS1 Ver.A)\0", NULL, "Namco", "System 10",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_QUIZ, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_QUIZ, 0,
 	NULL, squizchsRomInfo, squizchsRomName, NULL, NULL, NULL, NULL, SquizchsInputInfo, SquizchsDIPInfo,
 	squizchsInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3

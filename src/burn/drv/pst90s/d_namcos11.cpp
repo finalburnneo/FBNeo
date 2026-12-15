@@ -903,7 +903,7 @@ struct BurnDriver BurnDrvnamcoc76 = {
 	"namcoc76", NULL, NULL, NULL, "1994",
 	"Namco C76 (M37702) (Bios)\0", "BIOS only", "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_BOARDROM, 0, HARDWARE_MISC_POST90S, GBF_BIOS, 0,
+	BDF_BOARDROM, 0, HARDWARE_SONY_PSX_ARCADE, GBF_BIOS, 0,
 	NULL, namcoc76RomInfo, namcoc76RomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	namcoc76Init, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -954,7 +954,7 @@ struct BurnDriver BurnDrvTekken = {
 	"tekken", NULL, "namcoc76", NULL, "1994",
 	"Tekken (World, TE2/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekkenRomInfo, tekkenRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekkenInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1005,7 +1005,7 @@ struct BurnDriver BurnDrvTekkenb = {
 	"tekkenb", "tekken", "namcoc76", NULL, "1994",
 	"Tekken (World, TE2/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekkenbRomInfo, tekkenbRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekkenbInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1056,7 +1056,7 @@ struct BurnDriver BurnDrvTekkenac = {
 	"tekkenac", "tekken", "namcoc76", NULL, "1994",
 	"Tekken (Asia, TE4/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekkenacRomInfo, tekkenacRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekkenacInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1107,7 +1107,7 @@ struct BurnDriver BurnDrvTekkenjb = {
 	"tekkenjb", "tekken", "namcoc76", NULL, "1994",
 	"Tekken (Japan, TE1/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekkenjbRomInfo, tekkenjbRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekkenjbInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1162,7 +1162,7 @@ struct BurnDriver BurnDrvTekken2 = {
 	"tekken2", NULL, "namcoc76", NULL, "1996",
 	"Tekken 2 Ver.B (World, TES2/VER.D)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2RomInfo, tekken2RomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2Init, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1217,7 +1217,7 @@ struct BurnDriver BurnDrvTekken2b = {
 	"tekken2b", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 Ver.B (World, TES2/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2bRomInfo, tekken2bRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2bInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1272,7 +1272,7 @@ struct BurnDriver BurnDrvTekken2ud = {
 	"tekken2ud", "tekken2", "namcoc76", NULL, "1996",
 	"Tekken 2 Ver.B (US, TES3/VER.D)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2udRomInfo, tekken2udRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2udInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1327,7 +1327,7 @@ struct BurnDriver BurnDrvTekken2ub = {
 	"tekken2ub", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 Ver.B (US, TES3/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2ubRomInfo, tekken2ubRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2ubInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1382,7 +1382,7 @@ struct BurnDriver BurnDrvTekken2jc = {
 	"tekken2jc", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 Ver.B (Japan, TES1/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2jcRomInfo, tekken2jcRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2jcInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1437,7 +1437,7 @@ struct BurnDriver BurnDrvTekken2jb = {
 	"tekken2jb", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 Ver.B (Japan, TES1/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2jbRomInfo, tekken2jbRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2jbInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1492,7 +1492,7 @@ struct BurnDriver BurnDrvTekken2a = {
 	"tekken2a", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 (World, TES2/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2aRomInfo, tekken2aRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2aInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1547,7 +1547,7 @@ struct BurnDriver BurnDrvTekken2ua = {
 	"tekken2ua", "tekken2", "namcoc76", NULL, "1995",
 	"Tekken 2 (US, TES3/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, tekken2uaRomInfo, tekken2uaRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	tekken2uaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1603,7 +1603,7 @@ struct BurnDriver BurnDrvSouledge = {
 	"souledge", NULL, "namcoc76", NULL, "1996",
 	"Soul Edge Ver. II (Asia, SO4/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, souledgeRomInfo, souledgeRomName, NULL, NULL, NULL, NULL, SouledgeInputInfo, SouledgeDIPInfo,
 	souledgeInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1659,7 +1659,7 @@ struct BurnDriver BurnDrvSouledgeuc = {
 	"souledgeuc", "souledge", "namcoc76", NULL, "1995",
 	"Soul Edge Ver. II (US, SO3/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, souledgeucRomInfo, souledgeucRomName, NULL, NULL, NULL, NULL, SouledgeInputInfo, SouledgeDIPInfo,
 	souledgeucInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1715,7 +1715,7 @@ struct BurnDriver BurnDrvSouledgea = {
 	"souledgea", "souledge", "namcoc76", NULL, "1995",
 	"Soul Edge (World, SO2/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, souledgeaRomInfo, souledgeaRomName, NULL, NULL, NULL, NULL, SouledgeInputInfo, SouledgeDIPInfo,
 	souledgeaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1771,7 +1771,7 @@ struct BurnDriver BurnDrvSouledgeua = {
 	"souledgeua", "souledge", "namcoc76", NULL, "1995",
 	"Soul Edge (US, SO3/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, souledgeuaRomInfo, souledgeuaRomName, NULL, NULL, NULL, NULL, SouledgeInputInfo, SouledgeDIPInfo,
 	souledgeuaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1827,7 +1827,7 @@ struct BurnDriver BurnDrvSouledgeja = {
 	"souledgeja", "souledge", "namcoc76", NULL, "1995",
 	"Soul Edge (Japan, SO1/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_VSFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
 	NULL, souledgejaRomInfo, souledgejaRomName, NULL, NULL, NULL, NULL, SouledgeInputInfo, SouledgeDIPInfo,
 	souledgejaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1875,7 +1875,7 @@ struct BurnDriver BurnDrvDunkmnia = {
 	"dunkmnia", NULL, "namcoc76", NULL, "1995",
 	"Dunk Mania (World, DM2/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 4, HARDWARE_MISC_POST90S, GBF_SPORTSMISC, 0,
+	BDF_GAME_WORKING, 4, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSMISC, 0,
 	NULL, dunkmniaRomInfo, dunkmniaRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	dunkmniaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1923,7 +1923,7 @@ struct BurnDriver BurnDrvDunkmniajc = {
 	"dunkmniajc", "dunkmnia", "namcoc76", NULL, "1995",
 	"Dunk Mania (Japan, DM1/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_SPORTSMISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSMISC, 0,
 	NULL, dunkmniajcRomInfo, dunkmniajcRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	dunkmniajcInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -1975,7 +1975,7 @@ struct BurnDriver BurnDrvXevi3dg = {
 	"xevi3dg", NULL, "namcoc76", NULL, "1995",
 	"Xevious 3D/G (World, XV32/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 4, HARDWARE_MISC_POST90S, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING, 4, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
 	NULL, xevi3dgRomInfo, xevi3dgRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	xevi3dgInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2027,7 +2027,7 @@ struct BurnDriver BurnDrvXevi3dga = {
 	"xevi3dga", "xevi3dg", "namcoc76", NULL, "1995",
 	"Xevious 3D/G (World, XV32/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
 	NULL, xevi3dgaRomInfo, xevi3dgaRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	xevi3dgaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2079,7 +2079,7 @@ struct BurnDriver BurnDrvXevi3dgj = {
 	"xevi3dgj", "xevi3dg", "namcoc76", NULL, "1995",
 	"Xevious 3D/G (Japan, XV31/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_VERSHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
 	NULL, xevi3dgjRomInfo, xevi3dgjRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	xevi3dgjInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2123,7 +2123,7 @@ struct BurnDriver BurnDrvPrimglex = {
 	"primglex", NULL, "namcoc76", NULL, "1996",
 	"Prime Goal EX (Japan, PG1/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_SPORTSFOOTBALL, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSFOOTBALL, 0,
 	NULL, primglexRomInfo, primglexRomName, NULL, NULL, NULL, NULL, TekkenInputInfo, TekkenDIPInfo,
 	primglexInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2179,7 +2179,7 @@ struct BurnDriver BurnDrvDanceyes = {
 	"danceyes", NULL, "namcoc76", NULL, "1996",
 	"Dancing Eyes (World, DC2/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 4, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 4, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, danceyesRomInfo, danceyesRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	danceyesInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2235,7 +2235,7 @@ struct BurnDriver BurnDrvDanceyesu = {
 	"danceyesu", "danceyes", "namcoc76", NULL, "1996",
 	"Dancing Eyes (US, DC3/VER.C)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, danceyesuRomInfo, danceyesuRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	danceyesuInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2291,7 +2291,7 @@ struct BurnDriver BurnDrvDanceyesj = {
 	"danceyesj", "danceyes", "namcoc76", NULL, "1996",
 	"Dancing Eyes (Japan, DC1/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, danceyesjRomInfo, danceyesjRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	danceyesjInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2331,7 +2331,7 @@ struct BurnDriver BurnDrvPocketrc = {
 	"pocketrc", NULL, "namcoc76", NULL, "1996",
 	"Pocket Racer (Japan, PKR1/VER.B)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_MISC_POST90S, GBF_RACING, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SONY_PSX_ARCADE, GBF_RACING, 0,
 	NULL, pocketrcRomInfo, pocketrcRomName, NULL, NULL, NULL, NULL, PocketrcInputInfo, PocketrcDIPInfo,
 	pocketrcInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2371,7 +2371,7 @@ struct BurnDriver BurnDrvStarswep = {
 	"starswep", NULL, "namcoc76", NULL, "1997",
 	"Star Sweep (World, STP2/VER.A)\0", NULL, "Axela / Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 4, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING, 4, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, starswepRomInfo, starswepRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	starswepInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2407,7 +2407,7 @@ struct BurnDriver BurnDrvStarswepj = {
 	"starswepj", "starswep", "namcoc76", NULL, "1997",
 	"Star Sweep (Japan, STP1/VER.A)\0", NULL, "Axela / Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_MISC_POST90S, GBF_PUZZLE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_PUZZLE, 0,
 	NULL, starswepjRomInfo, starswepjRomName, NULL, NULL, NULL, NULL, Namcos11InputInfo, Namcos11DIPInfo,
 	starswepjInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2451,7 +2451,7 @@ struct BurnDriver BurnDrvMyangel3 = {
 	"myangel3", NULL, "namcoc76", NULL, "1998",
 	"Kosodate Quiz My Angel 3 (Japan, KQT1/VER.A)\0", NULL, "MOSS / Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_MISC_POST90S, GBF_QUIZ, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_QUIZ, 0,
 	NULL, myangel3RomInfo, myangel3RomName, NULL, NULL, NULL, NULL, Myangel3InputInfo, Myangel3DIPInfo,
 	myangel3Init, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2499,7 +2499,7 @@ struct BurnDriver BurnDrvPtblank2a = {
 	"ptblank2a", "ptblank2", "namcoc76", NULL, "1999",
 	"Point Blank 2 (World, GNB2/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank2aRomInfo, ptblank2aRomName, NULL, NULL, NULL, NULL, Ptblank2uaInputInfo, Ptblank2uaDIPInfo,
 	ptblank2aInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2543,7 +2543,7 @@ struct BurnDriver BurnDrvPtblank2b = {
 	"ptblank2b", "ptblank2", "namcoc76", NULL, "1999",
 	"Point Blank 2 (World, GNB2/VER.A alt)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank2bRomInfo, ptblank2bRomName, NULL, NULL, NULL, NULL, Ptblank2uaInputInfo, Ptblank2uaDIPInfo,
 	ptblank2bInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2591,7 +2591,7 @@ struct BurnDriver BurnDrvPtblank2c = {
 	"ptblank2c", "ptblank2", "namcoc76", NULL, "1999",
 	"Point Blank 2 (World, unknown version)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank2cRomInfo, ptblank2cRomName, NULL, NULL, NULL, NULL, Ptblank2uaInputInfo, Ptblank2uaDIPInfo,
 	ptblank2cInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2635,7 +2635,7 @@ struct BurnDriver BurnDrvPtblank2ua = {
 	"ptblank2ua", "ptblank2", "namcoc76", NULL, "1999",
 	"Point Blank 2 (US, GNB3/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, ptblank2uaRomInfo, ptblank2uaRomName, NULL, NULL, NULL, NULL, Ptblank2uaInputInfo, Ptblank2uaDIPInfo,
 	ptblank2uaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3
@@ -2679,7 +2679,7 @@ struct BurnDriver BurnDrvGunbarla = {
 	"gunbarla", "ptblank2", "namcoc76", NULL, "1999",
 	"Gunbarl (Japan, GNB1/VER.A)\0", NULL, "Namco", "System 11",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_MISC_POST90S, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
 	NULL, gunbarlaRomInfo, gunbarlaRomName, NULL, NULL, NULL, NULL, Ptblank2uaInputInfo, Ptblank2uaDIPInfo,
 	gunbarlaInit, S11Exit, S11Frame, S11Draw, S11Scan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3

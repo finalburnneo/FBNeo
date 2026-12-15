@@ -929,6 +929,7 @@ int BurnComputeSHA1(const UINT8 *buffer, int buffer_size, char *hash_str);
 #define HARDWARE_ATARI2600                              (HARDWARE_PREFIX_ATARI2600)
 
 #define HARDWARE_SONY_PSX                               (HARDWARE_PREFIX_SONY_PSX)
+#define HARDWARE_SONY_PSX_ARCADE                        (HARDWARE_PREFIX_SONY_PSX | 0x00010000)
 
 // flags for the genre member
 #define GBF_HORSHOOT									(1 << 0)

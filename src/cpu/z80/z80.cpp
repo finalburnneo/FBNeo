@@ -152,7 +152,7 @@ static int 		m_cycles_per_frame;
 static void		(*m_raster_cb)(int); 			//Let the driver know a good time (in T-States) to update the video raster position.
 static int		(*m_insn_cb)(int); 				//Called every time icount is consumed
 static OPCODE_HISTORY	m_opcode_history;		// A list of reads/writes per opcode.
-static INT64	m_tstate_counter;		// The current t-state / cpu cycle.
+static int		m_tstate_counter;		// The current t-state / cpu cycle.
 static int		m_selected_bank; 		// What ram bank 7ffd port has selected.
 static int Z80lastop; // for snow effect
 /****************************************************************************/

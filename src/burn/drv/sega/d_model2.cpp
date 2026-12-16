@@ -82,7 +82,7 @@ static UINT32 intena;
 static UINT32 intena_pending;	// written, takes effect 2 cycles later (not saved: always within a run)
 static UINT32 timer_val[4];
 static UINT32 timer_orig[4];
-static INT32 timer_start[4];    // i960 cycle the timer was started at
+static INT64 timer_start[4];    // i960 cycle the timer was started at
 static UINT8 timer_run[4];
 static UINT32 coproctl;
 static UINT32 coprocnt;

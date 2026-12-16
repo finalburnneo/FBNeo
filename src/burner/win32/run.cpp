@@ -1174,6 +1174,7 @@ int RunMessageLoop()
 						static int count = 0;
 						if (count++ == 0) {
 							char* p = NULL;
+							bprintf(0, _T("*** Put on your seatbelt - we're testing crash (alt-c)!\n"));
 							if (*p) { printf("crash...\n"); }
 							*p = 0xff;
 						}

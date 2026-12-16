@@ -65,9 +65,6 @@ static uint32_t bright_lut[0x10];
 static uint8_t color_clamp_lut[0x20 * 3];
 static uint8_t *color_clamp_lut_i20 = &color_clamp_lut[0x20];
 
-static uint16_t bg_line_buf[4];
-static uint8_t bg_prio_buf[4];
-static bool bg_window_state[6]; // 0-3 (bg) 4 (spr) 5 (colorwind)
 
 static Snes* snes;
 // vram access
@@ -168,6 +165,9 @@ static bool bScopeLatch;
 // pixel buffer (char)(xbgr) == (int)(xrgb) [int endianness]
 // times 2 for even and odd frame
 static uint8_t pixelBuffer[512 * 4 * 239 * 2];
+static int outLutBrightness = -1; // brightness the output LUT was built for (-1: rebuild)
+static uint64_t planarLut[256];     // bitplane byte -> 8 pixel bytes, leftmost pixel = bit 7
+static uint64_t planarLutFlip[256]; // same, horizontally flipped (leftmost pixel = bit 0)
 
 bool ppu_frameInterlace() {
 	return frameInterlace;
@@ -177,13 +177,13 @@ bool ppu_evenFrame() {
 	return evenFrame;
 }
 
-static inline void ppu_handlePixel(int x, int y);
-static inline int ppu_getPixel(int x, int y, bool sub, int* r, int* g, int* b);
+static inline void ppu_handlePixel(int x, uint32_t* dest, bool bHighRes, bool colorWindowState);
+static inline int ppu_getPixel(int x, bool sub, int* r, int* g, int* b);
 static uint16_t ppu_getOffsetValue(int col, int row);
-static inline void ppu_getPixelForBgLayer(int x, int y, int nlayer); //, bool priority, uint16_t *pixelCache, uint8_t *pixelCachePriority);
+static void ppu_decodeBgSliver(int x, int y, int nlayer, uint16_t* out, uint8_t* prio);
 static void ppu_handleOPT(int nlayer, int* lx, int* ly);
 static void ppu_calculateMode7Starts(int y);
-static int ppu_getPixelForMode7(int x, int nlayer, bool priority);
+static uint8_t ppu_getPixelForMode7(int x);
 static inline bool ppu_getWindowState(int nlayer, int x);
 static void ppu_evaluateSprites(int line);
 static uint16_t ppu_getVramRemap();
@@ -306,6 +306,14 @@ void ppu_reset() {
   ppu1openBus = 0;
   ppu2openBus = 0;
   memset(pixelBuffer, 0, sizeof(pixelBuffer));
+  outLutBrightness = -1;
+  for(int v = 0; v < 256; v++) {
+    planarLut[v] = planarLutFlip[v] = 0;
+    for(int i = 0; i < 8; i++) {
+      planarLut[v]     |= (uint64_t)((v >> (7 - i)) & 1) << (i * 8);
+      planarLutFlip[v] |= (uint64_t)((v >> i) & 1) << (i * 8);
+    }
+  }
 }
 
 void ppu_handleState(StateHandler* sh) {
@@ -393,10 +401,132 @@ void ppu_handleFrameStart() {
   evenFrame = !evenFrame;
 }
 
-static int layerCache[4] = { -1, -1, -1, -1 };
-
 void ppu_latchMode7(int line) {
   if(mode == 7) ppu_calculateMode7Starts(line);
+}
+
+// ---------------------------------------------------------------------------
+// Line renderer.
+// The whole line is rendered at once with PPU state frozen, so each BG layer
+// is rendered into a 256-px line buffer first (one tilemap + bitplane fetch per
+// 8-px tile sliver instead of per pixel), window masks are built once per line,
+// the per-mode layer list is pre-filtered for main/sub screen enables, and the
+// final RGB conversion uses a 32-entry LUT instead of 6 multiplies per pixel.
+// Output is identical to the old per-pixel path.
+// ---------------------------------------------------------------------------
+
+typedef struct LineSlot {
+  uint8_t layer;    // 0-3 bg, 4 sprites
+  uint8_t prio;
+  uint8_t windowed;
+  uint8_t buf;      // which bg line buffer: 0 = main/shared, 1 = hires subscreen
+} LineSlot;
+
+static uint16_t bgLinePix[2][4][256]; // [buf][layer][x]
+static uint8_t  bgLinePri[2][4][256];
+static uint8_t  m7LineRaw[256];
+static uint8_t  winLine[6][256];
+static LineSlot mainSlots[12];
+static LineSlot subSlots[12];
+static int      mainSlotCount;
+static int      subSlotCount;
+static uint32_t lineActMode;
+static uint32_t outLut[32];           // 5-bit channel -> 8-bit, scaled by brightness
+
+static void ppu_renderBgLine(int nlayer, int y, bool sub, uint16_t* pix, uint8_t* pri) {
+  const BgLayer* bg = &bgLayer[nlayer];
+  const bool mos = bg->mosaicEnabled && mosaicSize > 1;
+  const bool hires = (mode == 5 || mode == 6);
+  const bool opt = (mode == 2 || mode == 4 || mode == 6);
+  const int hiresAdd = (sub || bg->mosaicEnabled) ? 0 : 1;
+
+  int ly0 = y;
+  if(mos) ly0 -= (ly0 - mosaicStartLine) % mosaicSize;
+  if(hires && interlace) {
+    ly0 *= 2;
+    ly0 += (evenFrame || bg->mosaicEnabled) ? 0 : 1;
+  }
+  ly0 += bg->vScroll;
+
+  int lastKey = -1;
+  uint16_t sliver[8] = {0};
+  uint8_t sliverPri = 0;
+
+  if(!mos && !hires && !opt) {
+    // common case: consecutive pixels walk consecutive lx, copy whole slivers
+    const int ly = ly0 & 0x3ff;
+    int lx = bg->hScroll;
+    int x = 0;
+    while(x < 256) {
+      const int mlx = lx & 0x3ff;
+      ppu_decodeBgSliver(mlx, ly, nlayer, sliver, &sliverPri);
+      const int off = mlx & 7;
+      int n = 8 - off;
+      if(n > 256 - x) n = 256 - x;
+      memcpy(&pix[x], &sliver[off], n * sizeof(uint16_t));
+      memset(&pri[x], sliverPri, n);
+      x += n;
+      lx += n;
+    }
+    return;
+  }
+
+  for(int x = 0; x < 256; x++) {
+    int lx = mos ? x - (x % mosaicSize) : x;
+    lx += bg->hScroll;
+    if(hires) lx = lx * 2 + hiresAdd;
+    int ly = ly0;
+    if(opt) ppu_handleOPT(nlayer, &lx, &ly);
+    lx &= 0x3ff;
+    ly &= 0x3ff;
+    const int key = (ly << 7) | (lx >> 3);
+    if(key != lastKey) {
+      ppu_decodeBgSliver(lx, ly, nlayer, sliver, &sliverPri);
+      lastKey = key;
+    }
+    pix[x] = sliver[lx & 7];
+    pri[x] = sliverPri;
+  }
+}
+
+static void ppu_renderMode7Layer(int nlayer, uint16_t* pix, uint8_t* pri) {
+  const bool mos = bgLayer[nlayer].mosaicEnabled && mosaicSize > 1;
+  for(int x = 0; x < 256; x++) {
+    const uint8_t raw = m7LineRaw[mos ? x - (x % mosaicSize) : x];
+    if(nlayer == 1) {
+      // EXTBG: bit 7 is priority
+      pix[x] = raw & 0x7f;
+      pri[x] = raw >> 7;
+    } else {
+      // BG1 in mode 7 ignores priority; its slot priority is always 0 in the tables
+      pix[x] = raw;
+      pri[x] = 0;
+    }
+  }
+}
+
+static void ppu_buildWindowLine(int n) {
+  const WindowLayer* w = &windowLayer[n];
+  if(!w->window1enabled && !w->window2enabled) {
+    memset(winLine[n], 0, 256);
+    return;
+  }
+  for(int x = 0; x < 256; x++) winLine[n][x] = ppu_getWindowState(n, x);
+}
+
+static int ppu_buildSlots(LineSlot* slots, bool sub, bool hiresSub) {
+  int count = 0;
+  for(int i = 0; i < layerCountPerMode[lineActMode]; i++) {
+    const int curLayer = layersPerMode[lineActMode][i];
+    const bool enabled = sub ? layer[curLayer].subScreenEnabled : layer[curLayer].mainScreenEnabled;
+    if(!enabled) continue;
+    slots[count].layer = curLayer;
+    slots[count].prio = prioritysPerMode[lineActMode][i];
+    slots[count].windowed = sub ? layer[curLayer].subScreenWindowed : layer[curLayer].mainScreenWindowed;
+    slots[count].buf = (hiresSub && curLayer < 4) ? 1 : 0;
+    count++;
+  }
+  return count;
 }
 
 void ppu_runLine(int line) {
@@ -404,201 +534,181 @@ void ppu_runLine(int line) {
   // evaluate sprites
   memset(objPixelBuffer, 0, sizeof(objPixelBuffer));
   if(!forcedBlank) ppu_evaluateSprites(line - 1);
-  if (!pBurnDraw) { return;} /// super speeeeeeeeeeeeeeeeeeeeeeeeeeeeed!!!!
+  if (!pBurnDraw) { return;} /// super speeeeeeeeeeeeeeeeeeeeeeeeeeeeeed!!!!
   // actual line
   //  if(mode == 7) ppu_calculateMode7Starts(line); // note: latched at hPos == 22!
-  layerCache[0] = layerCache[1] = layerCache[2] = layerCache[3] = -1;
-#if 0
+
+  uint32_t *dest = (uint32_t*)&pixelBuffer[((line - 1) + (evenFrame ? 0 : 239)) * 2048];
+
+  if(forcedBlank) {
+    memset(dest, 0, 2048);
+    return;
+  }
+
+  if(brightness != outLutBrightness) {
+    outLutBrightness = brightness;
+    for(int c = 0; c < 32; c++) {
+      outLut[c] = (UINT8)((((c << 3) | (c >> 2)) * bright_lut[brightness]) >> 16);
+    }
+  }
+
+  lineActMode = mode == 1 && bg3priority ? 8 : mode;
+  lineActMode = mode == 7 && m7extBg ? 9 : lineActMode;
+
+  const bool bHighRes = pseudoHires || mode == 5 || mode == 6;
+  const bool hiresSub = (mode == 5 || mode == 6);     // subscreen bg pixels differ from main
+  const bool needSub = addSubscreen || bHighRes;       // subscreen can be fetched at all
+
+  mainSlotCount = ppu_buildSlots(mainSlots, false, false);
+  subSlotCount = needSub ? ppu_buildSlots(subSlots, true, hiresSub) : 0;
+
+  // figure out which bg buffers and window masks this line needs
+  bool needBuf[2][4] = {{false}};
+  bool needWin[6] = {false};
+  for(int i = 0; i < mainSlotCount; i++) {
+    if(mainSlots[i].layer < 4) needBuf[0][mainSlots[i].layer] = true;
+    if(mainSlots[i].windowed) needWin[mainSlots[i].layer] = true;
+  }
+  for(int i = 0; i < subSlotCount; i++) {
+    if(subSlots[i].layer < 4) needBuf[subSlots[i].buf][subSlots[i].layer] = true;
+    if(subSlots[i].windowed) needWin[subSlots[i].layer] = true;
+  }
+  const bool useColorWindow = (clipMode == 1 || clipMode == 2 || preventMathMode == 1 || preventMathMode == 2);
+  if(useColorWindow) needWin[5] = true;
+
+  for(int n = 0; n < 6; n++) {
+    if(needWin[n]) ppu_buildWindowLine(n);
+  }
+
+  if(mode == 7) {
+    if(needBuf[0][0] || needBuf[0][1]) {
+      for(int x = 0; x < 256; x++) m7LineRaw[x] = ppu_getPixelForMode7(x);
+    }
+    for(int l = 0; l < 2; l++) {
+      if(needBuf[0][l]) ppu_renderMode7Layer(l, bgLinePix[0][l], bgLinePri[0][l]);
+    }
+  } else {
+    for(int l = 0; l < 4; l++) {
+      if(needBuf[0][l]) ppu_renderBgLine(l, line, false, bgLinePix[0][l], bgLinePri[0][l]);
+      if(needBuf[1][l]) ppu_renderBgLine(l, line, true, bgLinePix[1][l], bgLinePri[1][l]);
+    }
+  }
+
   for(int x = 0; x < 256; x++) {
-    ppu_handlePixel(x, line);
+    ppu_handlePixel(x, &dest[x * 2], bHighRes, useColorWindow ? winLine[5][x] : 0);
   }
-#endif
-#if 1
-  for(int x = 0; x < 256; x+=8) {
-    ppu_handlePixel(x + 0, line);
-    ppu_handlePixel(x + 1, line);
-    ppu_handlePixel(x + 2, line);
-    ppu_handlePixel(x + 3, line);
-    ppu_handlePixel(x + 4, line);
-    ppu_handlePixel(x + 5, line);
-    ppu_handlePixel(x + 6, line);
-    ppu_handlePixel(x + 7, line);
-  }
-#endif
 }
 
-static inline void ppu_handlePixel(int x, int y) {
+static inline void ppu_handlePixel(int x, uint32_t* dest, bool bHighRes, bool colorWindowState) {
   int r = 0, r2 = 0;
   int g = 0, g2 = 0;
   int b = 0, b2 = 0;
   bool bhalfColor = halfColor;
 
-  bg_window_state[0] = ppu_getWindowState(0, x);
-  bg_window_state[1] = ppu_getWindowState(1, x);
-  bg_window_state[2] = ppu_getWindowState(2, x);
-  bg_window_state[3] = ppu_getWindowState(3, x);
-  bg_window_state[4] = ppu_getWindowState(4, x);
-  bg_window_state[5] = ppu_getWindowState(5, x);
- 
-  if(!forcedBlank) {
-    int mainLayer = ppu_getPixel(x, y, false, &r, &g, &b);
-	//    bool colorWindowState = ppu_getWindowState(5, x);
-	bool colorWindowState = bg_window_state[5];
-	bool bClipIfHires = false;
-    if(
-      clipMode == 3 ||
-      (clipMode == 2 && colorWindowState) ||
-      (clipMode == 1 && !colorWindowState)
-    ) {
-      if (clipMode < 3) bhalfColor = false;
-      r = 0;
-      g = 0;
-	  b = 0;
-	  bClipIfHires = true;
-	}
-    int secondLayer = 5; // backdrop
-    bool bmathEnabled = mainLayer < 6 && mathEnabled[mainLayer] && !(
-      preventMathMode == 3 ||
-      (preventMathMode == 2 && colorWindowState) ||
-      (preventMathMode == 1 && !colorWindowState)
-    );
-	bool bHighRes = pseudoHires || mode == 5 || mode == 6;
-	if((bmathEnabled && addSubscreen) || bHighRes) {
-      secondLayer = ppu_getPixel(x, y, true, &r2, &g2, &b2);
-	  if (bHighRes && bClipIfHires) { r2 = g2 = b2 = 0; } // jpark hires odd pixels border clipping
-	}
-    // TODO: subscreen pixels can be clipped to black as well (done, line above -dink)
-	// TODO: math for subscreen pixels (add/sub sub to main, in hires mode) (done, partially: only add/sub subscreen with fixedcolor for now -dink)
-    if(bmathEnabled) {
-      if(subtractColor) {
-		  if (addSubscreen && secondLayer != 5) {
-			  r -= r2;
-			  g -= g2;
-			  b -= b2;
-		  } else {
-			  r -= fixedColorR;
-			  g -= fixedColorG;
-			  b -= fixedColorB;
-			  if (bHighRes) {
-				r2 = color_clamp_lut_i20[r2 - fixedColorR];
-				g2 = color_clamp_lut_i20[g2 - fixedColorG];
-				b2 = color_clamp_lut_i20[b2 - fixedColorB];
-			  }
-		  }
-      } else {
-		  if (addSubscreen && secondLayer != 5) {
-			  r += r2;
-			  g += g2;
-			  b += b2;
-		  } else {
-			  r += fixedColorR;
-			  g += fixedColorG;
-			  b += fixedColorB;
-			  if (bHighRes) {
-				r2 = color_clamp_lut_i20[r2 + fixedColorR];
-				g2 = color_clamp_lut_i20[g2 + fixedColorG];
-				b2 = color_clamp_lut_i20[b2 + fixedColorB];
-			  }
-		  }
-      }
-      if(bhalfColor && (secondLayer != 5 || !addSubscreen)) {
-        r >>= 1;
-        g >>= 1;
-        b >>= 1;
-	  }
-	  r = color_clamp_lut_i20[r];
-	  g = color_clamp_lut_i20[g];
-	  b = color_clamp_lut_i20[b];
-	}
-	if(pseudoHires && mode < 5) {
-		r = r2 = (r + r2) >> 1;
-		b = b2 = (b + b2) >> 1;
-		g = g2 = (g + g2) >> 1;
-	}
-    if(bHighRes == false) {
-      r2 = r; g2 = g; b2 = b;
-    }
+  int mainLayer = ppu_getPixel(x, false, &r, &g, &b);
+  bool bClipIfHires = false;
+  if(
+    clipMode == 3 ||
+    (clipMode == 2 && colorWindowState) ||
+    (clipMode == 1 && !colorWindowState)
+  ) {
+    if (clipMode < 3) bhalfColor = false;
+    r = 0;
+    g = 0;
+    b = 0;
+    bClipIfHires = true;
   }
-  uint32_t *dest = (uint32_t*)&pixelBuffer[((y - 1) + (evenFrame ? 0 : 239)) * 2048 + x * 8];
+  int secondLayer = 5; // backdrop
+  bool bmathEnabled = mainLayer < 6 && mathEnabled[mainLayer] && !(
+    preventMathMode == 3 ||
+    (preventMathMode == 2 && colorWindowState) ||
+    (preventMathMode == 1 && !colorWindowState)
+  );
+  if((bmathEnabled && addSubscreen) || bHighRes) {
+    secondLayer = ppu_getPixel(x, true, &r2, &g2, &b2);
+    if (bHighRes && bClipIfHires) { r2 = g2 = b2 = 0; } // jpark hires odd pixels border clipping
+  }
+  // TODO: subscreen pixels can be clipped to black as well (done, line above -dink)
+  // TODO: math for subscreen pixels (add/sub sub to main, in hires mode) (done, partially: only add/sub subscreen with fixedcolor for now -dink)
+  if(bmathEnabled) {
+    if(subtractColor) {
+      if (addSubscreen && secondLayer != 5) {
+        r -= r2;
+        g -= g2;
+        b -= b2;
+      } else {
+        r -= fixedColorR;
+        g -= fixedColorG;
+        b -= fixedColorB;
+        if (bHighRes) {
+          r2 = color_clamp_lut_i20[r2 - fixedColorR];
+          g2 = color_clamp_lut_i20[g2 - fixedColorG];
+          b2 = color_clamp_lut_i20[b2 - fixedColorB];
+        }
+      }
+    } else {
+      if (addSubscreen && secondLayer != 5) {
+        r += r2;
+        g += g2;
+        b += b2;
+      } else {
+        r += fixedColorR;
+        g += fixedColorG;
+        b += fixedColorB;
+        if (bHighRes) {
+          r2 = color_clamp_lut_i20[r2 + fixedColorR];
+          g2 = color_clamp_lut_i20[g2 + fixedColorG];
+          b2 = color_clamp_lut_i20[b2 + fixedColorB];
+        }
+      }
+    }
+    if(bhalfColor && (secondLayer != 5 || !addSubscreen)) {
+      r >>= 1;
+      g >>= 1;
+      b >>= 1;
+    }
+    r = color_clamp_lut_i20[r];
+    g = color_clamp_lut_i20[g];
+    b = color_clamp_lut_i20[b];
+  }
+  if(pseudoHires && mode < 5) {
+    r = r2 = (r + r2) >> 1;
+    b = b2 = (b + b2) >> 1;
+    g = g2 = (g + g2) >> 1;
+  }
 
-  dest[0] = (UINT8)((((b2 << 3) | (b2 >> 2)) * bright_lut[brightness]) >> 16) << 0 |
-            (UINT8)((((g2 << 3) | (g2 >> 2)) * bright_lut[brightness]) >> 16) << 8 |
-			(UINT8)((((r2 << 3) | (r2 >> 2)) * bright_lut[brightness]) >> 16) << 16;
-
-  dest[1] = (UINT8)((((b << 3) | (b >> 2)) * bright_lut[brightness]) >> 16) << 0 |
-            (UINT8)((((g << 3) | (g >> 2)) * bright_lut[brightness]) >> 16) << 8 |
-			(UINT8)((((r << 3) | (r >> 2)) * bright_lut[brightness]) >> 16) << 16;
+  const uint32_t c1 = outLut[b] | (outLut[g] << 8) | (outLut[r] << 16);
+  if(bHighRes) {
+    dest[0] = outLut[b2] | (outLut[g2] << 8) | (outLut[r2] << 16);
+  } else {
+    dest[0] = c1;
+  }
+  dest[1] = c1;
 }
 
-static inline int ppu_getPixel(int x, int y, bool sub, int* r, int* g, int* b) {
+static inline int ppu_getPixel(int x, bool sub, int* r, int* g, int* b) {
   // figure out which color is on this location on main- or subscreen, sets it in r, g, b
   // returns which layer it is: 0-3 for bg layer, 4 or 6 for sprites (depending on palette), 5 for backdrop
-  uint32_t actMode = mode == 1 && bg3priority ? 8 : mode;
-  actMode = mode == 7 && m7extBg ? 9 : actMode;
+  const LineSlot* slots = sub ? subSlots : mainSlots;
+  const int count = sub ? subSlotCount : mainSlotCount;
   uint32_t nlayer = 5;
   uint32_t pixel = 0;
 
-  for(int i = 0; i < layerCountPerMode[actMode]; i++) {
-    uint32_t curLayer = layersPerMode[actMode][i];
-    uint32_t curPriority = prioritysPerMode[actMode][i];
-    bool layerActive = false;
-    if(!sub) {
-      layerActive = layer[curLayer].mainScreenEnabled && (
-        !layer[curLayer].mainScreenWindowed || !bg_window_state[curLayer] //!ppu_getWindowState(curLayer, x)
-      );
+  for(int i = 0; i < count; i++) {
+    const int curLayer = slots[i].layer;
+    if(slots[i].windowed && winLine[curLayer][x]) continue;
+    if(curLayer < 4) {
+      const int buf = slots[i].buf;
+      if(bgLinePri[buf][curLayer][x] == slots[i].prio) pixel = bgLinePix[buf][curLayer][x];
     } else {
-      layerActive = layer[curLayer].subScreenEnabled && (
-        !layer[curLayer].subScreenWindowed || !bg_window_state[curLayer] //!ppu_getWindowState(curLayer, x)
-      );
-    }
-	if(layerActive) {
-#if 0
-		if (y==1 && x==0) {
-			bprintf(0, _T("Layer  %x    Prio  %x    i  %x\n"), curLayer, curPriority, i);
-		}
-#endif
-      if(curLayer < 4) {
-        // bg layer
-        int lx = x;
-        int ly = y;
-        if(bgLayer[curLayer].mosaicEnabled && mosaicSize > 1) {
-          lx -= lx % mosaicSize;
-          ly -= (ly - mosaicStartLine) % mosaicSize;
-        }
-        if(mode == 7) {
-          pixel = ppu_getPixelForMode7(lx, curLayer, curPriority);
-        } else {
-          lx += bgLayer[curLayer].hScroll;
-		  if(mode == 5 || mode == 6) {
-            lx *= 2;
-            lx += (sub || bgLayer[curLayer].mosaicEnabled) ? 0 : 1;
-            if(interlace) {
-              ly *= 2;
-              ly += (evenFrame || bgLayer[curLayer].mosaicEnabled) ? 0 : 1;
-            }
-          }
-          ly += bgLayer[curLayer].vScroll;
-		  if(mode == 2 || mode == 4 || mode == 6) {
-            ppu_handleOPT(curLayer, &lx, &ly);
-		  }
-		  if (lx != layerCache[curLayer]) {
-			  ppu_getPixelForBgLayer(lx & 0x3ff, ly & 0x3ff, curLayer);
-			  layerCache[curLayer] = lx;
-		  }
-		  pixel = (bg_prio_buf[curLayer] == curPriority) ? bg_line_buf[curLayer] : 0;
-        }
-      } else {
-        // get a pixel from the sprite buffer
-        pixel = 0;
-		if(objPriorityBuffer[x] == curPriority) pixel = objPixelBuffer[x];
-      }
+      if(objPriorityBuffer[x] == slots[i].prio) pixel = objPixelBuffer[x];
     }
     if(pixel) {
       nlayer = curLayer;
       break;
     }
   }
-  if(directColor && nlayer < 4 && bitDepthsPerMode[actMode][nlayer] == 8) {
+  if(directColor && nlayer < 4 && bitDepthsPerMode[lineActMode][nlayer] == 8) {
     *r = ((pixel & 0x7) << 2) | ((pixel & 0x100) >> 7);
     *g = ((pixel & 0x38) >> 1) | ((pixel & 0x200) >> 8);
     *b = ((pixel & 0xc0) >> 3) | ((pixel & 0x400) >> 8);
@@ -656,88 +766,66 @@ static uint16_t ppu_getOffsetValue(int col, int row) {
   return vram[tilemapAdr & 0x7fff];
 }
 
-static inline void ppu_getPixelForBgLayer(int x, int y, int nlayer) { //, bool priority, uint16_t *pixelCache, uint8_t *pixelCachePriority) {
+static void ppu_decodeBgSliver(int x, int y, int nlayer, uint16_t* out, uint8_t* prio) {
+  // decodes the 8-pixel tile sliver containing (x, y); out[i] is the pixel at (x & ~7) + i
   // figure out address of tilemap word and read it
   bool wideTiles = bgLayer[nlayer].bigTiles || mode == 5 || mode == 6;
   int tileBitsX = wideTiles ? 4 : 3;
-  //const int tileBitsX = 3 + wideTiles;
   int tileHighBitX = wideTiles ? 0x200 : 0x100;
-  //const int tileHighBitX = 1 << (wideTiles + 8);
   int tileBitsY = bgLayer[nlayer].bigTiles ? 4 : 3;
-  //const int tileBitsY = 3 + bgLayer[nlayer].bigTiles;
   int tileHighBitY = bgLayer[nlayer].bigTiles ? 0x200 : 0x100;
-  //const int tileHighBitY = 1 << (bgLayer[nlayer].bigTiles + 8);
   uint16_t tilemapAdr = bgLayer[nlayer].tilemapAdr + (((y >> tileBitsY) & 0x1f) << 5 | ((x >> tileBitsX) & 0x1f));
-  //tilemapAdr += 0x400 & (0 - ((x & tileHighBitX) && bgLayer[nlayer].tilemapWider));
-  //tilemapAdr += (0x400 << bgLayer[nlayer].tilemapWider) & (0 - ((y & tileHighBitY) && bgLayer[nlayer].tilemapHigher));
   if((x & tileHighBitX) && bgLayer[nlayer].tilemapWider) tilemapAdr += 0x400;
   if((y & tileHighBitY) && bgLayer[nlayer].tilemapHigher) tilemapAdr += bgLayer[nlayer].tilemapWider ? 0x800 : 0x400;
   uint16_t tile = vram[tilemapAdr & 0x7fff];
   // check priority, get palette
   int tilePrio = (tile >> 13) & 1;
   int paletteNum = (tile & 0x1c00) >> 10;
-  // figure out position within tile
+  // figure out row within tile
   int row = (tile & 0x8000) ? (y & 0x7)^7 : (y & 0x7);
-//  int row = (y & 0x7) ^ ( 7 & (0 - ((tile & 0x8000) >> 15)));
-  int col = (tile & 0x4000) ? (x & 0x7) : (x & 0x7)^7;
-//  int col = (x & 0x7) ^ ( 7 & (0 - ((~tile & 0x4000) >> 14)));
   int tileNum = tile & 0x3ff;
   if(wideTiles) {
     // if unflipped right half of tile, or flipped left half of tile
     if(((bool) (x & 8)) ^ ((bool) (tile & 0x4000))) tileNum += 1;
-	//tileNum += (((x & 8) >> 3) ^ ((tile & 0x4000) >> 14)) & (0 - wideTiles);
   }
   if(bgLayer[nlayer].bigTiles) {
     // if unflipped bottom half of tile, or flipped upper half of tile
     if(((bool) (y & 8)) ^ ((bool) (tile & 0x8000))) tileNum += 0x10;
-	//tileNum += (((x & 8) << 1) ^ ((tile & 0x8000) >> 11)) & (0 - bgLayer[nlayer].bigTiles);
   }
   // read tiledata, ajust palette for mode 0
   const int bitDepth = bitDepthsPerMode[mode][nlayer];
   if(mode == 0) paletteNum += 8 * nlayer;
-  // plane 1 (always)
   const uint16_t base_addr = bgLayer[nlayer].tileAdr + ((tileNum & 0x3ff) * 4 * bitDepth);
-  const int bit2shift = 8 + col;
-  uint16_t pixel = 0;
-#if 1
+  uint32_t p0 = 0, p1 = 0, p2 = 0, p3 = 0;
   switch (bitDepth) {
-    case 2: {
-		uint16_t plane = vram[(base_addr + row) & 0x7fff];
-		pixel = (plane >> col) & 1;
-		pixel |= ((plane >> bit2shift) & 1) << 1;
-	} break;
-    case 4: {
-		uint16_t plane = vram[(base_addr + row) & 0x7fff];
-		pixel = (plane >> col) & 1;
-		pixel |= ((plane >> bit2shift) & 1) << 1;
-
-		plane = vram[(base_addr + 8 + row) & 0x7fff];
-		pixel |= ((plane >> col) & 1) << 2;
-		pixel |= ((plane >> bit2shift) & 1) << 3;
-	} break;
-    case 8: {
-		uint16_t plane = vram[(base_addr + row) & 0x7fff];
-		pixel = (plane >> col) & 1;
-		pixel |= ((plane >> bit2shift) & 1) << 1;
-
-		plane = vram[(base_addr + 8 + row) & 0x7fff];
-		pixel |= ((plane >> col) & 1) << 2;
-		pixel |= ((plane >> bit2shift) & 1) << 3;
-
-		plane = vram[(base_addr + 16 + row) & 0x7fff];
-		pixel |= ((plane >> col) & 1) << 4;
-		pixel |= ((plane >> bit2shift) & 1) << 5;
-
-		plane = vram[(base_addr + 24 + row) & 0x7fff];
-		pixel |= ((plane >> col) & 1) << 6;
-		pixel |= ((plane >> bit2shift) & 1) << 7;
-	} break;
+    case 8:
+      p3 = vram[(base_addr + 24 + row) & 0x7fff];
+      p2 = vram[(base_addr + 16 + row) & 0x7fff];
+      // fallthrough
+    case 4:
+      p1 = vram[(base_addr + 8 + row) & 0x7fff];
+      // fallthrough
+    case 2:
+      p0 = vram[(base_addr + row) & 0x7fff];
+      break;
   }
-#endif
-  // return cgram index, or 0 if transparent, palette number in bits 10-8 for 8-color nlayers
-  bg_line_buf[nlayer] = (pixel == 0) ? 0 : (paletteNum << bitDepth) + pixel;
-//  *pixelCache = (paletteSize * paletteNum + pixel) & (0 - (pixel != 0));
-  bg_prio_buf[nlayer] = tilePrio;
+  // planar -> chunky: each LUT entry spreads one bitplane byte into 8 pixel bytes
+  const uint64_t* lut = (tile & 0x4000) ? planarLutFlip : planarLut;
+  uint64_t px = lut[p0 & 0xff] | (lut[p0 >> 8] << 1);
+  if(bitDepth >= 4) px |= (lut[p1 & 0xff] << 2) | (lut[p1 >> 8] << 3);
+  if(bitDepth == 8) px |= (lut[p2 & 0xff] << 4) | (lut[p2 >> 8] << 5) | (lut[p3 & 0xff] << 6) | (lut[p3 >> 8] << 7);
+  if(px == 0) {
+    // fully transparent sliver
+    memset(out, 0, 8 * sizeof(uint16_t));
+  } else {
+    const int palBase = paletteNum << bitDepth;
+    for(int i = 0; i < 8; i++) {
+      // cgram index, or 0 if transparent, palette number in bits 10-8 for 8bpp layers
+      const int pixel = (px >> (i * 8)) & 0xff;
+      out[i] = (pixel == 0) ? 0 : palBase + pixel;
+    }
+  }
+  *prio = tilePrio;
 }
 
 static void ppu_calculateMode7Starts(int y) {
@@ -769,7 +857,8 @@ static void ppu_calculateMode7Starts(int y) {
   );
 }
 
-static int ppu_getPixelForMode7(int x, int nlayer, bool priority) {
+static uint8_t ppu_getPixelForMode7(int x) {
+  // returns the raw 8-bit mode 7 pixel; EXTBG priority/masking is applied by ppu_renderMode7Layer
   uint8_t rx = m7xFlip ? 255 - x : x;
   int xPos = (m7startX + m7matrix[0] * rx) >> 8;
   int yPos = (m7startY + m7matrix[2] * rx) >> 8;
@@ -779,10 +868,6 @@ static int ppu_getPixelForMode7(int x, int nlayer, bool priority) {
   if(!m7largeField) outsideMap = false;
   uint8_t tile = outsideMap ? 0 : vram[(yPos >> 3) * 128 + (xPos >> 3)] & 0xff;
   uint8_t pixel = outsideMap && !m7charFill ? 0 : vram[tile * 64 + (yPos & 7) * 8 + (xPos & 7)] >> 8;
-  if(nlayer == 1) {
-    if(((bool) (pixel & 0x80)) != priority) return 0;
-    return pixel & 0x7f;
-  }
   return pixel;
 }
 

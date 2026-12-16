@@ -2488,6 +2488,7 @@ static INT32 ZnInit(const ZnRomLoad *load, INT32 type)
 	if (ZnRegion[ZR_EEPROM]) memcpy(DrvEEPROM, ZnRegion[ZR_EEPROM], 0x800);
 
 	psx_cpu_hz = board->bZn2 ? 25000000 : 16934400;
+	if (board->nFamily == F_VISCO) psx_cpu_hz = 25000000; // aerofgts needs a little boost to prevent tile loss on the titlescreen (after coin-up)
 
 	PsxInit(0x400000, DrvBiosROM, 0x80000, psx_cpu_hz, PSX_GPU_TYPE2, board->nVramLines);
 	PsxSetReadHandlers(zn_read8, zn_read16, zn_read32);

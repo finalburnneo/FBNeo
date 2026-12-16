@@ -781,6 +781,78 @@ struct BurnDriver BurnDrvUmk3 = {
 };
 
 
+// Mortal Kombat Trilogy (Hack, Backport RC1)
+// 2026-12-15
+static struct BurnRomInfo mk3trlgyRomDesc[] = {
+	{ "mk3trlgy.u54",                               0x100000, 0xe9d50273, 1 | BRF_PRG | BRF_ESS }, //  0 TMS34010
+	{ "mk3trlgy.u63",                               0x100000, 0x881ed5db, 1 | BRF_PRG | BRF_ESS }, //  1
+
+	{ "l2.0_mortal_kombat_3_u2_ultimate.u2",        0x100000, 0x0785c589, 2 | BRF_PRG | BRF_ESS }, //  2 DCS sound banks
+	{ "l1_mortal_kombat_3_u3_music_spch.u3",        0x100000, 0x856fe411, 2 | BRF_PRG | BRF_ESS }, //  3
+	{ "l1_mortal_kombat_3_u4_music_spch.u4",        0x100000, 0x428a406f, 2 | BRF_PRG | BRF_ESS }, //  4
+	{ "l1_mortal_kombat_3_u5_music_spch.u5",        0x100000, 0x3b98a09f, 2 | BRF_PRG | BRF_ESS }, //  5
+	{ "mk3trlgy.u6",                                0x100000, 0x3fae9bf2, 2 | BRF_PRG | BRF_ESS }, //  6
+	{ "mk3trlgy.u7",                                0x100000, 0xdf1e314d, 2 | BRF_PRG | BRF_ESS }, //  7
+	{ "mk3trlgy.u8",                                0x100000, 0xb2df249d, 2 | BRF_PRG | BRF_ESS }, //  8
+	{ "mk3trlgy.u9",                                0x100000, 0x956bac74, 2 | BRF_PRG | BRF_ESS }, //  9
+
+	{ "l1_mortal_kombat_3_u133_game_rom.u133",      0x100000, 0x79b94667, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x00, 0) }, // 10 GFX
+	{ "l1_mortal_kombat_3_u132_game_rom.u132",      0x100000, 0x13e95228, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x00, 1) }, // 11
+	{ "l1_mortal_kombat_3_u131_game_rom.u131",      0x100000, 0x41001e30, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x00, 2) }, // 12
+	{ "l1_mortal_kombat_3_u130_game_rom.u130",      0x100000, 0x49379dd7, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x00, 3) }, // 13
+
+	{ "l1_mortal_kombat_3_u129_game_rom.u129",      0x100000, 0xccce19cf, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x04, 0) }, // 14
+	{ "l1_mortal_kombat_3_u128_game_rom.u128",      0x100000, 0x7ea44cdf, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x04, 1) }, // 15
+	{ "l1_mortal_kombat_3_u127_game_rom.u127",      0x100000, 0xb152aefc, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x04, 2) }, // 16
+	{ "l1_mortal_kombat_3_u126_game_rom.u126",      0x100000, 0xa524170f, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x04, 3) }, // 17
+
+	{ "l1_mortal_kombat_3_u125_game_rom.u125",      0x100000, 0x2eafc5ed, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x08, 0) }, // 18
+	{ "l1_mortal_kombat_3_u124_game_rom.u124",      0x100000, 0x7d81d3ee, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x08, 1) }, // 19
+	{ "l1_mortal_kombat_3_u123_game_rom.u123",      0x100000, 0x4d99019e, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x08, 2) }, // 20
+	{ "l1_mortal_kombat_3_u122_game_rom.u122",      0x100000, 0x3c9a55c8, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x08, 3) }, // 21
+
+	{ "umk-u121.bin",                               0x100000, 0x6aa9e6a2, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x0c, 0) }, // 22
+	{ "umk-u120.bin",                               0x100000, 0xddacb697, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x0c, 1) }, // 23
+	{ "umk-u119.bin",                               0x100000, 0x19d63c9b, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x0c, 2) }, // 24
+	{ "umk-u118.bin",                               0x100000, 0x26091470, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x0c, 3) }, // 25
+
+	{ "umk-u113.bin",                               0x100000, 0xa375fff3, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x14, 0) }, // 26
+	{ "umk-u112.bin",                               0x100000, 0xa9181612, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x14, 1) }, // 27
+	{ "umk-u111.bin",                               0x100000, 0xcb0fa37d, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x14, 2) }, // 28
+	{ "umk-u110.bin",                               0x100000, 0x6d9beb26, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x14, 3) }, // 29
+
+	{ "mk3trlgy.u109",                              0x100000, 0x3c4143f2, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x18, 0) }, // 30
+	{ "mk3trlgy.u108",                              0x100000, 0xa15c6cc6, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x18, 1) }, // 31
+	{ "mk3trlgy.u107",                              0x100000, 0xbadcb45e, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x18, 2) }, // 32
+	{ "mk3trlgy.u106",                              0x100000, 0xeca04917, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x18, 3) }, // 33
+
+	{ "mk3trlgy.u105",                              0x100000, 0x8fb7bf4e, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x1c, 0) }, // 34
+	{ "mk3trlgy.u104",                              0x100000, 0xa1604083, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x1c, 1) }, // 35
+	{ "mk3trlgy.u103",                              0x100000, 0xe114be49, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x1c, 2) }, // 36
+	{ "mk3trlgy.u102",                              0x100000, 0x77fc3f35, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x1c, 3) }, // 37
+
+	{ "mk3trlgy.u117",                              0x100000, 0xcf2963f1, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x10, 0) }, // 38
+	{ "mk3trlgy.u116",                              0x100000, 0xdf05537e, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x10, 1) }, // 39
+	{ "mk3trlgy.u115",                              0x100000, 0xcf593896, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x10, 2) }, // 40
+	{ "mk3trlgy.u114",                              0x100000, 0x7c928441, 3 | BRF_GRA | BRF_ESS | WUNIT_GFX(0x10, 3) }, // 41
+
+	{ "463_mk3_ultimate.u64",                       0x001009, 0x4f425218, 0 | BRF_OPT }, // 42 security PIC
+};
+
+STD_ROM_PICK(mk3trlgy)
+STD_ROM_FN(mk3trlgy)
+
+struct BurnDriver BurnDrvMk3trlgy = {
+	"mk3trlgy", "umk3", NULL, NULL, "2026",
+	"Mortal Kombat Trilogy (Hack, Backport RC1)\0", NULL, "Strygo", "MIDWAY Wolf-Unit",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_MIDWAY_WUNIT, GBF_VSFIGHT, 0,
+	NULL, mk3trlgyRomInfo, mk3trlgyRomName, NULL, NULL, NULL, NULL, Mk3InputInfo, Mk3DIPInfo,
+	WolfUnitInit, WolfUnitExit, WolfUnitFrame, WolfUnitDraw, WolfUnitScan, &nWolfUnitRecalc, 0x8000,
+	WUNIT_SCREEN_WIDTH, WUNIT_SCREEN_HEIGHT, 4, 3
+};
+
+
 // Ultimate Mortal Kombat 3 WaveNet Edition (rev 2.03 04/01/97)
 
 static struct BurnRomInfo umk3wRomDesc[] = {

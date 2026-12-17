@@ -122,6 +122,7 @@ HTREEITEM hFilterPacman				= NULL;
 HTREEITEM hFilterPgm				= NULL;
 HTREEITEM hFilterPgm2				= NULL;
 HTREEITEM hFilterPsikyo				= NULL;
+HTREEITEM hFilterPsx				= NULL;
 HTREEITEM hFilterSega				= NULL;
 HTREEITEM hFilterSeta				= NULL;
 HTREEITEM hFilterTaito				= NULL;
@@ -1645,6 +1646,7 @@ static void CreateFilters()
 	_TVCreateFiltersA(hHardware		, IDS_SEL_PGM			, hFilterPgm			, nLoadMenuShowX & MASKPGM							);
 	_TVCreateFiltersA(hHardware		, IDS_SEL_PGM2			, hFilterPgm2			, nLoadMenuShowX & MASKPGM2							);
 	_TVCreateFiltersA(hHardware		, IDS_SEL_PSIKYO		, hFilterPsikyo			, nLoadMenuShowX & MASKPSIKYO						);
+	_TVCreateFiltersA(hHardware		, IDS_SEL_PSX			, hFilterPsx			, nLoadMenuShowX & MASKPSX							);
 
 	_TVCreateFiltersD(hHardware		, IDS_SEL_SEGA_GRP		, hFilterSegaGrp				, nLoadMenuShowX & MASKSEGAGRP				);
 
@@ -2215,6 +2217,7 @@ static void SetHardwareFilter(UINT64 nHidden, bool bSegaGrpChecked = false)
 		{ hFilterPgm,         MASKPGM },
 		{ hFilterPgm2,        MASKPGM2 },
 		{ hFilterPsikyo,      MASKPSIKYO },
+		{ hFilterPsx,         MASKPSX },
 		{ hFilterSg1000,      MASKSG1000 },
 		{ hFilterSms,         MASKSMS },
 		{ hFilterMegadrive,   MASKMEGADRIVE },
@@ -2698,6 +2701,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 				_TreeView_SetCheckState(hFilterList, hFilterPgm, FALSE);
 				_TreeView_SetCheckState(hFilterList, hFilterPgm2, FALSE);
 				_TreeView_SetCheckState(hFilterList, hFilterPsikyo, FALSE);
+				_TreeView_SetCheckState(hFilterList, hFilterPsx, FALSE);
 				_TreeView_SetCheckState(hFilterList, hFilterSega, FALSE);
 				_TreeView_SetCheckState(hFilterList, hFilterSeta, FALSE);
 				_TreeView_SetCheckState(hFilterList, hFilterTaito, FALSE);
@@ -2744,6 +2748,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 				_TreeView_SetCheckState(hFilterList, hFilterPgm, TRUE);
 				_TreeView_SetCheckState(hFilterList, hFilterPgm2, TRUE);
 				_TreeView_SetCheckState(hFilterList, hFilterPsikyo, TRUE);
+				_TreeView_SetCheckState(hFilterList, hFilterPsx, TRUE);
 				_TreeView_SetCheckState(hFilterList, hFilterSega, TRUE);
 				_TreeView_SetCheckState(hFilterList, hFilterSeta, TRUE);
 				_TreeView_SetCheckState(hFilterList, hFilterTaito, TRUE);
@@ -2996,6 +3001,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		if (hItemChanged == hFilterPgm)				_ToggleGameListing(nLoadMenuShowX, MASKPGM);
 		if (hItemChanged == hFilterPgm2)			_ToggleGameListing(nLoadMenuShowX, MASKPGM2);
 		if (hItemChanged == hFilterPsikyo)			_ToggleGameListing(nLoadMenuShowX, MASKPSIKYO);
+		if (hItemChanged == hFilterPsx)				_ToggleGameListing(nLoadMenuShowX, MASKPSX);
 		if (hItemChanged == hFilterSega)			_ToggleGameListing(nLoadMenuShowX, MASKSEGA);
 		if (hItemChanged == hFilterSeta)			_ToggleGameListing(nLoadMenuShowX, MASKSETA);
 		if (hItemChanged == hFilterTaito)			_ToggleGameListing(nLoadMenuShowX, MASKTAITO);

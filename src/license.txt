@@ -54,7 +54,8 @@ Y8950/YM3526/YM3812 sound core by Jarek Burczynski & Tatsuyuki Satoh (http://www
 YM2151 sound core by Jarek Burczynski (http://www.mamedev.org).
 YM2203/YM2608/YM2610/YM2612 sound cores by Jarek Burczynski & Tatsuyuki Satoh (http://www.mamedev.org).
 YM2413 sound core by Jarek Burczynski (http://www.mamedev.org).
-YMF278B sound core by R. Belmont & O.Galibert (http://www.mamedev.org).
+YMFM Copyright (c) 2021, Aaron Giles (https://github.com/aaronsgiles/ymfm)
+
 
 Uses SMS Plus by Charles MacDonald (http://www.techno-junk.org).
 

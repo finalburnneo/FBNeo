@@ -2315,14 +2315,14 @@ OP(xycb,6d) { xycb_6e();										} /* BIT  5,(XY+o)    */
 OP(xycb,6e) { BIT_XY(5,RM(EA));									} /* BIT  5,(XY+o)    */
 OP(xycb,6f) { xycb_6e();										} /* BIT  5,(XY+o)    */
 
-OP(xycb,70) { xycb_66();										} /* BIT  6,(XY+o)    */
-OP(xycb,71) { xycb_66();										} /* BIT  6,(XY+o)    */
-OP(xycb,72) { xycb_66();										} /* BIT  6,(XY+o)    */
-OP(xycb,73) { xycb_66();										} /* BIT  6,(XY+o)    */
-OP(xycb,74) { xycb_66();										} /* BIT  6,(XY+o)    */
-OP(xycb,75) { xycb_66();										} /* BIT  6,(XY+o)    */
+OP(xycb,70) { xycb_76();										} /* BIT  6,(XY+o)    */
+OP(xycb,71) { xycb_76();										} /* BIT  6,(XY+o)    */
+OP(xycb,72) { xycb_76();										} /* BIT  6,(XY+o)    */
+OP(xycb,73) { xycb_76();										} /* BIT  6,(XY+o)    */
+OP(xycb,74) { xycb_76();										} /* BIT  6,(XY+o)    */
+OP(xycb,75) { xycb_76();										} /* BIT  6,(XY+o)    */
 OP(xycb,76) { BIT_XY(6,RM(EA));									} /* BIT  6,(XY+o)    */
-OP(xycb,77) { xycb_66();										} /* BIT  6,(XY+o)    */
+OP(xycb,77) { xycb_76();										} /* BIT  6,(XY+o)    */
 
 OP(xycb,78) { xycb_7e();										} /* BIT  7,(XY+o)    */
 OP(xycb,79) { xycb_7e();										} /* BIT  7,(XY+o)    */

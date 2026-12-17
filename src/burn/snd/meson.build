@@ -8,6 +8,7 @@ all_burn_sounds = {
     'burn_md2612': {'desc': 'Mega Drive YM2612 wrapper', 'sources': ['burn_md2612.cpp']},
     'burn_ymf262': {'desc': 'Yamaha YMF262 wrapper', 'sources': ['burn_ymf262.cpp']},
     'burn_ymf271': {'desc': 'Yamaha YMF271 wrapper', 'sources': ['burn_ymf271.cpp']},
+    'burn_ymfm': {'desc': 'ymfm sound cores wrapper', 'sources': []},
     'bzone': {'desc': 'Atari Battlezone discrete sound', 'sources': ['bzone.cpp']},
     'c140': {'desc': 'Namco C140 PCM', 'sources': ['c140.cpp']},
     'c352': {'desc': 'Namco C352 PCM', 'sources': ['c352.cpp']},
@@ -213,6 +214,16 @@ endif
 if snd_ymf278b_enable
     burn_snd_sources += ['burn_ymf278b.cpp', 'ymf278b.c']
 endif
+
+snd_ymfm_sources = []
+if snd_ymf278b_enable or snd_burn_ymfm_enable
+    snd_ymfm_sources += ['ymfm_adpcm.cpp', 'ymfm_opl.cpp', 'ymfm_pcm.cpp']
+endif
+if snd_burn_ymfm_enable
+    snd_ymfm_sources += ['burn_ymfm.cpp', 'ymfm_misc.cpp', 'ymfm_opm.cpp', 'ymfm_opn.cpp', 'ymfm_opq.cpp', 'ymfm_opz.cpp', 'ymfm_ssg.cpp']
+    snd_fm_enable = true
+endif
+burn_snd_sources += snd_ymfm_sources
 
 # ---------------------------------------------------------------------------
 # Yamaha YMZ770

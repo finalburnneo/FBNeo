@@ -44,6 +44,7 @@ all_cpu = {
     'mn10200': {'desc': 'Panasonic MN10200', 'sources': ['mn10200/mn10200.cpp'], 'inc': ['mn10200']},
     'nec': {'desc': 'NEC V30 / V33', 'sources': ['nec/nec.cpp', 'nec/v25.cpp', 'nec_intf.cpp'], 'inc': ['nec']},
     'pic16c5x': {'desc': 'Microchip PIC16C5x', 'sources': ['pic16c5x/pic16c5x.cpp', 'pic16c5x_intf.cpp'], 'inc': ['pic16c5x']},
+    'psx': {'desc': 'Sony PlayStation (R3000A, GTE, GPU, MDEC, SPU)', 'sources': ['psx/psx.cpp', 'psx/psx_gpu.cpp', 'psx/psx_gte.cpp', 'psx/psx_mdec.cpp', 'psx/psx_spu.cpp'], 'inc': ['psx']},
     'rv32': {'desc': 'RISC-V RV32IM', 'sources': ['rv32/rv32.cpp'], 'inc': ['rv32']},
     's2650': {'desc': 'Signetics S2650', 'sources': ['s2650/s2650.cpp', 's2650_intf.cpp'], 'inc': ['s2650']},
     'sh2': {'desc': 'Hitachi SH-2', 'sources': ['sh2/sh2.cpp'], 'inc': ['sh2']},

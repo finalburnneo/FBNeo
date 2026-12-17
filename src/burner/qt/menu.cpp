@@ -39,6 +39,8 @@ UINT32 nUiColorTheme = 1;
 static void SetUiMode(bool bOwnerDraw, UINT32 nTheme);
 static void SelectSkin();
 
+bool bModelessMenu = false;
+
 namespace {
 
 struct MenuEntry {
@@ -54,7 +56,9 @@ std::vector<MenuEntry> Entries;
 QMenu* pMainMenu = NULL;
 QMenu* pRecentMenu = NULL;
 bool bPopupExec = false;
+bool bPopupModeless = false;
 INT32 nMenuBarOpen = 0;
+bool bMenuLoopModeless = false;
 
 QAction* Add(QMenu* pMenu, const QString& szText, std::function<void()> Fn, std::function<bool()> Checked = {}, std::function<bool()> Enabled = {})
 {
@@ -647,6 +651,33 @@ static void CreateAllDatfilesQt()
 	}
 }
 
+static void MenuLoopEnter()
+{
+	bMenuLoopModeless = bModelessMenu;
+	if (!bMenuLoopModeless) {
+		InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
+		QtInputReleaseAll();
+		AudBlankSound();
+	} else {
+		if (!kNetGame && bAutoPause) {
+			bRunPause = 1;
+		}
+	}
+}
+
+static void MenuLoopExit()
+{
+	if (!bAltPause) {
+		if (bRunPause) {
+			bRunPause = 0;
+		}
+	}
+	if (!bMenuLoopModeless || !bAltPause) {
+		GameInpCheckMouse();
+	}
+	bMenuLoopModeless = false;
+}
+
 static void OpenUrl(const QString& szUrl)
 {
 	if (!nVidFullscreen) {
@@ -688,7 +719,7 @@ void BuildMenu()
 	pGame->addSeparator();
 	Tag(Add(pGame, QStringLiteral("Exit game"), [] { QuitGame(); }, {}, DrvOkay), _T("ExitGame"));
 	Add(pGame, QStringLiteral("Reset game"), [] { if (bRunPause) SetPauseMode(0); bResetDrv = true; }, {}, DrvOkay);
-	Tag(Add(pGame, QStringLiteral("Pause game"), [] { if (bDrvOkay && !kNetGame) SetPauseMode(!bRunPause); else SetPauseMode(0); }, [] { return bRunPause != 0; }, DrvOkay), _T("Pause"));
+	Tag(Add(pGame, QStringLiteral("Pause game"), [] { if (bDrvOkay && !kNetGame) SetPauseMode(!bRunPause); else SetPauseMode(0); }, [] { return bAltPause != 0; }, DrvOkay), _T("Pause"));
 	pGame->addSeparator();
 	Add(pGame, QStringLiteral("Adjust CPU speed..."), CPUSpeed, [] { return nBurnCPUSpeedAdjust != 0x0100; }, DrvOkay);
 	Add(pGame, QStringLiteral("Reset CPU speed to 100%"), [] { nBurnCPUSpeedAdjust = 0x0100; }, {}, DrvOkay);
@@ -1075,6 +1106,7 @@ void BuildMenu()
 	pInput->addSeparator();
 	Tag(Add(pInput, QStringLiteral("Map game inputs..."), [] { AudBlankSound(); InpdCreate(); }, {}, DrvOkay), _T("MapInputs"));
 	Tag(Add(pInput, QStringLiteral("Set dipswitches..."), [] { AudBlankSound(); InpDIPSWCreate(); }, {}, DrvOkay), _T("DipSwitches"));
+	Tag(Add(pInput, QStringLiteral("Grab keyboard (hotkeys off)"), [] { RunSetKeyboardGrab(!bKeyboardGrab); }, [] { return bKeyboardGrab; }, DrvOkay), _T("KeyboardGrab"));
 	pInput->addSeparator();
 	Add(pInput, QStringLiteral("Configure emulator hotkeys..."), [] { AudBlankSound(); HotkeysCreate(); GameInpCheckMouse(); });
 
@@ -1089,8 +1121,17 @@ void BuildMenu()
 		Add(pOptions, QStringLiteral("Show Game List at start-up"), [] { bAutoLoadGameList = !bAutoLoadGameList; }, [] { return bAutoLoadGameList; });
 		Add(pOptions, QStringLiteral("Scan ROMs at start-up (if needed)"), [] { bSkipStartupCheck = !bSkipStartupCheck; }, [] { return !bSkipStartupCheck; });
 		pOptions->addSeparator();
+		{
+			QMenu* pMenuOptions = pOptions->addMenu(QStringLiteral("Menu options"));
+			Add(pMenuOptions, QStringLiteral("Modeless menu"), [] { bModelessMenu = !bModelessMenu; }, [] { return bModelessMenu; });
+		}
+#if defined (FBNEO_DEBUG)
+		Add(pOptions, QStringLiteral("Show Debug console (requires restart)"), [] { bDisableDebugConsole = !bDisableDebugConsole; }, [] { return !bDisableDebugConsole; });
+#endif
+		pOptions->addSeparator();
 		Add(pOptions, QStringLiteral("Save High Scores when supported"), [] { EnableHiscores = !EnableHiscores; }, [] { return EnableHiscores != 0; });
 		Add(pOptions, QStringLiteral("Use alpha blend effects when supported"), [] { bBurnUseBlend = !bBurnUseBlend; }, [] { return bBurnUseBlend != 0; });
+		Add(pOptions, QStringLiteral("Use the CPU recompiler when supported"), [] { bBurnUseRecompiler = !bBurnUseRecompiler; }, [] { return bBurnUseRecompiler != 0; });
 		Add(pOptions, QStringLiteral("Display Gear-Shift Indicator when supported"), [] { BurnShiftEnabled = !BurnShiftEnabled; }, [] { return BurnShiftEnabled != 0; });
 		Add(pOptions, QStringLiteral("Display Lightgun Reticles when supported"), [] { bBurnGunDrawReticles = !bBurnGunDrawReticles; }, [] { return bBurnGunDrawReticles; });
 		pOptions->addSeparator();
@@ -1207,9 +1248,7 @@ void BuildMenu()
 			}
 			UpdateEntries();
 			if (nMenuBarOpen++ == 0) {
-				InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
-				QtInputReleaseAll();
-				AudBlankSound();
+				MenuLoopEnter();
 			}
 		});
 		QObject::connect(pMenu, &QMenu::aboutToHide, [] {
@@ -1217,10 +1256,18 @@ void BuildMenu()
 				return;
 			}
 			if (--nMenuBarOpen == 0) {
-				GameInpCheckMouse();
+				MenuLoopExit();
 			}
 		});
 	}
+
+	QObject::connect(pMainMenu, &QMenu::aboutToHide, [] {
+		if (bPopupModeless) {
+			bPopupModeless = false;
+			bPopupExec = false;
+			MenuLoopExit();
+		}
+	});
 }
 
 }
@@ -1314,6 +1361,17 @@ void MenuShowPopup(const QPoint& GlobalPos)
 		}
 	}
 
+	if (bModelessMenu) {
+		if (bPopupExec) {
+			return;
+		}
+		MenuLoopEnter();
+		bPopupExec = true;
+		bPopupModeless = true;
+		pMainMenu->popup(GlobalPos);
+		return;
+	}
+
 	AudBlankSound();
 	bPopupExec = true;
 	pMainMenu->exec(GlobalPos);
@@ -1354,7 +1412,7 @@ void MenuAttachBar(QMenuBar* pBar)
 
 bool MenuLoopActive()
 {
-	return nMenuBarOpen > 0;
+	return nMenuBarOpen > 0 && !bMenuLoopModeless;
 }
 
 static MenuEntry* MenuFindCommand(const TCHAR* szName)
@@ -1396,6 +1454,9 @@ void MenuExit()
 	delete pMainMenu;
 	pMainMenu = NULL;
 	nMenuBarOpen = 0;
+	bPopupExec = false;
+	bPopupModeless = false;
+	bMenuLoopModeless = false;
 	pRecentMenu = NULL;
 	Entries.clear();
 }

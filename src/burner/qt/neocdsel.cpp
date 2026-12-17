@@ -75,7 +75,7 @@ QPixmap LoadEntryPreview(const CDLibraryEntry* pEntry, INT32 nSide)
 	if (!pEntry)
 		return QPixmap();
 
-	const QString szName = QString::fromUtf8((pEntry->nPlatform == CDLIST_PLATFORM_PCECD) ? "pcecd_" : ((pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? "segacd_" : "ngcd_"))
+	const QString szName = QString::fromUtf8((pEntry->nPlatform == CDLIST_PLATFORM_PCECD) ? "pcecd_" : ((pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? "segacd_" : ((pEntry->nPlatform == CDLIST_PLATFORM_PSX) ? "psx_" : "ngcd_")))
 		+ QString::fromUtf8(GetPreviewName(pEntry));
 
 	if (!nSide) {
@@ -97,6 +97,8 @@ const char* PlatformText(INT32 nPlatform)
 		return "PCE CD";
 	if (nPlatform == CDLIST_PLATFORM_SEGACD)
 		return "Sega CD";
+	if (nPlatform == CDLIST_PLATFORM_PSX)
+		return "PlayStation";
 
 	return "Unknown";
 }
@@ -151,6 +153,9 @@ INT32 PlatformAvailable(INT32 nPlatform)
 #endif
 #ifdef BUILD_MEGADRIVE
 	if (nPlatform == CDLIST_PLATFORM_SEGACD) return 1;
+#endif
+#ifdef BUILD_PSX
+	if (nPlatform == CDLIST_PLATFORM_PSX) return 1;
 #endif
 	return 0;
 }
@@ -474,10 +479,11 @@ public:
 			QMessageBox::critical(this, QStringLiteral(APP_TITLE), QStringLiteral("The required CD driver is unavailable in this build."));
 			return false;
 		}
-		const char* pszDrv = (pEntry->nPlatform == CDLIST_PLATFORM_NEOCD) ? "neocdz" : (pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? "md_segacd" : "pce_scdsys";
+		const char* pszDrv = (pEntry->nPlatform == CDLIST_PLATFORM_NEOCD) ? "neocdz" : (pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? "md_segacd" : (pEntry->nPlatform == CDLIST_PLATFORM_PSX) ? "psx" : "pce_scdsys";
 		if (BurnDrvGetIndex((char*)pszDrv) < 0) {
 			QMessageBox::critical(this, QStringLiteral(APP_TITLE), (pEntry->nPlatform == CDLIST_PLATFORM_NEOCD) ? QStringLiteral("The Neo Geo CD driver is unavailable.")
-				: (pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? QStringLiteral("The Sega CD driver is unavailable.") : QStringLiteral("The PCE CD driver is unavailable."));
+				: (pEntry->nPlatform == CDLIST_PLATFORM_SEGACD) ? QStringLiteral("The Sega CD driver is unavailable.")
+				: (pEntry->nPlatform == CDLIST_PLATFORM_PSX) ? QStringLiteral("The PlayStation driver is unavailable.") : QStringLiteral("The PCE CD driver is unavailable."));
 			return false;
 		}
 		const QFileInfo Info(QString::fromUtf8(pEntry->szPath));
@@ -521,6 +527,9 @@ INT32 NeoCDList_Init()
 #endif
 #ifdef BUILD_MEGADRIVE
 	if (nRunPlatform == CDLIST_PLATFORM_SEGACD) BurnerLoadDriver((TCHAR*)_T("md_segacd"));
+#endif
+#ifdef BUILD_PSX
+	if (nRunPlatform == CDLIST_PLATFORM_PSX) BurnerLoadDriver((TCHAR*)_T("psx"));
 #endif
 
 	return 0;

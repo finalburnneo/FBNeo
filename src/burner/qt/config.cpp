@@ -235,6 +235,10 @@ INT32 ConfigAppLoad()
 		VAR(nVidSDisplayStatus);
 		VAR(bShowFrameTime);
 		VAR(bAutoLoadGameList);
+		VAR(bModelessMenu);
+#if defined (FBNEO_DEBUG)
+		VAR(bDisableDebugConsole);
+#endif
 		STR(szPlaceHolder);
 		VAR(uiOwnerDrawActive);
 		VAR(nUiColorTheme);
@@ -337,6 +341,7 @@ INT32 ConfigAppLoad()
 
 		VAR(EnableHiscores);
 		VAR(bBurnUseBlend);
+		VAR(bBurnUseRecompiler);
 		VAR(bBurnArtworkEnable);
 		VAR(nBurnArtworkView);
 		VAR(nBurnArtworkMaxHeight);
@@ -514,7 +519,7 @@ INT32 ConfigAppSave()
 	VAR(nAudSampleRate[0]);
 	_ftprintf(h, _T("\n// DSP module to use for sound enhancement: 0 = none, 1 = low-pass filter\n"));
 	VAR(nAudDSPModule[0]);
-	_ftprintf(h, _T("\n// (Qt/SDL3) Audio device buffer in samples, on top of the sound buffer (0 = one frame)\n"));
+	_ftprintf(h, _T("\n// (Qt/SDL3) Audio device buffer in samples, on top of the sound buffer (0 = chosen by SDL / the audio server)\n"));
 	VAR(nAudSDLDeviceFrames);
 
 	_ftprintf(h, _T("\n\n\n"));
@@ -554,6 +559,12 @@ INT32 ConfigAppSave()
 	VAR(bShowFrameTime);
 	_ftprintf(h, _T("\n// If non-zero, load game selection dialog at program start.\n"));
 	VAR(bAutoLoadGameList);
+	_ftprintf(h, _T("\n// Make the menu modeless\n"));
+	VAR(bModelessMenu);
+#if defined (FBNEO_DEBUG)
+	_ftprintf(h, _T("\n// Disable the text-debug console (hint: needed for debugging with gdb!)\n"));
+	VAR(bDisableDebugConsole);
+#endif
 
 	_ftprintf(h, _T("\n // The selected CD emulation module\n"));
 	VAR(nCDEmuSelect);
@@ -688,6 +699,8 @@ INT32 ConfigAppSave()
 	VAR(EnableHiscores);
 	_ftprintf(h, _T("\n// If non-zero, enable alpha blending support.\n"));
 	VAR(bBurnUseBlend);
+	_ftprintf(h, _T("\n// If non-zero, CPU cores with a recompiler use it (MIPS III/IV on x86-64; FBNEO_DRC=1/0 overrides it).\n"));
+	VAR(bBurnUseRecompiler);
 	_ftprintf(h, _T("\n// If non-zero, load MAME-style artwork packs (drvname.zip w/default.lay) from szAppArtworkPath.\n"));
 	VAR(bBurnArtworkEnable);
 	VAR(nBurnArtworkView);

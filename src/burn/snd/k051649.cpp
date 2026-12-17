@@ -450,15 +450,20 @@ UINT8 K051649Read(INT32 offset)
 	return K051649Read(0, offset);
 }
 
-void K051649Write(INT32 nChip, INT32 offset, UINT8 data)
+template<bool sccplus>
+void InternalWrite(INT32 nChip, INT32 offset, UINT8 data)
 {
-	CHECK_CHIP("K051649Write", )
+	CHECK_CHIP("sccInternalWrite", )
 
 	stream[nChip].update();
 	offset &= 0xff;
 
 	if ((offset & 0x80) == 0x00) {
-		K051649WaveformWrite(nChip, offset & 0x7f, data);
+		if (sccplus) {
+			K052539WaveformWrite(nChip, offset & 0x7f, data);
+		} {
+			K051649WaveformWrite(nChip, offset & 0x7f, data);
+		}
 		return;
 	}
 
@@ -485,7 +490,23 @@ void K051649Write(INT32 nChip, INT32 offset, UINT8 data)
 	}
 }
 
+void K051649Write(INT32 nChip, INT32 offset, UINT8 data)
+{
+	InternalWrite<false>(nChip, offset, data);
+}
+
 void K051649Write(INT32 offset, UINT8 data)
 {
-	K051649Write(0, offset, data);
+	InternalWrite<false>(0, offset, data);
+}
+
+// scc+ write
+void K052539Write(INT32 nChip, INT32 offset, UINT8 data)
+{
+	InternalWrite<true>(nChip, offset, data);
+}
+
+void K052539Write(INT32 offset, UINT8 data)
+{
+	InternalWrite<true>(0, offset, data);
 }

@@ -43,6 +43,7 @@
 #include <cstdarg>
 #include <cstddef>
 #include <cstring>
+#include <cstdlib> // arm64 needs this for std::abs()
 #include <algorithm>
 #include <string>
 #include <vector>

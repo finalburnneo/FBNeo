@@ -158,6 +158,9 @@ INT32 BurnerQuickLoad(const INT32 nMode, const TCHAR* pszSelect)
 				case CDLIST_PLATFORM_SEGACD:
 					pszDrvName = _T("md_segacd");
 					break;
+				case CDLIST_PLATFORM_PSX:
+					pszDrvName = _T("psx");
+					break;
 				default:
 					FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_CD_IMAGE_IDENTIFY), pszSelect);
 					FBAPopupDisplay(PUF_TYPE_ERROR);

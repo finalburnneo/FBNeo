@@ -384,6 +384,9 @@ public:
 				bBracket = true;
 			}
 			if (bBracket) s += QStringLiteral(")");
+#ifdef FBNEO_DEBUG
+			s += QStringLiteral("\t(%1)").arg(QString::fromUtf8(BurnDrvGetSourcefile()));
+#endif
 			AddInfo(1, "ROM:", s);
 		}
 		{

@@ -213,6 +213,10 @@ extern TCHAR szQtHorScreen[32], szQtVerScreen[32];
 int ChooseMonitorCreate();
 void ScrnSetArtworkTarget();
 bool ScrnHasFocus();
+#if defined (FBNEO_DEBUG)
+extern bool bDisableDebugConsole;
+#endif
+extern bool bModelessMenu;
 extern INT32 bAutoPause;
 bool InpdIsOpen();
 extern bool bInpCheatDlgOpen;
@@ -222,6 +226,7 @@ extern bool bAutoLoadGameList;
 extern INT32 nIniVersion;
 extern bool bMonitorAutoCheck;
 extern INT32 nAudSDLDeviceFrames;
+void AudSDL3Shutdown();
 INT32 ConfigAppLoad();
 INT32 ConfigAppSave();
 struct SubDirInfo {
@@ -348,6 +353,7 @@ enum {
 	HOTKEY_ACT_LUA_STOP,
 	HOTKEY_ACT_LUA_BROWSE,
 	HOTKEY_ACT_NETPLAY_CHAT,
+	HOTKEY_ACT_KEYBOARD_GRAB,
 };
 UINT32 HotkeyVKFromKey(INT32 nQtKey, UINT32 nQtModifiers, UINT32 nNativeScanCode);
 UINT32 HotkeyModsFromQt(UINT32 nQtModifiers);
@@ -362,6 +368,8 @@ int HotkeysCreate();
 
 void RunHotkeyKeyDown(UINT32 nVK, UINT32 nMods, bool bRepeat);
 void RunHotkeyKeyUp(UINT32 nVK);
+extern bool bKeyboardGrab;
+void RunSetKeyboardGrab(bool bGrab);
 bool RunHotkeyActionAvailable(INT32 nAction);
 
 bool MenuHasCommand(const TCHAR* szName);

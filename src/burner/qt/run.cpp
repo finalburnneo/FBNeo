@@ -96,9 +96,9 @@ static void FpsLog()
 	}
 	if (nNow - nLastTime >= 5000000000LL) {
 		double fSecs = (nNow - nLastTime) / 1e9;
-		bprintf(PRINT_NORMAL, _T("FPS: emulated %.2f, rendered %.2f (driver %i.%02i Hz, audio %s)\n"),
+		fprintf(stderr, "FPS: emulated %.2f, rendered %.2f (driver %i.%02i Hz, audio %s)\n",
 			(nFramesEmulated - nLastEmulated) / fSecs, (nFramesRendered - nLastRendered) / fSecs,
-			nBurnFPS / 100, nBurnFPS % 100, bAudPlaying ? _T("on") : _T("off"));
+			nBurnFPS / 100, nBurnFPS % 100, bAudPlaying ? "on" : "off");
 		nLastTime = nNow;
 		nLastEmulated = nFramesEmulated;
 		nLastRendered = nFramesRendered;
@@ -783,9 +783,37 @@ bool RunHotkeyActionAvailable(INT32 nAction)
 		case HOTKEY_ACT_VOLUME_DOWN:
 		case HOTKEY_ACT_VOLUME_UP_FINE:
 		case HOTKEY_ACT_VOLUME_DOWN_FINE:
+		case HOTKEY_ACT_KEYBOARD_GRAB:
 			return true;
 	}
 	return false;
+}
+
+bool bKeyboardGrab = false;
+
+#ifdef FBNEO_DEBUG
+int counter;
+#endif
+
+void RunSetKeyboardGrab(bool bGrab)
+{
+	if (!bDrvOkay) bGrab = false;
+
+	if (bGrab != bKeyboardGrab) {
+		bKeyboardGrab = bGrab;
+
+		if (bKeyboardGrab) {
+			bAppDoRewind = 0;
+			if (bAppDoFast && !bAppDoFasttoggled) {
+				bAppDoFast = 0;
+				DisplayFPSResync();
+			}
+
+			VidSNewShortMsg(_T("Keyboard grabbed"), 0xFFBF7F, 480);
+		} else {
+			if (bDrvOkay) VidSNewShortMsg(_T("Keyboard released"), 0x7FFF7F);
+		}
+	}
 }
 
 static void RunHandleHotkey(INT32 nAction)
@@ -876,6 +904,28 @@ void RunHotkeyKeyDown(UINT32 nVK, UINT32 nMods, bool bRepeat)
 	}
 
 	const INT32 nAction = HotkeyFindAction(nVK, nMods);
+
+	if (nAction == HOTKEY_ACT_KEYBOARD_GRAB) {
+		if (!bRepeat) {
+			RunSetKeyboardGrab(!bKeyboardGrab);
+		}
+		return;
+	}
+	if (bKeyboardGrab) {
+		return;
+	}
+
+#if defined (FBNEO_DEBUG)
+	if (!(nMods & HOTKEY_MOD_ALT) && (nVK == 'N' || nVK == 'M')) {
+		counter += (nVK == 'M') ? 1 : -1;
+		if (counter < 0) {
+			bprintf(PRINT_IMPORTANT, _T("*** New counter value: %04X (%d).\n"), counter, counter);
+		} else {
+			bprintf(PRINT_IMPORTANT, _T("*** New counter value: %04X.\n"), counter);
+		}
+	}
+#endif
+
 	if (nAction != HOTKEY_ACT_NONE && (!bRepeat || RunHotkeyRepeats(nAction, NULL))) {
 		RunHandleHotkey(nAction);
 	}
@@ -888,7 +938,7 @@ void RunHotkeyKeyDown(UINT32 nVK, UINT32 nMods, bool bRepeat)
 
 void RunHotkeyKeyUp(UINT32 nVK)
 {
-	if (nVK == 0) {
+	if (nVK == 0 || bKeyboardGrab) {
 		return;
 	}
 
@@ -938,6 +988,10 @@ INT32 RunMessageLoop()
 
 			if (!bDrvOkay) {
 				QtInputPollEvents();
+			}
+
+			if (bKeyboardGrab && !bDrvOkay) {
+				RunSetKeyboardGrab(false);
 			}
 
 			if (ScrnQuitRequested()) {

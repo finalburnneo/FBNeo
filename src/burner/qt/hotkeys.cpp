@@ -92,6 +92,7 @@ static const HotkeyDef HotkeyDefs[] = {
 
 	{ _T("MapInputs"),			_T("Input"),	_T("Map game inputs"),						true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, 0),				0 } },
 	{ _T("DipSwitches"),		_T("Input"),	_T("Set dipswitches"),						true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, C),				0 } },
+	{ _T("KeyboardGrab"),		_T("Input"),	_T("Grab keyboard for the game, hotkeys off (toggle)"), false, HOTKEY_ACT_KEYBOARD_GRAB,	{ HK(VK_SCROLL, 0),			0 } },
 
 	{ _T("StateLoadSlot"),		_T("States"),	_T("Load state from active slot"),			true,	HOTKEY_ACT_NONE,			{ HK(VK_F9, 0),				0 } },
 	{ _T("StateSaveSlot"),		_T("States"),	_T("Save state to active slot"),			true,	HOTKEY_ACT_NONE,			{ HK(VK_F10, 0),			0 } },
@@ -459,7 +460,7 @@ UINT16 HotkeyCommandKey(const TCHAR* szName)
 	HotkeysInit();
 
 	for (INT32 i = 0; i < HOTKEY_COUNT; i++) {
-		if (HotkeyDefs[i].bCommand && _tcsicmp(szName, HotkeyDefs[i].szName) == 0) {
+		if (_tcsicmp(szName, HotkeyDefs[i].szName) == 0) {
 			return nHotkeys[i][0] ? nHotkeys[i][0] : nHotkeys[i][1];
 		}
 	}

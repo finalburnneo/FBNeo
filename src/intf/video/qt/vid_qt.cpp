@@ -1382,6 +1382,7 @@ static const ScrnHwStruct scrn_gamehw_cfg[] = {
 	{ "neogeocd",	{ HARDWARE_SNK_NEOCD, 0 } },
 	{ "pcecd",		{ HARDWARE_PCENGINE_PCE_CD, 0 } },
 	{ "segacd",		{ HARDWARE_SEGA_MEGACD, 0 } },
+	{ "psx",		{ HARDWARE_SONY_PSX_CONSOLE, 0 } },
 	{ "arcade",		{ ~0U, 0 } },
 	{ NULL, { 0 } }
 };

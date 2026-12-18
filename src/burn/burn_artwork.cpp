@@ -1486,6 +1486,7 @@ static INT32 native_buf_size = 0;
 static UINT8 *saved_draw = NULL;
 static INT32 saved_pitch = 0;
 static INT32 resized_in_frame = 0;
+static INT32 resize_pending = 0;		// resized between frames: the next frame isn't composited (BurnArtworkNativeSizeChanged())
 static INT32 aspect_x = 4, aspect_y = 3;
 // layered output (see layers_update())
 static INT32 layered = 0;				// set by the frontend (BurnArtworkSetLayered)
@@ -2043,6 +2044,7 @@ static void art_free()
 	lay_w = lay_h = 0;
 	lay_full = 1;
 	frame_depth = 0;
+	resize_pending = 0;
 	saved_draw = NULL;
 }
 
@@ -2355,6 +2357,7 @@ void BurnArtworkNativeSizeChanged()
 	if (nw == native_w && nh == native_h) return;	// same size again (e.g. set from a driver's scan)
 
 	resized_in_frame = 1;
+	if (frame_depth == 0) resize_pending = 1;	// between frames: the frontend may draw the next one into its old buffer (libretro reallocates after it)
 	art_layout();
 
 	if (saved_draw) {
@@ -2629,7 +2632,8 @@ void BurnArtworkFrameBegin()
 {
 	if (frame_depth++ > 0) return;	// nested (Redraw inside Frame): the outer call handles it
 
-	resized_in_frame = 0;
+	resized_in_frame = resize_pending;
+	resize_pending = 0;
 	saved_draw = NULL;
 
 	if (!art_active || pBurnDraw == NULL) return;

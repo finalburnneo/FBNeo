@@ -354,11 +354,16 @@ UINT8 K051649WaveformRead(INT32 offset)
 }
 
 /* SY 20001114: Channel 5 doesn't share the waveform with channel 4 on this chip */
+// offset 0x00-0x9f: 32 bytes for each of the 5 channels
 void K052539WaveformWrite(INT32 nChip, INT32 offset, INT32 data)
 {
 	CHECK_CHIP("K052539WaveformWrite", )
 
-	Chips[nChip].channel_list[offset>>5].waveform[offset&0x1f]=data;
+	// waveram is read-only (0x40).  0x80 has no effect on scc+
+	if (Chips[nChip].test & 0x40)
+		return;
+
+	Chips[nChip].channel_list[(offset>>5) % 5].waveform[offset&0x1f]=data;
 }
 
 void K052539WaveformWrite(INT32 offset, INT32 data)
@@ -450,20 +455,16 @@ UINT8 K051649Read(INT32 offset)
 	return K051649Read(0, offset);
 }
 
-template<bool sccplus>
-void InternalWrite(INT32 nChip, INT32 offset, UINT8 data)
+// scc
+void K051649Write(INT32 nChip, INT32 offset, UINT8 data)
 {
-	CHECK_CHIP("sccInternalWrite", )
+	CHECK_CHIP("K051649Write", )
 
 	stream[nChip].update();
 	offset &= 0xff;
 
 	if ((offset & 0x80) == 0x00) {
-		if (sccplus) {
-			K052539WaveformWrite(nChip, offset & 0x7f, data);
-		} {
-			K051649WaveformWrite(nChip, offset & 0x7f, data);
-		}
+		K051649WaveformWrite(nChip, offset, data);
 		return;
 	}
 
@@ -490,23 +491,74 @@ void InternalWrite(INT32 nChip, INT32 offset, UINT8 data)
 	}
 }
 
-void K051649Write(INT32 nChip, INT32 offset, UINT8 data)
-{
-	InternalWrite<false>(nChip, offset, data);
-}
-
 void K051649Write(INT32 offset, UINT8 data)
 {
-	InternalWrite<false>(0, offset, data);
+	K051649Write(0, offset, data);
 }
 
-// scc+ write
+// SCC+ memory map
+//   00-9f waveforms, 32 bytes each
+//   a0-a9 frequency, aa-ae volume, af key on/off, b0-bf mirror of a0-af
+//   c0-df test, e0-ff nothing
 void K052539Write(INT32 nChip, INT32 offset, UINT8 data)
 {
-	InternalWrite<true>(nChip, offset, data);
+	CHECK_CHIP("K052539Write", )
+
+	stream[nChip].update();
+	offset &= 0xff;
+
+	if (offset < 0xa0) {
+		K052539WaveformWrite(nChip, offset, data);
+		return;
+	}
+
+	if (offset < 0xc0) {
+		offset &= 0x0f;
+		if (offset <= 0x09) K051649FrequencyWrite(nChip, offset, data);
+		else if (offset <= 0x0e) K051649VolumeWrite(nChip, offset - 0x0a, data);
+		else K051649KeyonoffWrite(nChip, data);
+		return;
+	}
+
+	if (offset < 0xe0) { // test register
+		Chips[nChip].test = data;
+		return;
+	}
 }
 
 void K052539Write(INT32 offset, UINT8 data)
 {
-	InternalWrite<true>(0, offset, data);
+	K052539Write(0, offset, data);
+}
+
+// SCC+ layout: waveforms at 00-9f, reading the test register (c0-df) sets to 0xff
+UINT8 K052539Read(INT32 nChip, INT32 offset)
+{
+	CHECK_CHIP("K052539Read", 0)
+
+	stream[nChip].update();
+
+	offset &= 0xff;
+
+	if (offset < 0xa0) {
+		k051649_state *info = &Chips[nChip];
+		k051649_sound_channel *ch = &info->channel_list[offset >> 5];
+
+		// test register bit 6: read the waveform at the channel's current position
+		if (info->test & 0x40)
+			return ch->waveform[(offset + ch->counter) & 0x1f];
+
+		return ch->waveform[offset & 0x1f];
+	}
+
+	if (offset >= 0xc0 && offset < 0xe0) {
+		Chips[nChip].test = 0xff;
+	}
+
+	return 0xff;
+}
+
+UINT8 K052539Read(INT32 offset)
+{
+	return K052539Read(0, offset);
 }

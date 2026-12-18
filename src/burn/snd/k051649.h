@@ -20,6 +20,8 @@ UINT8 K051649Read(INT32 nChip, INT32 offset);
 
 void K052539Write(INT32 nChip, INT32 offset, UINT8 data); // scc+
 void K052539Write(INT32 offset, UINT8 data); // scc+
+UINT8 K052539Read(INT32 nChip, INT32 offset); // scc+
+UINT8 K052539Read(INT32 offset); // scc+
 
 void K051649WaveformWrite(INT32 offset, INT32 data);
 void K051649WaveformWrite(INT32 nChip, INT32 offset, INT32 data);

@@ -385,6 +385,23 @@ extern INT32 nBurnArtworkDefaults;					// parts shown in games without their own
 #define ARTWORK_DEFAULT_CPANEL		(1 << 4)
 #define ARTWORK_DEFAULT_ALL			0x1f
 
+// Built-in overlay: a driver's own color gel, registered from its Init. With artwork enabled and no
+// artwork file for the game, it's the game's artwork: the screen with the gel over it (multiply), in
+// an "Overlay" collection
+#define BURN_ARTWORK_SHAPE_RECT		0
+#define BURN_ARTWORK_SHAPE_DISK		1
+struct BurnArtworkShape {
+	INT32 nType;
+	float x0, y0, x1, y1;		// overlay coordinates, display orientation
+	UINT32 nColor;				// 0xRRGGBB
+};
+// shapes in drawing order (a later one covers an earlier one); (fX, fY, fW, fH) is the part of the
+// overlay coordinates the game screen covers. NULL / 0 clears it. Registering again while the game
+// runs (also from the driver's draw function) redraws the gel; the artwork's size doesn't change
+void BurnArtworkSetBuiltinOverlay(const BurnArtworkShape *pShapes, INT32 nCount, float fX, float fY, float fW, float fH);
+// every frame before drawing: the driver's overlay DIP; does nothing for an artwork file
+void BurnArtworkShowBuiltinOverlay(INT32 bShow);
+
 // Layered artwork: frontends that composite the artwork themselves (e.g. on the GPU, so their
 // effects / shaders only touch the game image). out = Add + Mul * (Under + game), per channel
 struct BurnArtworkLayers {

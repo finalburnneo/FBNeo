@@ -5,7 +5,6 @@
 #include "m68000_intf.h"
 #include "z80_intf.h"
 #include "burn_ymf278b.h"
-#include "burn_ymf262.h"
 
 static UINT8 *AllMem;
 static UINT8 *MemEnd;
@@ -516,15 +515,9 @@ static void __fastcall fuuki32_sound_out(UINT16 port, UINT8 data)
 		case 0x41:
 		case 0x42:
 		case 0x43:
-			BurnYMF262Write(port & 3, data);
-		return;
-
 		case 0x44:
-			BurnYMF278BSelectRegister((port >> 1) & 3, data);
-		return;
-
 		case 0x45:
-			BurnYMF278BWriteRegister((port >> 1) & 3, data);
+			BurnYMF278BWrite(port & 7, data);
 		return;
 	}
 }
@@ -534,7 +527,7 @@ static UINT8 __fastcall fuuki32_sound_in(UINT16 port)
 	switch (port & 0xff)
 	{
 		case 0x40:
-			return BurnYMF262Read(0);
+			return BurnYMF278BReadStatus();
 	}
 
 	return 0;
@@ -561,7 +554,6 @@ static INT32 DrvDoReset()
 	ZetOpen(0);
 	ZetReset();
 	BurnYMF278BReset();
-	BurnYMF262Reset();
 	ZetClose();
 
 	HiscoreReset();
@@ -763,13 +755,10 @@ static INT32 DrvInit()
 	ZetSetInHandler(fuuki32_sound_in);
 	ZetClose();
 
-	BurnYMF278BInit(0, DrvSndROM, 0x400000, NULL, DrvSynchroniseStream);
+	BurnYMF278BInit(0, DrvSndROM, 0x400000, &DrvFMIRQHandler, DrvSynchroniseStream);
 	BurnYMF278BSetRoute(BURN_SND_YMF278B_YMF278B_ROUTE_1, 0.50, BURN_SND_ROUTE_LEFT);
 	BurnYMF278BSetRoute(BURN_SND_YMF278B_YMF278B_ROUTE_2, 0.50, BURN_SND_ROUTE_RIGHT);
 
-	BurnYMF262Init(14318180, &DrvFMIRQHandler, DrvSynchroniseStream, 1);
-	BurnYMF262SetRoute(BURN_SND_YMF262_YMF262_ROUTE_1, 0.50, BURN_SND_ROUTE_LEFT);
-	BurnYMF262SetRoute(BURN_SND_YMF262_YMF262_ROUTE_2, 0.50, BURN_SND_ROUTE_RIGHT);
 	BurnTimerAttachZet(6000000);
 
 	GenericTilesInit();
@@ -783,7 +772,6 @@ static INT32 DrvExit()
 {
 	GenericTilesExit();
 
-	BurnYMF262Exit();
 	BurnYMF278BExit();
 	SekExit();
 	ZetExit();
@@ -1300,7 +1288,6 @@ static INT32 DrvFrame()
 
 	if (pBurnSoundOut) {
 		BurnYMF278BUpdate(nBurnSoundLen);
-		BurnYMF262Update(nBurnSoundLen);
 	}
 
 	ZetClose();
@@ -1330,7 +1317,6 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 
 		BurnYMF278BScan(nAction, pnMin);
-		BurnYMF262Scan(nAction, pnMin);
 	}
 
 	if (nAction & ACB_WRITE) {

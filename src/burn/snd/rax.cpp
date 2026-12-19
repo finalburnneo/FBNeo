@@ -451,27 +451,48 @@ INT32 RaxTotalCycles()
 
 void RaxUpdate(INT16 *pSoundBuf, INT32 nLen)
 {
-	// the DAC's samples for this frame, stretched to the output length
-	const INT32 n = rax_buffer_pos;
+	// The DAC samples arrive in blocks of half a buffer, so a frame gets a varying count.
+	INT32 avail = rax_buffer_pos;
 
-	if (pSoundBuf && nLen > 0 && n > 0) {
-		for (INT32 i = 0; i < nLen; i++) {
-			INT32 pos16 = (INT32)(((INT64)(i + 1) * n << 16) / nLen) - 0x10000;
-			INT32 idx = pos16 >> 16, frac = pos16 & 0xffff;
+	if (pSoundBuf && nLen > 0 && nBurnSoundRate > 0 && rax.out_rate > 0) {
+		INT64 step = ((INT64)rax.out_rate << 16) / nBurnSoundRate;
+
+		// keep the fifo level around two blocks
+		const INT32 block = rax.size / (4 * (rax.incs ? rax.incs : 1)) / 2;
+		const INT32 level = avail - (INT32)((step * nLen) >> 16);
+		if (level > block * 3) step += step / 128;
+		else if (level < block) step -= step / 128;
+
+		INT64 pos = rax_render_acc;
+		for (INT32 i = 0; i < nLen; i++, pos += step) {
+			INT32 idx = (INT32)(pos >> 16), frac = (INT32)(pos & 0xffff);
 			for (INT32 c = 0; c < 2; c++) {
-				INT32 a = (idx < 0) ? rax_last[c] : rax_buffer[idx * 2 + c];
-				INT32 b = (idx + 1 < n) ? rax_buffer[(idx + 1) * 2 + c] : a;
+				INT32 a, b;
+				if (idx < avail) {
+					a = rax_buffer[idx * 2 + c];
+					b = (idx + 1 < avail) ? rax_buffer[(idx + 1) * 2 + c] : a;
+				} else {
+					a = b = rax_last[c];
+				}
 				INT32 s = pSoundBuf[i * 2 + c] + a + (((b - a) * frac) >> 16);
 				pSoundBuf[i * 2 + c] = BURN_SND_CLIP(s);
 			}
 		}
-	}
 
-	if (n > 0) {
-		rax_last[0] = rax_buffer[(n - 1) * 2 + 0];
-		rax_last[1] = rax_buffer[(n - 1) * 2 + 1];
+		INT32 used = (INT32)(pos >> 16);
+		if (used > avail) used = avail;
+		rax_render_acc = (used == avail) ? 0 : (INT32)(pos - ((INT64)used << 16));
+		if (rax_render_acc > 0xffff) rax_render_acc = 0;
+		if (avail > 0) {
+			rax_last[0] = rax_buffer[(avail - 1) * 2 + 0];
+			rax_last[1] = rax_buffer[(avail - 1) * 2 + 1];
+		}
+		memmove(rax_buffer, rax_buffer + used * 2, (avail - used) * 2 * sizeof(INT16));
+		rax_buffer_pos = avail - used;
+	} else {
+		rax_buffer_pos = 0;
+		rax_render_acc = 0;
 	}
-	rax_buffer_pos = 0;
 }
 
 void RaxScan(INT32 nAction, INT32 *)
@@ -489,6 +510,7 @@ void RaxScan(INT32 nAction, INT32 *)
 		if (nAction & ACB_WRITE) {
 			update_data_ram_bank();
 			rax_buffer_pos = 0;
+			rax_render_acc = 0;
 		}
 	}
 }

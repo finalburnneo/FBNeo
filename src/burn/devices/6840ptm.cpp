@@ -262,8 +262,9 @@ void ptm6840_reset()
 	m_status_reg             = 0;
 	m_t3_divisor             = 1;
 	m_status_read_since_int = 0;
-	m_irq                   = 0;
 	m_t3_scaler             = 0;
+	m_lsb_buffer            = 0;
+	m_msb_buffer            = 0;
 	m_hightime[0]           = false;
 	m_hightime[1]           = false;
 	m_hightime[2]           = false;
@@ -276,7 +277,13 @@ void ptm6840_reset()
 		m_fired[i]   = 0;
 		m_enabled[i] = 0;
 		m_mode[i] = 0;
+		m_clk[i] = 0;
+		m_timer[i].stop();
 	}
+
+	// drop the irq output (the old state would otherwise stay asserted on the cpu)
+	m_irq = 0;
+	m_irq_cb(0);
 
 	for (int i = 0; i < 3; i++) //  device_resolve_objects() ?
 		m_gate[i]  = 0;
@@ -652,11 +659,12 @@ void ptm6840_write(INT32 offset, UINT8 data)
 				if (data & RESET_TIMERS)
 				{
 					LOGMASKED(LOG_RESETS, "Timer reset\n", 0);
+					m_status_read_since_int = 0;
 					for (int i = 0; i < 3; i++)
 					{
 						m_timer[i].stop();
 						m_enabled[i] = 0;
-						m_hightime[idx] = false;
+						m_hightime[i] = false;
 					}
 				}
 				// Releasing reset
@@ -664,7 +672,7 @@ void ptm6840_write(INT32 offset, UINT8 data)
 				{
 					for (int i = 0; i < 3; i++)
 					{
-						m_hightime[idx] = false;
+						m_hightime[i] = false;
 						reload_count(i);
 					}
 				}

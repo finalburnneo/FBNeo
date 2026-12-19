@@ -973,6 +973,16 @@
     <ClCompile Include="..\..\src\burn\snd\burn_ymf262.cpp" />
     <ClCompile Include="..\..\src\burn\snd\burn_ymf271.cpp" />
     <ClCompile Include="..\..\src\burn\snd\burn_ymf278b.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\burn_ymfm.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_adpcm.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_misc.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_opl.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_opm.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_opn.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_opq.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_opz.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_pcm.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\ymfm_ssg.cpp" />
     <ClCompile Include="..\..\src\burn\snd\bzone.cpp" />
     <ClCompile Include="..\..\src\burn\snd\c140.cpp" />
     <ClCompile Include="..\..\src\burn\snd\c352.cpp" />
@@ -1940,12 +1950,6 @@ del %(Filename).exe
     <ResourceCompile>
       <AdditionalIncludeDirectories>generated\$(Platform);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ResourceCompile>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Platform)'=='ARM64'">
-    <Link>
-      <EnableCOMDATFolding>true</EnableCOMDATFolding>
-      <OptimizeReferences>true</OptimizeReferences>
-    </Link>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

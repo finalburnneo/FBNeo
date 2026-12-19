@@ -94,6 +94,19 @@ typedef enum {
 } FBHeadlessButton;
 void FBHeadlessSetInput(int player, int button, int value);
 
+// DIP switches of the loaded driver (difficulty, lives, coinage...). Groups and
+// their options are listed in driver order; options that depend on another
+// switch are listed only while that switch allows them, so re-read the list
+// after a change. FBHeadlessGetDipGroupCount refreshes the list; the other
+// getters read that snapshot. A change applies from the next frame and is saved
+// to the game's .ini right away. Names are owned by the driver.
+int FBHeadlessGetDipGroupCount(void);
+const char *FBHeadlessGetDipGroupName(int group);
+int FBHeadlessGetDipOptionCount(int group);
+const char *FBHeadlessGetDipOptionName(int group, int option);
+int FBHeadlessGetDipSelectedOption(int group);     // -1 when no option matches
+int FBHeadlessSetDipOption(int group, int option); // 0 on success
+
 #ifdef __cplusplus
 }
 #endif

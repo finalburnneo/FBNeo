@@ -17,6 +17,7 @@ drivers = {
     'd_eprom.cpp': ['atariic', 'atarijsa', 'atarimo', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],
     'd_gauntlet.cpp': ['atariic', 'atarimo', 'm6502', 'm68000', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],
     'd_klax.cpp': ['atariic', 'atarimo', 'm68000', 'msm6295', 'slapstic', 't11', 'watchdog'],
+    'd_liberatr.cpp': ['earom', 'm6502', 'pokey', 'watchdog'],
     'd_marblmd2.cpp': ['atariic', 'atarijsa', 'atarimo', 'atarivad', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'ym2151'],
     'd_missile.cpp': ['m6502', 'pokey', 'watchdog'],
     'd_offtwall.cpp': ['atariic', 'atarijsa', 'atarimo', 'atarivad', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],

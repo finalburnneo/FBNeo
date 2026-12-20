@@ -4735,10 +4735,10 @@ struct BurnDriver BurnDrva26_cosmark = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Cosmic Commuter
+// Cosmic Commuter (USA)
 
 static struct BurnRomInfo a26_cosmiccoRomDesc[] = {
-	{ "Cosmic Commuter (1984)(Activision).bin", 0x01000, 0x4939ba40, BRF_PRG | BRF_ESS },
+	{ "Cosmic Commuter (USA)(1984)(Activision).bin", 0x01000, 0x4939ba40, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_cosmicco)
@@ -4746,18 +4746,18 @@ STD_ROM_FN(a26_cosmicco)
 
 struct BurnDriver BurnDrva26_cosmicco = {
 	"a26_cosmicco", NULL, NULL, NULL, "1984",
-	"Cosmic Commuter\0", NULL, "Activision", "Atari 2600",
+	"Cosmic Commuter (USA)\0", NULL, "Activision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_cosmiccoRomInfo, a26_cosmiccoRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Cosmic Corridor
+// Cosmic Corridor (USA)
 
 static struct BurnRomInfo a26_cosmcorrRomDesc[] = {
-	{ "Cosmic Corridor (1983)(Vidco).bin", 0x01000, 0x2511afc4, BRF_PRG | BRF_ESS },
+	{ "Cosmic Corridor (USA)(1983)(ZiMAG).bin", 0x01000, 0x2511afc4, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_cosmcorr)
@@ -4765,18 +4765,18 @@ STD_ROM_FN(a26_cosmcorr)
 
 struct BurnDriver BurnDrva26_cosmcorr = {
 	"a26_cosmcorr", NULL, NULL, NULL, "1983",
-	"Cosmic Corridor\0", NULL, "Vidco", "Atari 2600",
+	"Cosmic Corridor (USA)\0", NULL, "ZiMAG", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_cosmcorrRomInfo, a26_cosmcorrRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Cosmic Creeps
+// Cosmic Creeps (USA)
 
 static struct BurnRomInfo a26_cosmcrepRomDesc[] = {
-	{ "Cosmic Creeps (1982)(Telesys).bin", 0x01000, 0x47aaa2dd, BRF_PRG | BRF_ESS },
+	{ "Cosmic Creeps (USA)(1982)(Telesys).bin", 0x01000, 0x47aaa2dd, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_cosmcrep)
@@ -4784,9 +4784,9 @@ STD_ROM_FN(a26_cosmcrep)
 
 struct BurnDriver BurnDrva26_cosmcrep = {
 	"a26_cosmcrep", NULL, NULL, NULL, "1982",
-	"Cosmic Creeps\0", NULL, "Telesys", "Atari 2600",
+	"Cosmic Creeps (USA)\0", NULL, "Telesys", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION | GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_cosmcrepRomInfo, a26_cosmcrepRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -5400,10 +5400,10 @@ struct BurnDriver BurnDrva26_dragster = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Dukes of Hazzard
+// Dukes of Hazzard (USA)
 
 static struct BurnRomInfo a26_hazzardRomDesc[] = {
-	{ "Dukes of Hazzard (1983)(Atari).bin", 0x04000, 0x2db406dc, BRF_PRG | BRF_ESS },
+	{ "Dukes of Hazzard (USA)(1983)(Atari).bin", 0x04000, 0x2db406dc, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_hazzard)
@@ -5411,18 +5411,18 @@ STD_ROM_FN(a26_hazzard)
 
 struct BurnDriver BurnDrva26_hazzard = {
 	"a26_hazzard", NULL, NULL, NULL, "1983",
-	"Dukes of Hazzard\0", NULL, "Atari", "Atari 2600",
+	"Dukes of Hazzard (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_hazzardRomInfo, a26_hazzardRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// E.T. - The Extra-Terrestrial
+// E.T. - The Extra-Terrestrial (USA)
 
 static struct BurnRomInfo a26_etRomDesc[] = {
-	{ "E.T. - The Extra-Terrestrial (1982)(Atari).bin", 0x02000, 0x6d0a475f, BRF_PRG | BRF_ESS },
+	{ "E.T. - The Extra-Terrestrial (USA)(1982)(Atari).bin", 0x02000, 0x6d0a475f, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_et)
@@ -5430,18 +5430,18 @@ STD_ROM_FN(a26_et)
 
 struct BurnDriver BurnDrva26_et = {
 	"a26_et", NULL, NULL, NULL, "1982",
-	"E.T. - The Extra-Terrestrial\0", NULL, "Atari", "Atari 2600",
+	"E.T. - The Extra-Terrestrial (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION | GBF_ADV, 0,
 	A2600GetZipName, a26_etRomInfo, a26_etRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Earth Attack
+// Earth Attack (Canade, Unl)
 
 static struct BurnRomInfo a26_earthattRomDesc[] = {
-	{ "Earth Attack (19xx)(Zellers).bin", 0x01000, 0x82b2f050, BRF_PRG | BRF_ESS },
+	{ "Earth Attack (Canade, Unl)(19xx)(Zellers).bin", 0x01000, 0x82b2f050, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_earthatt)
@@ -5449,18 +5449,18 @@ STD_ROM_FN(a26_earthatt)
 
 struct BurnDriver BurnDrva26_earthatt = {
 	"a26_earthatt", NULL, NULL, NULL, "19??",
-	"Earth Attack\0", NULL, "Zellers", "Atari 2600",
+	"Earth Attack (Canade, Unl)\0", NULL, "Zellers", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_earthattRomInfo, a26_earthattRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// The Earth Dies Screaming
+// Earth Dies Screaming, The (USA)
 
 static struct BurnRomInfo a26_earthdieRomDesc[] = {
-	{ "The Earth Dies Screaming (1983)(20th Century Fox Video Games).bin", 0x01000, 0x8a6c65f0, BRF_PRG | BRF_ESS },
+	{ "Earth Dies Screaming, The (USA)(1983)(20th Century Fox).bin", 0x01000, 0x8a6c65f0, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_earthdie)
@@ -5468,18 +5468,18 @@ STD_ROM_FN(a26_earthdie)
 
 struct BurnDriver BurnDrva26_earthdie = {
 	"a26_earthdie", NULL, NULL, NULL, "1983",
-	"The Earth Dies Screaming\0", NULL, "20th Century Fox Video Games", "Atari 2600",
+	"Earth Dies Screaming, The (USA)\0", NULL, "20th Century Fox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_SHOOT, 0,
 	A2600GetZipName, a26_earthdieRomInfo, a26_earthdieRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Eggomania
+// Eggomania (USA)
 
 static struct BurnRomInfo a26_eggomaniRomDesc[] = {
-	{ "Eggomania (1982)(U.S. Games Corporation).bin", 0x01000, 0xc78ec927, BRF_PRG | BRF_ESS },
+	{ "Eggomania (USA)(1982)(U.S. Games Corporation).bin", 0x01000, 0xc78ec927, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_eggomani)
@@ -5487,18 +5487,18 @@ STD_ROM_FN(a26_eggomani)
 
 struct BurnDriver BurnDrva26_eggomani = {
 	"a26_eggomani", NULL, NULL, NULL, "1982",
-	"Eggomania\0", NULL, "U.S. Games Corporation", "Atari 2600",
+	"Eggomania (USA)\0", NULL, "U.S. Games Corporation", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_eggomaniRomInfo, a26_eggomaniRomName, NULL, NULL, NULL, NULL, A2600PaddleInputInfo, A2600PaddleDIPInfo,
 	A26Init_eggomani, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Eli's Ladder
+// Eli's Ladder (USA)
 
 static struct BurnRomInfo a26_eliladdrRomDesc[] = {
-	{ "Eli's Ladder (1982)(Simage).bin", 0x01000, 0x2c5e6932, BRF_PRG | BRF_ESS },
+	{ "Eli's Ladder (USA)(1982)(Simage).bin", 0x01000, 0x2c5e6932, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_eliladdr)
@@ -5506,7 +5506,7 @@ STD_ROM_FN(a26_eliladdr)
 
 struct BurnDriver BurnDrva26_eliladdr = {
 	"a26_eliladdr", NULL, NULL, NULL, "1982",
-	"Eli's Ladder\0", NULL, "Simage", "Atari 2600",
+	"Eli's Ladder (USA)\0", NULL, "Simage", "Atari 2600",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
 	A2600GetZipName, a26_eliladdrRomInfo, a26_eliladdrRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
@@ -5514,10 +5514,10 @@ struct BurnDriver BurnDrva26_eliladdr = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Encounter at L-5
+// Encounter at L-5 (USA)
 
 static struct BurnRomInfo a26_encountrRomDesc[] = {
-	{ "Encounter at L-5 (1982)(Data Age).bin", 0x01000, 0xe78fe552, BRF_PRG | BRF_ESS },
+	{ "Encounter at L-5 (USA)(1982)(Data Age).bin", 0x01000, 0xe78fe552, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_encountr)
@@ -5525,9 +5525,9 @@ STD_ROM_FN(a26_encountr)
 
 struct BurnDriver BurnDrva26_encountr = {
 	"a26_encountr", NULL, NULL, NULL, "1982",
-	"Encounter at L-5\0", NULL, "Data Age", "Atari 2600",
+	"Encounter at L-5 (USA)\0", NULL, "Data Age", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_encountrRomInfo, a26_encountrRomName, NULL, NULL, NULL, NULL, A2600PaddleInputInfo, A2600PaddleDIPInfo,
 	A26Init_encountr, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -6198,10 +6198,10 @@ struct BurnDriver BurnDrva26_gauntlet = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Ghost Manor
+// Ghost Manor (USA)
 
 static struct BurnRomInfo a26_ghostmanRomDesc[] = {
-	{ "Ghost Manor (1983)(Xonox).bin", 0x02000, 0x6fc46219, BRF_PRG | BRF_ESS },
+	{ "Ghost Manor (USA)(1983)(Xonox).bin", 0x02000, 0x6fc46219, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_ghostman)
@@ -6209,18 +6209,18 @@ STD_ROM_FN(a26_ghostman)
 
 struct BurnDriver BurnDrva26_ghostman = {
 	"a26_ghostman", NULL, NULL, NULL, "1983",
-	"Ghost Manor\0", NULL, "Xonox", "Atari 2600",
+	"Ghost Manor (USA)\0", NULL, "Xonox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_ghostmanRomInfo, a26_ghostmanRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Ghostbusters
+// Ghostbusters (USA)
 
 static struct BurnRomInfo a26_ghostbstRomDesc[] = {
-	{ "Ghostbusters (1985)(Activision).bin", 0x02000, 0x45443d13, BRF_PRG | BRF_ESS },
+	{ "Ghostbusters (USA)(1985)(Activision).bin", 0x02000, 0x45443d13, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_ghostbst)
@@ -6228,18 +6228,18 @@ STD_ROM_FN(a26_ghostbst)
 
 struct BurnDriver BurnDrva26_ghostbst = {
 	"a26_ghostbst", NULL, NULL, NULL, "1985",
-	"Ghostbusters\0", NULL, "Activision", "Atari 2600",
+	"Ghostbusters (USA)\0", NULL, "Activision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_ghostbstRomInfo, a26_ghostbstRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Glacier Patrol
+// Glacier Patrol (USA)
 
 static struct BurnRomInfo a26_glacierpRomDesc[] = {
-	{ "Glacier Patrol (1989)(Telegames).bin", 0x01000, 0x44e77fd6, BRF_PRG | BRF_ESS },
+	{ "Glacier Patrol (USA)(1989)(Telegames).bin", 0x01000, 0x44e77fd6, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_glacierp)
@@ -6247,18 +6247,18 @@ STD_ROM_FN(a26_glacierp)
 
 struct BurnDriver BurnDrva26_glacierp = {
 	"a26_glacierp", NULL, NULL, NULL, "1989",
-	"Glacier Patrol\0", NULL, "Telegames", "Atari 2600",
+	"Glacier Patrol (USA)\0", NULL, "Telegames", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_glacierpRomInfo, a26_glacierpRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Glib - Video Word Game
+// Glib: Video Word Game (USA)
 
 static struct BurnRomInfo a26_glibRomDesc[] = {
-	{ "Glib - Video Word Game (1983)(Selchow & Righter).bin", 0x01000, 0x50bb03a4, BRF_PRG | BRF_ESS },
+	{ "Glib - Video Word Game (USA)(1983)(Selchow & Righter).bin", 0x01000, 0x50bb03a4, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_glib)
@@ -6266,9 +6266,9 @@ STD_ROM_FN(a26_glib)
 
 struct BurnDriver BurnDrva26_glib = {
 	"a26_glib", NULL, NULL, NULL, "1983",
-	"Glib - Video Word Game\0", NULL, "Selchow & Righter", "Atari 2600",
+	"Glib: Video Word Game (USA)\0", NULL, "Selchow & Righter", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_BOARD, 0,
 	A2600GetZipName, a26_glibRomInfo, a26_glibRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -6350,29 +6350,29 @@ struct BurnDriver BurnDrva26_grandprx = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Grand Prize
+// Grand Prize (USA, Unl)
 
 static struct BurnRomInfo a26_grandprzRomDesc[] = {
-	{ "Grand Prize (19xx)(Funvision).bin", 0x01000, 0x5108d36d, BRF_PRG | BRF_ESS },
+	{ "Grand Prize (USA, Unl)(19xx)(Funvision).bin", 0x01000, 0x5108d36d, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_grandprz)
 STD_ROM_FN(a26_grandprz)
 
 struct BurnDriver BurnDrva26_grandprz = {
-	"a26_grandprz", NULL, NULL, NULL, "19??",
-	"Grand Prize\0", NULL, "Funvision", "Atari 2600",
+	"a26_grandprz", "a26_enduro", NULL, NULL, "19??",
+	"Grand Prize (USA, Unl)\0", NULL, "Funvision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_ATARI2600, GBF_RACING, 0,
 	A2600GetZipName, a26_grandprzRomInfo, a26_grandprzRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Gravitar
+// Gravitar (USA)
 
 static struct BurnRomInfo a26_gravitarRomDesc[] = {
-	{ "Gravitar (1983)(Atari).bin", 0x02000, 0xc87fccbe, BRF_PRG | BRF_ESS },
+	{ "Gravitar (USA)(1983)(Atari).bin", 0x02000, 0xc87fccbe, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_gravitar)
@@ -6380,18 +6380,18 @@ STD_ROM_FN(a26_gravitar)
 
 struct BurnDriver BurnDrva26_gravitar = {
 	"a26_gravitar", NULL, NULL, NULL, "1983",
-	"Gravitar\0", NULL, "Atari", "Atari 2600",
+	"Gravitar (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_MULTISHOOT, 0,
 	A2600GetZipName, a26_gravitarRomInfo, a26_gravitarRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Great Escape
+// Great Escape (USA)
 
 static struct BurnRomInfo a26_greatescRomDesc[] = {
-	{ "Great Escape (1983)(Unknown).bin", 0x01000, 0x99c240c1, BRF_PRG | BRF_ESS },
+	{ "Great Escape (USA)(1983)(Bomb).bin", 0x01000, 0x99c240c1, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_greatesc)
@@ -6399,18 +6399,18 @@ STD_ROM_FN(a26_greatesc)
 
 struct BurnDriver BurnDrva26_greatesc = {
 	"a26_greatesc", NULL, NULL, NULL, "1983",
-	"Great Escape\0", NULL, "<unknown>", "Atari 2600",
+	"Great Escape (USA)\0", NULL, "Bomb", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_MULTISHOOT, 0,
 	A2600GetZipName, a26_greatescRomInfo, a26_greatescRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Gremlins
+// Gremlins (USA)
 
 static struct BurnRomInfo a26_gremlinsRomDesc[] = {
-	{ "Gremlins (1984)(Atari).bin", 0x02000, 0x48d5991f, BRF_PRG | BRF_ESS },
+	{ "Gremlins (USA)(1984)(Atari).bin", 0x02000, 0x48d5991f, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_gremlins)
@@ -6418,18 +6418,18 @@ STD_ROM_FN(a26_gremlins)
 
 struct BurnDriver BurnDrva26_gremlins = {
 	"a26_gremlins", NULL, NULL, NULL, "1984",
-	"Gremlins\0", NULL, "Atari", "Atari 2600",
+	"Gremlins (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_gremlinsRomInfo, a26_gremlinsRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Guardian
+// Guardian (USA)
 
 static struct BurnRomInfo a26_guardianRomDesc[] = {
-	{ "Guardian (1982)(Apollo).bin", 0x01000, 0x121738f5, BRF_PRG | BRF_ESS },
+	{ "Guardian (USA)(1982)(Apollo).bin", 0x01000, 0x121738f5, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_guardian)
@@ -6437,9 +6437,9 @@ STD_ROM_FN(a26_guardian)
 
 struct BurnDriver BurnDrva26_guardian = {
 	"a26_guardian", NULL, NULL, NULL, "1982",
-	"Guardian\0", NULL, "Apollo", "Atari 2600",
+	"Guardian (USA)\0", NULL, "Apollo", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_guardianRomInfo, a26_guardianRomName, NULL, NULL, NULL, NULL, A2600PaddleInputInfo, A2600PaddleDIPInfo,
 	A26Init_4K_PAD, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -6559,10 +6559,10 @@ struct BurnDriver BurnDrva26_haunted = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Hole Hunter
+// Hole Hunter (Taiwan, Unl)
 
 static struct BurnRomInfo a26_holehuntRomDesc[] = {
-	{ "Hole Hunter (19xx)(Ariola).bin", 0x01000, 0x66d5ce67, BRF_PRG | BRF_ESS },
+	{ "Hole Hunter (Taiwan, Unl)(19xx)(Unknown).bin", 0x01000, 0x66d5ce67, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_holehunt)
@@ -6570,18 +6570,18 @@ STD_ROM_FN(a26_holehunt)
 
 struct BurnDriver BurnDrva26_holehunt = {
 	"a26_holehunt", NULL, NULL, NULL, "19??",
-	"Hole Hunter\0", NULL, "Ariola", "Atari 2600",
+	"Hole Hunter (Taiwan, Unl)\0", NULL, "<unknown>", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_holehuntRomInfo, a26_holehuntRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Home Run - Baseball
+// Home Run (USA)
 
 static struct BurnRomInfo a26_homerunRomDesc[] = {
-	{ "Home Run (1978)(Atari).bin", 0x00800, 0x45ace998, BRF_PRG | BRF_ESS },
+	{ "Home Run (USA)(1978)(Atari).bin", 0x00800, 0x45ace998, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_homerun)
@@ -6589,37 +6589,37 @@ STD_ROM_FN(a26_homerun)
 
 struct BurnDriver BurnDrva26_homerun = {
 	"a26_homerun", NULL, NULL, NULL, "1978",
-	"Home Run - Baseball\0", NULL, "Atari", "Atari 2600",
+	"Home Run (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_homerunRomInfo, a26_homerunRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_2K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Human Cannonball - Cannon Man
+// Human Cannonball (USA)
 
 static struct BurnRomInfo a26_humancanRomDesc[] = {
-	{ "Human Cannonball (1979)(Atari).bin", 0x00800, 0xf05a41e1, BRF_PRG | BRF_ESS },
+	{ "Human Cannonball (USA)(1978)(Atari).bin", 0x00800, 0xf05a41e1, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_humancan)
 STD_ROM_FN(a26_humancan)
 
 struct BurnDriver BurnDrva26_humancan = {
-	"a26_humancan", NULL, NULL, NULL, "1979",
-	"Human Cannonball - Cannon Man\0", NULL, "Atari", "Atari 2600",
+	"a26_humancan", NULL, NULL, NULL, "1978",
+	"Human Cannonball (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_humancanRomInfo, a26_humancanRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_2K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// I Want My Mommy
+// I Want My Mommy (USA)
 
 static struct BurnRomInfo a26_iwantmomRomDesc[] = {
-	{ "I Want My Mommy (1983)(ZiMAG).bin", 0x01000, 0x57908550, BRF_PRG | BRF_ESS },
+	{ "I Want My Mommy (USA)(1983)(ZiMAG).bin", 0x01000, 0x57908550, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_iwantmom)
@@ -6627,18 +6627,18 @@ STD_ROM_FN(a26_iwantmom)
 
 struct BurnDriver BurnDrva26_iwantmom = {
 	"a26_iwantmom", NULL, NULL, NULL, "1983",
-	"I Want My Mommy\0", NULL, "ZiMAG", "Atari 2600",
+	"I Want My Mommy (USA)\0", NULL, "ZiMAG", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_PLATFORM, 0,
 	A2600GetZipName, a26_iwantmomRomInfo, a26_iwantmomRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Ice Hockey - Le Hockey Sur Glace
+// Ice Hockey (USA)
 
 static struct BurnRomInfo a26_icehockRomDesc[] = {
-	{ "Ice Hockey (1981)(Activision).bin", 0x01000, 0xadab8cdf, BRF_PRG | BRF_ESS },
+	{ "Ice Hockey (USA)(1981)(Activision).bin", 0x01000, 0xadab8cdf, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_icehock)
@@ -6646,18 +6646,18 @@ STD_ROM_FN(a26_icehock)
 
 struct BurnDriver BurnDrva26_icehock = {
 	"a26_icehock", NULL, NULL, NULL, "1981",
-	"Ice Hockey - Le Hockey Sur Glace\0", NULL, "Activision", "Atari 2600",
+	"Ice Hockey (USA)\0", NULL, "Activision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_icehockRomInfo, a26_icehockRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Ikari Warriors
+// Ikari Warriors (USA)
 
 static struct BurnRomInfo a26_ikariRomDesc[] = {
-	{ "Ikari Warriors (1989)(Atari).bin", 0x04000, 0x5b7ce555, BRF_PRG | BRF_ESS },
+	{ "Ikari Warriors (USA)(1989)(Atari).bin", 0x04000, 0x5b7ce555, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_ikari)
@@ -6665,18 +6665,18 @@ STD_ROM_FN(a26_ikari)
 
 struct BurnDriver BurnDrva26_ikari = {
 	"a26_ikari", NULL, NULL, NULL, "1989",
-	"Ikari Warriors\0", NULL, "Atari", "Atari 2600",
+	"Ikari Warriors (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_RUNGUN, 0,
 	A2600GetZipName, a26_ikariRomInfo, a26_ikariRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Imagic Selector ROM
+// Imagic Selector ROM (USA)
 
 static struct BurnRomInfo a26_imagicslRomDesc[] = {
-	{ "Imagic Selector ROM (1982)(Imagic).bin", 0x01000, 0x552e3b21, BRF_PRG | BRF_ESS },
+	{ "Imagic Selector ROM (USA)(1982)(Imagic).bin", 0x01000, 0x552e3b21, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_imagicsl)
@@ -6684,37 +6684,56 @@ STD_ROM_FN(a26_imagicsl)
 
 struct BurnDriver BurnDrva26_imagicsl = {
 	"a26_imagicsl", NULL, NULL, NULL, "1982",
-	"Imagic Selector ROM\0", NULL, "Imagic", "Atari 2600",
+	"Imagic Selector ROM (USA)\0", NULL, "Imagic", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_DEMO, 1, HARDWARE_ATARI2600, GBF_MISC, 0,
 	A2600GetZipName, a26_imagicslRomInfo, a26_imagicslRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Immies & Aggies
+// Immies & Aggies (Brazil, Unl)
 
 static struct BurnRomInfo a26_immiesagRomDesc[] = {
-	{ "Immies & Aggies (1983)(CCE).bin", 0x01000, 0xbfd8c8f9, BRF_PRG | BRF_ESS },
+	{ "Immies & Aggies (Brazil, Unl)(1983)(CCE).bin", 0x01000, 0xbfd8c8f9, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_immiesag)
 STD_ROM_FN(a26_immiesag)
 
 struct BurnDriver BurnDrva26_immiesag = {
-	"a26_immiesag", NULL, NULL, NULL, "1983",
-	"Immies & Aggies\0", NULL, "CCE", "Atari 2600",
+	"a26_immiesag", "a26_immiesagp", NULL, NULL, "1983",
+	"Immies & Aggies (Brazil, Unl)\0", NULL, "CCE", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_ATARI2600, GBF_MULTISHOOT, 0,
 	A2600GetZipName, a26_immiesagRomInfo, a26_immiesagRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Inca Gold
+// Immies & Aggies (USA, Prototype)
+
+static struct BurnRomInfo a26_immiesagpRomDesc[] = {
+	{ "Immies & Aggies (USA, Proto)(1983)(ZiMAG).bin", 0x01000, 0x86244c24, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_immiesagp)
+STD_ROM_FN(a26_immiesagp)
+
+struct BurnDriver BurnDrva26_immiesagp = {
+	"a26_immiesagp", NULL, NULL, NULL, "1983",
+	"Immies & Aggies (USA, Prototype)\0", NULL, "ZiMAG", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_PROTOTYPE, 1, HARDWARE_ATARI2600, GBF_MULTISHOOT, 0,
+	A2600GetZipName, a26_immiesagpRomInfo, a26_immiesagpRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
+	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
+// Inca Gold (Canada, Unl)
 
 static struct BurnRomInfo a26_incagoldRomDesc[] = {
-	{ "Inca Gold (19xx)(Zellers).bin", 0x01000, 0xf06e8235, BRF_PRG | BRF_ESS },
+	{ "Inca Gold (Canada, Unl)(19xx)(Zellers).bin", 0x01000, 0xf06e8235, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_incagold)
@@ -6722,9 +6741,9 @@ STD_ROM_FN(a26_incagold)
 
 struct BurnDriver BurnDrva26_incagold = {
 	"a26_incagold", NULL, NULL, NULL, "19??",
-	"Inca Gold\0", NULL, "Zellers", "Atari 2600",
+	"Inca Gold (Canada, Unl)\0", NULL, "Zellers", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_PLATFORM, 0,
 	A2600GetZipName, a26_incagoldRomInfo, a26_incagoldRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -6806,10 +6825,10 @@ struct BurnDriver BurnDrva26_ixion = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// James Bond 007
+// James Bond 007 (USA)
 
 static struct BurnRomInfo a26_jbondRomDesc[] = {
-	{ "James Bond 007 (1983)(Parker Brothers).bin", 0x02000, 0x34d3ffc8, BRF_PRG | BRF_ESS },
+	{ "James Bond 007 (USA)(1983)(Parker Brothers).bin", 0x02000, 0x34d3ffc8, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_jbond)
@@ -6817,18 +6836,18 @@ STD_ROM_FN(a26_jbond)
 
 struct BurnDriver BurnDrva26_jbond = {
 	"a26_jbond", NULL, NULL, NULL, "1983",
-	"James Bond 007\0", NULL, "Parker Brothers", "Atari 2600",
+	"James Bond 007 (USA)\0", NULL, "Parker Brothers", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_jbondRomInfo, a26_jbondRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_E0, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Jawbreaker
+// Jawbreaker (USA)
 
 static struct BurnRomInfo a26_jawbreakRomDesc[] = {
-	{ "Jawbreaker (1982)(Tigervision).bin", 0x01000, 0xfc11bf67, BRF_PRG | BRF_ESS },
+	{ "Jawbreaker (USA)(1982)(Tigervision).bin", 0x01000, 0xfc11bf67, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_jawbreak)
@@ -6836,18 +6855,18 @@ STD_ROM_FN(a26_jawbreak)
 
 struct BurnDriver BurnDrva26_jawbreak = {
 	"a26_jawbreak", NULL, NULL, NULL, "1982",
-	"Jawbreaker\0", NULL, "Tigervision", "Atari 2600",
+	"Jawbreaker (USA)\0", NULL, "Tigervision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_jawbreakRomInfo, a26_jawbreakRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Journey Escape
+// Journey Escape (USA)
 
 static struct BurnRomInfo a26_journeyRomDesc[] = {
-	{ "Journey Escape (1982)(Data Age).bin", 0x01000, 0x52ff8027, BRF_PRG | BRF_ESS },
+	{ "Journey Escape (USA)(1982)(Data Age).bin", 0x01000, 0x52ff8027, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_journey)
@@ -6855,18 +6874,18 @@ STD_ROM_FN(a26_journey)
 
 struct BurnDriver BurnDrva26_journey = {
 	"a26_journey", NULL, NULL, NULL, "1982",
-	"Journey Escape\0", NULL, "Data Age", "Atari 2600",
+	"Journey Escape (USA)\0", NULL, "Data Age", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_journeyRomInfo, a26_journeyRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Joust
+// Joust (USA)
 
 static struct BurnRomInfo a26_joustRomDesc[] = {
-	{ "Joust (1983)(Atari).bin", 0x02000, 0xa07b3304, BRF_PRG | BRF_ESS },
+	{ "Joust (USA)(1983)(Atari).bin", 0x02000, 0xa07b3304, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_joust)
@@ -6874,9 +6893,9 @@ STD_ROM_FN(a26_joust)
 
 struct BurnDriver BurnDrva26_joust = {
 	"a26_joust", NULL, NULL, NULL, "1983",
-	"Joust\0", NULL, "Atari", "Atari 2600",
+	"Joust (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_joustRomInfo, a26_joustRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -7493,7 +7512,7 @@ struct BurnDriver BurnDrva26_mazecraz = {
 // Mega Force (USA)
 
 static struct BurnRomInfo a26_megafrceRomDesc[] = {
-	{ "Mega Force (USA)(1982)(20th Century Fox Video Games).bin", 0x01000, 0x9e6ae8c2, BRF_PRG | BRF_ESS },
+	{ "Mega Force (USA)(1982)(20th Century Fox).bin", 0x01000, 0x9e6ae8c2, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_megafrce)
@@ -7501,7 +7520,7 @@ STD_ROM_FN(a26_megafrce)
 
 struct BurnDriver BurnDrva26_megafrce = {
 	"a26_megafrce", NULL, NULL, NULL, "1982",
-	"Mega Force (USA)\0", NULL, "20th Century Fox Video Games", "Atari 2600",
+	"Mega Force (USA)\0", NULL, "20th Century Fox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_megafrceRomInfo, a26_megafrceRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
@@ -7718,10 +7737,10 @@ struct BurnDriver BurnDrva26_mogul = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Montezuma's Revenge - Featuring Panama Joe
+// Montezuma's Revenge ~ Featuring Panama Joe (USA)
 
 static struct BurnRomInfo a26_montezumRomDesc[] = {
-	{ "Montezuma's Revenge - Featuring Panama Joe (1984)(Parker Brothers).bin", 0x02000, 0xe680a1c9, BRF_PRG | BRF_ESS },
+	{ "Montezuma's Revenge - Featuring Panama Joe (USA)(1984)(Parker Brothers).bin", 0x02000, 0xe680a1c9, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_montezum)
@@ -7729,18 +7748,18 @@ STD_ROM_FN(a26_montezum)
 
 struct BurnDriver BurnDrva26_montezum = {
 	"a26_montezum", NULL, NULL, NULL, "1984",
-	"Montezuma's Revenge - Featuring Panama Joe\0", NULL, "Parker Brothers", "Atari 2600",
+	"Montezuma's Revenge ~ Featuring Panama Joe (USA)\0", NULL, "Parker Brothers", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_PLATFORM, 0,
 	A2600GetZipName, a26_montezumRomInfo, a26_montezumRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_E0, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Moon Patrol
+// Moon Patrol (USA)
 
 static struct BurnRomInfo a26_mpatrolRomDesc[] = {
-	{ "Moon Patrol (1983)(Atari).bin", 0x02000, 0xd641ef2d, BRF_PRG | BRF_ESS },
+	{ "Moon Patrol (USA)(1983)(Atari).bin", 0x02000, 0xd641ef2d, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_mpatrol)
@@ -7748,18 +7767,18 @@ STD_ROM_FN(a26_mpatrol)
 
 struct BurnDriver BurnDrva26_mpatrol = {
 	"a26_mpatrol", NULL, NULL, NULL, "1983",
-	"Moon Patrol\0", NULL, "Atari", "Atari 2600",
+	"Moon Patrol (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION | GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_mpatrolRomInfo, a26_mpatrolRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Moonsweeper
+// Moonsweeper (USA)
 
 static struct BurnRomInfo a26_moonswepRomDesc[] = {
-	{ "Moonsweeper (1983)(Imagic).bin", 0x02000, 0x450b5c57, BRF_PRG | BRF_ESS },
+	{ "Moonsweeper (USA)(1983)(Imagic).bin", 0x02000, 0x450b5c57, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_moonswep)
@@ -7767,75 +7786,75 @@ STD_ROM_FN(a26_moonswep)
 
 struct BurnDriver BurnDrva26_moonswep = {
 	"a26_moonswep", NULL, NULL, NULL, "1983",
-	"Moonsweeper\0", NULL, "Imagic", "Atari 2600",
+	"Moonsweeper (USA)\0", NULL, "Imagic", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_moonswepRomInfo, a26_moonswepRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8_B1, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Moto Laser
+// Moto Laser (Brazil, Unl)
 
 static struct BurnRomInfo a26_motolasrRomDesc[] = {
-	{ "Moto Laser (19xx)(Star Game).bin", 0x01000, 0xc71bc0d3, BRF_PRG | BRF_ESS },
+	{ "Moto Laser (Brazil, Unl)(19xx)(Star Game).bin", 0x01000, 0xc71bc0d3, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_motolasr)
 STD_ROM_FN(a26_motolasr)
 
 struct BurnDriver BurnDrva26_motolasr = {
-	"a26_motolasr", NULL, NULL, NULL, "19??",
-	"Moto Laser\0", NULL, "Star Game", "Atari 2600",
+	"a26_motolasr", "a26_megafrce", NULL, NULL, "19??",
+	"Moto Laser (Brazil, Unl)\0", NULL, "Star Game", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_ATARI2600, GBF_HORSHOOT, 0,
 	A2600GetZipName, a26_motolasrRomInfo, a26_motolasrRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Motocross
+// Motocross (Brazil, Unl)
 
 static struct BurnRomInfo a26_motocrsRomDesc[] = {
-	{ "Motocross (19xx)(Joystik).bin", 0x02000, 0x1bd58e61, BRF_PRG | BRF_ESS },
+	{ "Motocross (Brazil, Unl)(19xx)(Joystik).bin", 0x02000, 0x1bd58e61, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_motocrs)
 STD_ROM_FN(a26_motocrs)
 
 struct BurnDriver BurnDrva26_motocrs = {
-	"a26_motocrs", NULL, NULL, NULL, "19??",
-	"Motocross\0", NULL, "Joystik", "Atari 2600",
+	"a26_motocrs", "a26_motoxrac", NULL, NULL, "19??",
+	"Motocross (Brazil, Unl)\0", NULL, "Joystik", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_ATARI2600, GBF_RACING, 0,
 	A2600GetZipName, a26_motocrsRomInfo, a26_motocrsRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Motocross Racer
+// Motocross Racer (USA)
 
 static struct BurnRomInfo a26_motoxracRomDesc[] = {
-	{ "Motocross Racer (1983)(Xonox).bin", 0x02000, 0x0d1bc1cb, BRF_PRG | BRF_ESS },
+	{ "Motocross Racer (USA)(1984)(Xonox).bin", 0x02000, 0x0d1bc1cb, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_motoxrac)
 STD_ROM_FN(a26_motoxrac)
 
 struct BurnDriver BurnDrva26_motoxrac = {
-	"a26_motoxrac", NULL, NULL, NULL, "1983",
-	"Motocross Racer\0", NULL, "Xonox", "Atari 2600",
+	"a26_motoxrac", NULL, NULL, NULL, "1984",
+	"Motocross Racer (USA)\0", NULL, "Xonox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_RACING, 0,
 	A2600GetZipName, a26_motoxracRomInfo, a26_motoxracRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// MotoRodeo
+// MotoRodeo (USA)
 
 static struct BurnRomInfo a26_motorodRomDesc[] = {
-	{ "MotoRodeo (1990)(Atari).bin", 0x04000, 0x89998e29, BRF_PRG | BRF_ESS },
+	{ "MotoRodeo (USA)(1990)(Atari).bin", 0x04000, 0x89998e29, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_motorod)
@@ -7843,9 +7862,9 @@ STD_ROM_FN(a26_motorod)
 
 struct BurnDriver BurnDrva26_motorod = {
 	"a26_motorod", NULL, NULL, NULL, "1990",
-	"MotoRodeo\0", NULL, "Atari", "Atari 2600",
+	"MotoRodeo (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_motorodRomInfo, a26_motorodRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -8972,10 +8991,10 @@ struct BurnDriver BurnDrva26_raiders = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Ram It
+// Ram It (USA)
 
 static struct BurnRomInfo a26_ramitRomDesc[] = {
-	{ "Ram It (1982)(Telesys).bin", 0x01000, 0x582d5b62, BRF_PRG | BRF_ESS },
+	{ "Ram It (USA)(1982)(Telesys).bin", 0x01000, 0x582d5b62, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_ramit)
@@ -8983,18 +9002,18 @@ STD_ROM_FN(a26_ramit)
 
 struct BurnDriver BurnDrva26_ramit = {
 	"a26_ramit", NULL, NULL, NULL, "1982",
-	"Ram It\0", NULL, "Telesys", "Atari 2600",
+	"Ram It (USA)\0", NULL, "Telesys", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SHOOT, 0,
 	A2600GetZipName, a26_ramitRomInfo, a26_ramitRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Rampage!
+// Rampage! (USA)
 
 static struct BurnRomInfo a26_rampageRomDesc[] = {
-	{ "Rampage! (1989)(Activision).bin", 0x04000, 0xf0b446ac, BRF_PRG | BRF_ESS },
+	{ "Rampage! (USA)(1989)(Activision).bin", 0x04000, 0xf0b446ac, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rampage)
@@ -9002,9 +9021,9 @@ STD_ROM_FN(a26_rampage)
 
 struct BurnDriver BurnDrva26_rampage = {
 	"a26_rampage", NULL, NULL, NULL, "1989",
-	"Rampage!\0", NULL, "Activision", "Atari 2600",
+	"Rampage! (USA)\0", NULL, "Activision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_rampageRomInfo, a26_rampageRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -9029,10 +9048,10 @@ struct BurnDriver BurnDrva26_reactor = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Baseball
+// RealSports Baseball (USA)
 
 static struct BurnRomInfo a26_rsbasebRomDesc[] = {
-	{ "RealSports Baseball (1982)(Atari).bin", 0x02000, 0x3c5a1b5f, BRF_PRG | BRF_ESS },
+	{ "RealSports Baseball (USA)(1982)(Atari).bin", 0x02000, 0x3c5a1b5f, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rsbaseb)
@@ -9040,18 +9059,18 @@ STD_ROM_FN(a26_rsbaseb)
 
 struct BurnDriver BurnDrva26_rsbaseb = {
 	"a26_rsbaseb", NULL, NULL, NULL, "1982",
-	"RealSports Baseball\0", NULL, "Atari", "Atari 2600",
+	"RealSports Baseball (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_rsbasebRomInfo, a26_rsbasebRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Boxing
+// RealSports Boxing (USA)
 
 static struct BurnRomInfo a26_rsboxingRomDesc[] = {
-	{ "RealSports Boxing (1987)(Atari).bin", 0x04000, 0x3398a1b2, BRF_PRG | BRF_ESS },
+	{ "RealSports Boxing (USA)(1987)(Atari).bin", 0x04000, 0x3398a1b2, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rsboxing)
@@ -9059,18 +9078,18 @@ STD_ROM_FN(a26_rsboxing)
 
 struct BurnDriver BurnDrva26_rsboxing = {
 	"a26_rsboxing", NULL, NULL, NULL, "1987",
-	"RealSports Boxing\0", NULL, "Atari", "Atari 2600",
+	"RealSports Boxing (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC | GBF_VSFIGHT, 0,
 	A2600GetZipName, a26_rsboxingRomInfo, a26_rsboxingRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Football
+// RealSports Football (USA)
 
 static struct BurnRomInfo a26_rsfootbRomDesc[] = {
-	{ "RealSports Football (1982)(Atari).bin", 0x02000, 0xf89f64ef, BRF_PRG | BRF_ESS },
+	{ "RealSports Football (USA)(1982)(Atari).bin", 0x02000, 0xf89f64ef, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rsfootb)
@@ -9078,18 +9097,18 @@ STD_ROM_FN(a26_rsfootb)
 
 struct BurnDriver BurnDrva26_rsfootb = {
 	"a26_rsfootb", NULL, NULL, NULL, "1982",
-	"RealSports Football\0", NULL, "Atari", "Atari 2600",
+	"RealSports Football (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_rsfootbRomInfo, a26_rsfootbRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Soccer - Football - RealSports Soccer
+// RealSports Soccer (USA)
 
 static struct BurnRomInfo a26_rssoccerRomDesc[] = {
-	{ "RealSports Soccer (1983)(Atari).bin", 0x02000, 0x02d89819, BRF_PRG | BRF_ESS },
+	{ "RealSports Soccer (USA)(1983)(Atari).bin", 0x02000, 0x02d89819, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rssoccer)
@@ -9097,18 +9116,18 @@ STD_ROM_FN(a26_rssoccer)
 
 struct BurnDriver BurnDrva26_rssoccer = {
 	"a26_rssoccer", NULL, NULL, NULL, "1983",
-	"RealSports Soccer - Football - RealSports Soccer\0", NULL, "Atari", "Atari 2600",
+	"RealSports Soccer (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSFOOTBALL, 0,
 	A2600GetZipName, a26_rssoccerRomInfo, a26_rssoccerRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Tennis
+// RealSports Tennis (USA)
 
 static struct BurnRomInfo a26_rstennisRomDesc[] = {
-	{ "RealSports Tennis (1983)(Unknown).bin", 0x02000, 0x379001a0, BRF_PRG | BRF_ESS },
+	{ "RealSports Tennis (USA)(1983)(Atari).bin", 0x02000, 0x379001a0, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rstennis)
@@ -9116,18 +9135,18 @@ STD_ROM_FN(a26_rstennis)
 
 struct BurnDriver BurnDrva26_rstennis = {
 	"a26_rstennis", NULL, NULL, NULL, "1983",
-	"RealSports Tennis\0", NULL, "<unknown>", "Atari 2600",
+	"RealSports Tennis (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_rstennisRomInfo, a26_rstennisRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// RealSports Volleyball
+// RealSports Volleyball (USA)
 
 static struct BurnRomInfo a26_rsvolleyRomDesc[] = {
-	{ "RealSports Volleyball (1982)(Atari).bin", 0x01000, 0x54fc9eb2, BRF_PRG | BRF_ESS },
+	{ "RealSports Volleyball (USA)(1982)(Atari).bin", 0x01000, 0x54fc9eb2, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rsvolley)
@@ -9135,18 +9154,18 @@ STD_ROM_FN(a26_rsvolley)
 
 struct BurnDriver BurnDrva26_rsvolley = {
 	"a26_rsvolley", NULL, NULL, NULL, "1982",
-	"RealSports Volleyball\0", NULL, "Atari", "Atari 2600",
+	"RealSports Volleyball (USA)\0", NULL, "Atari", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_rsvolleyRomInfo, a26_rsvolleyRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Rescue Terra I
+// Rescue Terra I (USA)
 
 static struct BurnRomInfo a26_rescueteRomDesc[] = {
-	{ "Rescue Terra I (1982)(VentureVision).bin", 0x01000, 0xa509ad53, BRF_PRG | BRF_ESS },
+	{ "Rescue Terra I (USA)(1982)(VentureVision).bin", 0x01000, 0xa509ad53, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rescuete)
@@ -9154,37 +9173,37 @@ STD_ROM_FN(a26_rescuete)
 
 struct BurnDriver BurnDrva26_rescuete = {
 	"a26_rescuete", NULL, NULL, NULL, "1982",
-	"Rescue Terra I\0", NULL, "VentureVision", "Atari 2600",
+	"Rescue Terra I (USA)\0", NULL, "VentureVision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_HORSHOOT | GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_rescueteRomInfo, a26_rescueteRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Resgate Espacial
+// Resgate Espacial (Brazil, Unl)
 
 static struct BurnRomInfo a26_resgateRomDesc[] = {
-	{ "Resgate Espacial (19xx)(CCE).bin", 0x02000, 0x0c139bb8, BRF_PRG | BRF_ESS },
+	{ "Resgate Espacial (Brazil, Unl)(19xx)(CCE).bin", 0x02000, 0x0c139bb8, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_resgate)
 STD_ROM_FN(a26_resgate)
 
 struct BurnDriver BurnDrva26_resgate = {
-	"a26_resgate", NULL, NULL, NULL, "19??",
-	"Resgate Espacial\0", NULL, "CCE", "Atari 2600",
+	"a26_resgate", "a26_moonswep", NULL, NULL, "19??",
+	"Resgate Espacial (Brazil, Unl)\0", NULL, "CCE", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_resgateRomInfo, a26_resgateRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8_B1, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Revenge of the Beefsteak Tomatoes
+// Revenge of the Beefsteak Tomatoes (USA)
 
 static struct BurnRomInfo a26_beeftomRomDesc[] = {
-	{ "Revenge of the Beefsteak Tomatoes (1982)(20th Century Fox Video Games).bin", 0x01000, 0x243a36df, BRF_PRG | BRF_ESS },
+	{ "Revenge of the Beefsteak Tomatoes (USA)(1982)(20th Century Fox).bin", 0x01000, 0x243a36df, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_beeftom)
@@ -9192,18 +9211,18 @@ STD_ROM_FN(a26_beeftom)
 
 struct BurnDriver BurnDrva26_beeftom = {
 	"a26_beeftom", NULL, NULL, NULL, "1982",
-	"Revenge of the Beefsteak Tomatoes\0", NULL, "20th Century Fox Video Games", "Atari 2600",
+	"Revenge of the Beefsteak Tomatoes (USA)\0", NULL, "20th Century Fox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_MULTISHOOT, 0,
 	A2600GetZipName, a26_beeftomRomInfo, a26_beeftomRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Riddle of the Sphinx
+// Riddle of the Sphinx (USA)
 
 static struct BurnRomInfo a26_rsphinxRomDesc[] = {
-	{ "Riddle of the Sphinx (1982)(Imagic).bin", 0x01000, 0x183a87e3, BRF_PRG | BRF_ESS },
+	{ "Riddle of the Sphinx (USA)(1982)(Imagic).bin", 0x01000, 0x183a87e3, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rsphinx)
@@ -9211,18 +9230,18 @@ STD_ROM_FN(a26_rsphinx)
 
 struct BurnDriver BurnDrva26_rsphinx = {
 	"a26_rsphinx", NULL, NULL, NULL, "1982",
-	"Riddle of the Sphinx\0", NULL, "Imagic", "Atari 2600",
+	"Riddle of the Sphinx (USA)\0", NULL, "Imagic", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION | GBF_ADV, 0,
 	A2600GetZipName, a26_rsphinxRomInfo, a26_rsphinxRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// River Patrol
+// River Patrol (USA)
 
 static struct BurnRomInfo a26_rpatrolRomDesc[] = {
-	{ "River Patrol (1984)(Tigervision).bin", 0x02000, 0xc820bd75, BRF_PRG | BRF_ESS },
+	{ "River Patrol (USA)(1984)(Tigervision).bin", 0x02000, 0xc820bd75, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_rpatrol)
@@ -9230,9 +9249,9 @@ STD_ROM_FN(a26_rpatrol)
 
 struct BurnDriver BurnDrva26_rpatrol = {
 	"a26_rpatrol", NULL, NULL, NULL, "1984",
-	"River Patrol\0", NULL, "Tigervision", "Atari 2600",
+	"River Patrol (USA)\0", NULL, "Tigervision", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_rpatrolRomInfo, a26_rpatrolRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_3F, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -9409,6 +9428,25 @@ struct BurnDriver BurnDrva26_rubikcub = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
+// Rubik's Cube 3-D (USA, Prototype)
+
+static struct BurnRomInfo a26_rubikcub3dRomDesc[] = {
+	{ "Rubik's Cube 3-D (USA, Proto)(1982)(Atari).bin", 0x01000, 0x47bfd42c, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_rubikcub3d)
+STD_ROM_FN(a26_rubikcub3d)
+
+struct BurnDriver BurnDrva26_rubikcub3d = {
+	"a26_rubikcub3d", NULL, NULL, NULL, "1982",
+	"Rubik's Cube 3-D (USA, Prototype)\0", NULL, "Atari", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_PROTOTYPE, 1, HARDWARE_ATARI2600, GBF_PUZZLE, 0,
+	A2600GetZipName, a26_rubikcub3dRomInfo, a26_rubikcub3dRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
+	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
 // Save Mary! (USA, Prototype)
 
 static struct BurnRomInfo a26_savemaryRomDesc[] = {
@@ -9561,6 +9599,25 @@ struct BurnDriver BurnDrva26_seaquest = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
+// Secret Agent (USA, Proto)
+
+static struct BurnRomInfo a26_secretagRomDesc[] = {
+	{ "Secret Agent (USA, Proto)(1983)(Data Age).bin", 0x01000, 0xd16c45f9, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_secretag)
+STD_ROM_FN(a26_secretag)
+
+struct BurnDriver BurnDrva26_secretag = {
+	"a26_secretag", NULL, NULL, NULL, "1983",
+	"Secret Agent (USA, Proto)\0", NULL, "Data Age", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_PROTOTYPE, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
+	A2600GetZipName, a26_secretagRomInfo, a26_secretagRomName, NULL, NULL, NULL, NULL, A2600PaddleInputInfo, A2600PaddleDIPInfo,
+	A26Init_4K_PAD, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
 // Secret Quest (USA)
 
 static struct BurnRomInfo a26_squestRomDesc[] = {
@@ -9599,10 +9656,10 @@ struct BurnDriver BurnDrva26_sharkatt = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Shootin' Gallery
+// Shootin' Gallery (USA)
 
 static struct BurnRomInfo a26_shootingRomDesc[] = {
-	{ "Shootin' Gallery (1982)(Imagic).bin", 0x01000, 0xb89aff8b, BRF_PRG | BRF_ESS },
+	{ "Shootin' Gallery (USA)(1982)(Imagic).bin", 0x01000, 0xb89aff8b, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_shooting)
@@ -9610,18 +9667,18 @@ STD_ROM_FN(a26_shooting)
 
 struct BurnDriver BurnDrva26_shooting = {
 	"a26_shooting", NULL, NULL, NULL, "1982",
-	"Shootin' Gallery\0", NULL, "Imagic", "Atari 2600",
+	"Shootin' Gallery (USA)\0", NULL, "Imagic", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
 	A2600GetZipName, a26_shootingRomInfo, a26_shootingRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Shuttle Orbiter
+// Shuttle Orbiter (USA)
 
 static struct BurnRomInfo a26_shuttlorRomDesc[] = {
-	{ "Shuttle Orbiter (1983)(Avalon Hill).bin", 0x01000, 0x253d6396, BRF_PRG | BRF_ESS },
+	{ "Shuttle Orbiter (USA)(1983)(Avalon Hill).bin", 0x01000, 0x253d6396, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_shuttlor)
@@ -9629,18 +9686,18 @@ STD_ROM_FN(a26_shuttlor)
 
 struct BurnDriver BurnDrva26_shuttlor = {
 	"a26_shuttlor", NULL, NULL, NULL, "1983",
-	"Shuttle Orbiter\0", NULL, "Avalon Hill", "Atari 2600",
+	"Shuttle Orbiter (USA)\0", NULL, "Avalon Hill", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_shuttlorRomInfo, a26_shuttlorRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_4K, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Sir Lancelot
+// Sir Lancelot (USA)
 
 static struct BurnRomInfo a26_sirlanceRomDesc[] = {
-	{ "Sir Lancelot (1983)(Xonox).bin", 0x02000, 0xeb792891, BRF_PRG | BRF_ESS },
+	{ "Sir Lancelot (USA)(1983)(Xonox).bin", 0x02000, 0xeb792891, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_sirlance)
@@ -9648,18 +9705,18 @@ STD_ROM_FN(a26_sirlance)
 
 struct BurnDriver BurnDrva26_sirlance = {
 	"a26_sirlance", NULL, NULL, NULL, "1983",
-	"Sir Lancelot\0", NULL, "Xonox", "Atari 2600",
+	"Sir Lancelot (USA)\0", NULL, "Xonox", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_ACTION, 0,
 	A2600GetZipName, a26_sirlanceRomInfo, a26_sirlanceRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
-// Skate Boardin'
+// Skate Boardin' (USA)
 
 static struct BurnRomInfo a26_skatebRomDesc[] = {
-	{ "Skate Boardin' (1987)(Absolute Entertainment).bin", 0x02000, 0x6ee721f7, BRF_PRG | BRF_ESS },
+	{ "Skate Boardin' (USA)(1987)(Absolute Entertainment).bin", 0x02000, 0x6ee721f7, BRF_PRG | BRF_ESS },
 };
 
 STD_ROM_PICK(a26_skateb)
@@ -9667,9 +9724,9 @@ STD_ROM_FN(a26_skateb)
 
 struct BurnDriver BurnDrva26_skateb = {
 	"a26_skateb", NULL, NULL, NULL, "1987",
-	"Skate Boardin'\0", NULL, "Absolute Entertainment", "Atari 2600",
+	"Skate Boardin' (USA)\0", NULL, "Absolute Entertainment", "Atari 2600",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_ATARI2600, GBF_MISC, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_ATARI2600, GBF_SPORTSMISC, 0,
 	A2600GetZipName, a26_skatebRomInfo, a26_skatebRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
 	A26Init_F8, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
@@ -12664,6 +12721,25 @@ struct BurnDriver BurnDrva26_cosmcust = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
+// Demon Attack - Deluxe Edition (HB)
+
+static struct BurnRomInfo a26_demonatkdxRomDesc[] = {
+	{ "Demon Attack - Deluxe Edition (2026)(Alfredtdk).bin", 16384, 0xef746957, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_demonatkdx)
+STD_ROM_FN(a26_demonatkdx)
+
+struct BurnDriver BurnDrva26_demonatkdx = {
+	"a26_demonatkdx", NULL, NULL, NULL, "2026",
+	"Demon Attack - Deluxe Edition (HB)\0", NULL, "Alfredtdk", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_ATARI2600, GBF_VERSHOOT, 0,
+	A2600GetZipName, a26_demonatkdxRomInfo, a26_demonatkdxRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
+	A26Init_F6, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
 // Dino Eggs (HB)
 
 static struct BurnRomInfo a26_dinoeggsRomDesc[] = {
@@ -13063,6 +13139,25 @@ struct BurnDriver BurnDrva26_jutskies = {
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 
+// Keystone Kapers Enhanced (HB)
+
+static struct BurnRomInfo a26_keykaperenhRomDesc[] = {
+	{ "Keystone Kapers Enhanced (2026)(Alfredtdk).bin", 32768, 0x9d112b03, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_keykaperenh)
+STD_ROM_FN(a26_keykaperenh)
+
+struct BurnDriver BurnDrva26_keykaperenh = {
+	"a26_keykaperenh", NULL, NULL, NULL, "2026",
+	"Keystone Kapers Enhanced (HB)\0", "SARA Superchip (128 bytes extra RAM)", "Alfredtdk", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_ATARI2600, GBF_PLATFORM, 0,
+	A2600GetZipName, a26_keykaperenhRomInfo, a26_keykaperenhRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
+	A26Init_F4_SC, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
 // Knight Guy in Low Res World (HB)
 
 static struct BurnRomInfo a26_knightguyRomDesc[] = {
@@ -13193,6 +13288,25 @@ struct BurnDriver BurnDrva26_medmayhem = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 4, HARDWARE_ATARI2600, GBF_BALLPADDLE, 0,
 	A2600GetZipName, a26_medmayhemRomInfo, a26_medmayhemRomName, NULL, NULL, NULL, NULL, A2600PaddleInputInfo, A2600PaddleDIPInfo,
 	A26Init_F4_PAD, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
+	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
+};
+
+// Moon Patrol Enhanced (HB)
+
+static struct BurnRomInfo a26_mpatrolenhRomDesc[] = {
+	{ "Moon Patrol Enhanced (2026)(Alfredtdk).bin", 32768, 0x4426f287, BRF_PRG | BRF_ESS },
+};
+
+STD_ROM_PICK(a26_mpatrolenh)
+STD_ROM_FN(a26_mpatrolenh)
+
+struct BurnDriver BurnDrva26_mpatrolenh = {
+	"a26_mpatrolenh", NULL, NULL, NULL, "2026",
+	"Moon Patrol Enhanced (HB)\0", NULL, "Alfredtdk", "Atari 2600",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_ATARI2600, GBF_ACTION | GBF_HORSHOOT, 0,
+	A2600GetZipName, a26_mpatrolenhRomInfo, a26_mpatrolenhRomName, NULL, NULL, NULL, NULL, A2600InputInfo, A2600DIPInfo,
+	A26Init_F4, DrvExit, DrvFrame, DrvDraw, DrvScan, &BurnRecalc, 0x80,
 	A26_WIDTH, A26_HEIGHT_NTSC, 4, 3
 };
 

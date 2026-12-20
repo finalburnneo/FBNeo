@@ -89,6 +89,28 @@ recommend command line options:
 
 The above will give you a nicely scalend game screen and the menu for launching games. 
 
+### GGPO rollback netplay (SDL2, opt-in build)
+
+Build with GGPO support (off by default; the SDK in `src/dep/ggpo` is MIT licensed, see `src/dep/ggpo/LICENSE`):
+
+'make INCLUDE_GGPO_SUPPORT=1 sdl2'
+
+or with meson: 'meson setup build -Dggpo_support=true'
+
+Both players run the same game with the same DIP settings (GGPO does not send DIP switches; they are part of the save-state both peers boot from, and auto-loaded save states are skipped for GGPO sessions). Player 1:
+
+'fbneo sf2 -ggpo 7000 <player2-ipv4>:7000'
+
+Player 2 (use '-ggpolocal 2' if you are not player 1; for 3+ player games pass one 'ipv4:port' per remote player, comma separated, in player order):
+
+'fbneo sf2 -ggpo 7000 <player1-ipv4>:7000 -ggpolocal 2'
+
+Options: '-ggpodelay <0-8>' sets the local input delay in frames (default 2). Ports must be reachable over UDP.
+
+Offline determinism check (no network): '-ggposynctest' starts a GGPO sync-test session which replays every frame from its save-state and compares checksums; a mismatch aborts with the differing states written to 'synclogs/'.
+
+Known limits of this first SDL2 integration: only the SDL2 frontend is wired up; upstream GGPO packs at most 9 input bytes per player, so games whose inputs do not fit are rejected at session start; run-ahead, rewind and cheats are disabled during a GGPO session; pausing freezes the session instead of stepping it.
+
 ## In-game controls
 
 'TAB' - brings up the in game menu (or game PAUSE)

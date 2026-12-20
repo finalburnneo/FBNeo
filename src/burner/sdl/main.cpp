@@ -36,6 +36,12 @@ char videofiltering[3];
 bool gamefound = 0;
 const char* romname = NULL;
 
+#ifdef INCLUDE_GGPO_SUPPORT
+char szGGPORemote[256] = "";
+int bGGPOUseSyncTest = 0;
+unsigned short nGGPOLocalPort = 7000;
+#endif
+
 extern void InitSupportPaths();
 
 #ifdef BUILD_SDL2
@@ -116,6 +122,38 @@ int parseSwitches(int argc, char* argv[])
 			i++;
 			_tcscpy(CDEmuImage, argv[i]);
 		}
+#ifdef INCLUDE_GGPO_SUPPORT
+		else if (strcmp(argv[i], "-ggpo") == 0)
+		{
+			// -ggpo <localport> <remoteipv4:port[,remote...]>
+			if (i + 2 >= argc)
+			{
+				return 1;
+			}
+			set_commandline_option_not_config(nGGPOLocalPort, (unsigned short)atoi(argv[++i]));
+			snprintf(szGGPORemote, sizeof(szGGPORemote), "%s", argv[++i]);
+		}
+		else if (strcmp(argv[i], "-ggpolocal") == 0)
+		{
+			if (++i >= argc)
+			{
+				return 1;
+			}
+			set_commandline_option_not_config(nGGPOLocalPlayer, atoi(argv[i]) - 1);
+		}
+		else if (strcmp(argv[i], "-ggpodelay") == 0)
+		{
+			if (++i >= argc)
+			{
+				return 1;
+			}
+			set_commandline_option_not_config(nGGPOFrameDelay, atoi(argv[i]));
+		}
+		else if (strcmp(argv[i], "-ggposynctest") == 0)
+		{
+			set_commandline_option_not_config(bGGPOUseSyncTest, 1);
+		}
+#endif
 	}
 	return 0;
 }
@@ -350,6 +388,10 @@ int main(int argc, char* argv[])
 	if (!switchesOK || ((romname == NULL) && !usemenu && !bAlwaysMenu && !dat))
 	{
 		printf("Usage: %s [-cd] [-joy] [-menu] [-novsync] [-integerscale] [-windowscale <num>] [-fullscreen] [-dat] [-autosave] [-nearest] [-linear] [-best] <romname>\n", argv[0]);
+#ifdef INCLUDE_GGPO_SUPPORT
+		printf("GGPO netplay: [-ggpo <localport> <remoteipv4:port[,remote...]>] [-ggpolocal <1-4>] [-ggpodelay <0-8>], or [-ggposynctest] for the offline sync test\n");
+		printf("e.g.: %s sf2 -ggpo 7000 192.168.1.20:7000\n", argv[0]);
+#endif
 		printf("Note the -menu switch does not require a romname\n");
 		printf("e.g.: %s mslug\n", argv[0]);
 		printf("e.g.: %s -windowscale 1 asteroid\n", argv[0]);

@@ -140,7 +140,9 @@ static INT32 __cdecl LoadAcb(struct BurnArea* pba)
 }
 
 // Save a state, "Compress" == organized into a buffer
-INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll)
+// nExtraFlags are added to every BurnAreaScan (e.g. ACB_RUNAHEAD|ACB_NET_OPT
+// for GGPO rollback, so drivers skip one-off rebuild caches on load)
+static INT32 BurnStateCompressFlags(UINT8** pDef, INT32* pnDefLen, INT32 bAll, INT32 nExtraFlags)
 {
 	UINT32 nAddEEPROM = (bWithEEPROM) ? ACB_EEPROM : 0;
 
@@ -148,8 +150,8 @@ INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll)
 	nCalculatedVars = 0;
 	BurnAcb = LenAcb; // Get length of state buffer
 
-	if (bAll) BurnAreaScan(ACB_FULLSCAN | ACB_READ, NULL);				// scan all ram (read from driver variables)
-	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | ACB_READ, NULL);	// scan nvram
+	if (bAll) BurnAreaScan(ACB_FULLSCAN | nExtraFlags | ACB_READ, NULL);				// scan all ram (read from driver variables)
+	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | nExtraFlags | ACB_READ, NULL);	// scan nvram
 
 	stateclog((0, _T("BurnStateCompress(Save): Sizes, Calculated:  %x  Entries:  %x\n"), nCalculatedLength, nCalculatedVars));
 
@@ -164,8 +166,8 @@ INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll)
 	AddToBuffer((void *)&BLOCK_ID_STATE, sizeof(UINT32));
 	AddToBuffer(&future_use, sizeof(UINT32));
 
-	if (bAll) BurnAreaScan(ACB_FULLSCAN | ACB_READ, NULL);				// scan all ram (read from driver variables)
-	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | ACB_READ, NULL);	// scan nvram
+	if (bAll) BurnAreaScan(ACB_FULLSCAN | nExtraFlags | ACB_READ, NULL);				// scan all ram (read from driver variables)
+	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | nExtraFlags | ACB_READ, NULL);	// scan nvram
 
 	if (pDef) *pDef = Buffer;
 	if (pnDefLen) *pnDefLen = nCalculatedLength;
@@ -173,8 +175,18 @@ INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll)
 	return 0;
 }
 
+INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll)
+{
+	return BurnStateCompressFlags(pDef, pnDefLen, bAll, 0);
+}
+
+INT32 BurnStateCompressOpt(UINT8** pDef, INT32* pnDefLen, INT32 bAll, INT32 nExtraFlags)
+{
+	return BurnStateCompressFlags(pDef, pnDefLen, bAll, nExtraFlags);
+}
+
 // Load a state from buffer
-INT32 BurnStateDecompress(UINT8* Def, INT32 nDefLen, INT32 bAll)
+static INT32 BurnStateDecompressFlags(UINT8* Def, INT32 nDefLen, INT32 bAll, INT32 nExtraFlags)
 {
 	UINT32 nAddEEPROM = (bWithEEPROM) ? ACB_EEPROM : 0;
 
@@ -184,8 +196,8 @@ INT32 BurnStateDecompress(UINT8* Def, INT32 nDefLen, INT32 bAll)
 	nCalculatedVars = 0;
 	BurnAcb = LenAcb; // Get length of state buffer
 
-	if (bAll) BurnAreaScan(ACB_FULLSCAN | ACB_WRITE, NULL);				// scan all ram (write to driver variables)
-	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | ACB_WRITE, NULL);	// scan nvram
+	if (bAll) BurnAreaScan(ACB_FULLSCAN | nExtraFlags | ACB_WRITE, NULL);				// scan all ram (write to driver variables)
+	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | nExtraFlags | ACB_WRITE, NULL);	// scan nvram
 
 	stateclog((0, _T("BurnStateDecompress(Load): Sizes, Calculated:  %x  Loaded:  %x\n"), nCalculatedLength, nDefLen));
 
@@ -204,8 +216,18 @@ INT32 BurnStateDecompress(UINT8* Def, INT32 nDefLen, INT32 bAll)
 		return 1;
 	}
 
-	if (bAll) BurnAreaScan(ACB_FULLSCAN | ACB_WRITE, NULL);             // scan all ram (write to driver variables)
-	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | ACB_WRITE, NULL);	// scan nvram
+	if (bAll) BurnAreaScan(ACB_FULLSCAN | nExtraFlags | ACB_WRITE, NULL);             // scan all ram (write to driver variables)
+	else      BurnAreaScan(ACB_NVRAM | nAddEEPROM | nExtraFlags | ACB_WRITE, NULL);	// scan nvram
 
 	return 0;
+}
+
+INT32 BurnStateDecompress(UINT8* Def, INT32 nDefLen, INT32 bAll)
+{
+	return BurnStateDecompressFlags(Def, nDefLen, bAll, 0);
+}
+
+INT32 BurnStateDecompressOpt(UINT8* Def, INT32 nDefLen, INT32 bAll, INT32 nExtraFlags)
+{
+	return BurnStateDecompressFlags(Def, nDefLen, bAll, nExtraFlags);
 }

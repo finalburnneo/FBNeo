@@ -83,6 +83,20 @@ depobj	+=	un7z.o \
 			Delta.o LzFindOpt.o LzmaDec.o Lzma2Dec.o MtDec.o Ppmd7.o Ppmd7Dec.o Ppmd7aDec.o Sha256.o Sha1Opt.o Sha256Opt.o Threads.o Xxh64.o Xz.o XzCrc64.o XzCrc64Opt.o XzDec.o ZstdDec.o
 endif
 
+ifdef INCLUDE_GGPO_SUPPORT
+alldir	+= 	dep/ggpo dep/ggpo/lib/ggpo dep/ggpo/lib/ggpo/backends dep/ggpo/lib/ggpo/network
+
+depobj	+= 	ggpo_net.o \
+			bitvector.o game_input.o ggpo_main.o input_queue.o log.o poll.o sync.o timesync.o \
+			p2p.o spectator.o synctest.o udp.o udp_proto.o
+
+ifdef WINDOWS
+depobj	+=	platform_windows.o
+else
+depobj	+=	platform_linux.o
+endif
+endif
+
 autobj += $(depobj)
 
 
@@ -102,6 +116,13 @@ endif
 
 ifdef FORCE_PULSE_AUDIO
 lib += -lpulse-simple
+endif
+
+ifdef INCLUDE_GGPO_SUPPORT
+incdir	+= -I$(srcdir)dep/ggpo/include -I$(srcdir)dep/ggpo/lib/ggpo
+ifdef WINDOWS
+lib	+= -lws2_32
+endif
 endif
 
 ifdef DARWIN
@@ -240,6 +261,10 @@ endif
 
 ifdef INCLUDE_7Z_SUPPORT
 	DEF := $(DEF) -DINCLUDE_7Z_SUPPORT
+endif
+
+ifdef INCLUDE_GGPO_SUPPORT
+	DEF := $(DEF) -DINCLUDE_GGPO_SUPPORT
 endif
 
 ifdef INCLUDE_AVI_RECORDING

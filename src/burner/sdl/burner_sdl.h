@@ -113,6 +113,15 @@ struct GroupOfDIPSwitches
 	BurnDIPInfo dipSwitchesOptions[MAXDIPOPTIONS];
 };
 
+#ifdef INCLUDE_GGPO_SUPPORT
+#include "ggpo_net.h"
+
+// main.cpp (GGPO command line state)
+extern char szGGPORemote[256];		// comma-separated "ipv4:port" per remote player
+extern int bGGPOUseSyncTest;		// -ggposynctest: offline determinism test session
+extern unsigned short nGGPOLocalPort;	// UDP port for the GGPO session
+#endif
+
 //interface/inp_interface.cpp
 int InputInit();
 int InputExit();

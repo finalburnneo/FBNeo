@@ -70,6 +70,34 @@ burner_lib_defs = ['-DCHDR_SYSTEM_ZLIB']
 if include_7z
     burner_lib_defs += ['-DINCLUDE_7Z_SUPPORT']
 endif
+if ggpo_support
+    fbneo_burner_sources += [
+        'ggpo_net.cpp',
+        '../dep/ggpo/lib/ggpo/bitvector.cpp',
+        '../dep/ggpo/lib/ggpo/game_input.cpp',
+        '../dep/ggpo/lib/ggpo/ggpo_main.cpp',
+        '../dep/ggpo/lib/ggpo/input_queue.cpp',
+        '../dep/ggpo/lib/ggpo/log.cpp',
+        '../dep/ggpo/lib/ggpo/poll.cpp',
+        '../dep/ggpo/lib/ggpo/sync.cpp',
+        '../dep/ggpo/lib/ggpo/timesync.cpp',
+        '../dep/ggpo/lib/ggpo/backends/p2p.cpp',
+        '../dep/ggpo/lib/ggpo/backends/spectator.cpp',
+        '../dep/ggpo/lib/ggpo/backends/synctest.cpp',
+        '../dep/ggpo/lib/ggpo/network/udp.cpp',
+        '../dep/ggpo/lib/ggpo/network/udp_proto.cpp',
+    ]
+    if host_machine.system() == 'windows'
+        fbneo_burner_sources += '../dep/ggpo/lib/ggpo/platform_windows.cpp'
+    else
+        fbneo_burner_sources += '../dep/ggpo/lib/ggpo/platform_linux.cpp'
+    endif
+    burner_lib_inc += [
+        '../dep/ggpo/include',
+        '../dep/ggpo/lib/ggpo',
+    ]
+    burner_lib_defs += ['-DINCLUDE_GGPO_SUPPORT']
+endif
 
 burner_lib = static_library(
     'burner',

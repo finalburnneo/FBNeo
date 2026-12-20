@@ -250,6 +250,11 @@ INT32 BurnStateUNDO(TCHAR* szName);
 // statec.cpp
 INT32 BurnStateCompress(UINT8** pDef, INT32* pnDefLen, INT32 bAll);
 INT32 BurnStateDecompress(UINT8* Def, INT32 nDefLen, INT32 bAll);
+// As above, but nExtraFlags (e.g. ACB_RUNAHEAD|ACB_NET_OPT) are added to every
+// BurnAreaScan. Used by GGPO rollback netplay so drivers skip one-off rebuild
+// caches (dirty-tile rebuilds etc.) when a state is loaded mid-session.
+INT32 BurnStateCompressOpt(UINT8** pDef, INT32* pnDefLen, INT32 bAll, INT32 nExtraFlags);
+INT32 BurnStateDecompressOpt(UINT8* Def, INT32 nDefLen, INT32 bAll, INT32 nExtraFlags);
 
 // nvram.cpp
 INT32 BurnNvramLoad(TCHAR* szName);

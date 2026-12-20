@@ -156,6 +156,46 @@ static int RunFrame(int bDraw, int bPause)
 		InputMake(true);
 	}
 
+#ifdef INCLUDE_GGPO_SUPPORT
+	if (bGGPOActive && !bPause)
+	{
+		// GGPO frame path: InputMake() above polled the local devices,
+		// GGPODoFrame() packs the local input, synchronizes with the
+		// peer and runs the frame (rolling back if needed). Run-ahead
+		// is bypassed - GGPO rollback replaces it.
+		INT32 nGGPORet = GGPODoFrame(bDraw);
+
+		if (nGGPORet == 1) {
+			// Not synchronized yet: run nothing, keep showing the last frame
+			if (bDraw) VidPaint(0);
+			return 0;
+		}
+		if (nGGPORet != 0) {
+			// Peer disconnected or session error (bGGPODisconnected is
+			// set, RunMessageLoop will end the session)
+			if (bDraw) VidPaint(0);
+			return 0;
+		}
+		if (bDraw) {
+			nFramesRendered++; // normally done by the VidFrame() branch below
+			VidPaint(0);
+		}
+		if (bAppShowFPS) {
+			if (nDoFPS < nFramesRendered) {
+				DisplayFPS();
+				nDoFPS = nFramesRendered + 30;
+			}
+		}
+		return 0;
+	}
+	if (bGGPOActive && bPause)
+	{
+		// Paused: never run a non-GGPO frame against a live session
+		if (bDraw) VidPaint(0);
+		return 0;
+	}
+#endif
+
 	if (bDraw)
 	{
 		nFramesRendered++;
@@ -349,6 +389,9 @@ int RunInit()
 	AudSoundPlay();
 
 	RunReset();
+#ifdef INCLUDE_GGPO_SUPPORT
+	if (!bGGPOActive) // peers must boot from the same state; a local auto-state may differ
+#endif
 	StatedAuto(0);
 	return 0;
 }
@@ -356,6 +399,11 @@ int RunInit()
 int RunExit()
 {
 	nNormalLast = 0;
+#ifdef INCLUDE_GGPO_SUPPORT
+	if (bGGPOActive) {
+		GGPOExit();
+	}
+#endif
 	StatedAuto(1);
 	return 0;
 }
@@ -432,6 +480,18 @@ void pause_game()
 int RunMessageLoop()
 {
 	int quit = 0;
+
+#ifdef INCLUDE_GGPO_SUPPORT
+	if ((bGGPOUseSyncTest || szGGPORemote[0]) && !bGGPOActive)
+	{
+		INT32 nGGPORet = bGGPOUseSyncTest ? GGPOSyncTestInit() : GGPOInit(szGGPORemote, nGGPOLocalPort);
+
+		if (nGGPORet) {
+			printf("GGPO: failed to start session (see above), not starting game.\n");
+			return 1;
+		}
+	}
+#endif
 
 	RunInit();
 	GameInpCheckMouse();                                                                     // Hide the cursor
@@ -548,6 +608,19 @@ int RunMessageLoop()
 		}
 
 		RunIdle();
+
+#ifdef INCLUDE_GGPO_SUPPORT
+		if (bGGPOActive)
+		{
+			GGPOIdle(); // poll the network between frames (may roll back silently)
+
+			if (bGGPODisconnected)
+			{
+				UpdateMessage("GGPO: peer disconnected");
+				quit = 1;
+			}
+		}
+#endif
 
 	}
 

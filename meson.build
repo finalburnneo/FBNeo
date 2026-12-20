@@ -34,6 +34,7 @@ elif cpp.get_id() == 'msvc'
 endif
 
 include_7z = get_option('include_7z')
+ggpo_support = get_option('ggpo_support')
 frontend = get_option('frontend')
 if frontend == 'auto'
     if host_machine.system() == 'windows'
@@ -46,6 +47,9 @@ if frontend == 'auto'
 endif
 
 message('FBNeo frontend: ' + frontend)
+if ggpo_support and frontend != 'sdl2'
+    error('ggpo_support is currently only wired up for the sdl2 frontend')
+endif
 
 # frontend -> source subdir (used for the subdir dispatch below)
 frontend_dirs = {
@@ -309,6 +313,9 @@ if force_pulse_audio
 endif
 if rom_verify
     defs += ['-DROM_VERIFY']
+endif
+if ggpo_support
+    defs += ['-DINCLUDE_GGPO_SUPPORT']
 endif
 fbneo_includes = include_directories(
     [

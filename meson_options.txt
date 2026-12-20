@@ -4,6 +4,7 @@ option('frontend',
     value: 'auto',
     description: 'Frontend implementation to build')
 option('include_7z', type: 'boolean', value: true, description: 'Include 7-zip archive support')
+option('ggpo_support', type: 'boolean', value: false, description: 'Include GGPO rollback netplay support (SDL2 frontend only)')
 option('force_pulse_audio', type: 'boolean', value: false, description: 'Use PulseAudio simple backend')
 option('rom_verify', type: 'boolean', value: false, description: 'Include ROM set verification features')
 option('fastcall_support',

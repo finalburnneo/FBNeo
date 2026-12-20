@@ -12,6 +12,7 @@
 #include "taito_zoom.h"
 #include "rax.h"
 #include "burn_hdd.h"
+#include "burn_gun.h"
 
 // QSound
 INT32 QscInit(INT32 nRate);
@@ -47,10 +48,10 @@ struct ZnRomLoad {
 // boards
 enum {
 	ZN_CAPCOM_1M = 0, ZN_CAPCOM_2M, ZN_CAPCOM_ZN2, ZN_GLPRACR, ZN_TAITO_FX1A, ZN_TAITO_FX1B_1M, ZN_TAITO_FX1B_2M,
-	ZN_RAIZING, ZN_ACCLAIM, ZN_ATLUS, ZN_VISCO, ZN_TECMO, ZN_CBAJ, ZN_TECMO_LINK, ZN_GNET
+	ZN_RAIZING, ZN_ACCLAIM, ZN_ATLUS, ZN_VISCO, ZN_TECMO, ZN_CBAJ, ZN_TECMO_LINK, ZN_GNET, ZN_JDREDD, ZN_TW
 };
 
-enum { F_CAPCOM = 0, F_TAITO_A, F_TAITO_B, F_RAIZING, F_ACCLAIM, F_ATLUS, F_VISCO, F_TECMO, F_CBAJ, F_GNET };
+enum { F_CAPCOM = 0, F_TAITO_A, F_TAITO_B, F_RAIZING, F_ACCLAIM, F_ATLUS, F_VISCO, F_TECMO, F_CBAJ, F_GNET, F_JDREDD, F_TW };
 
 struct ZnBoard {
 	INT32 nFamily;
@@ -75,6 +76,8 @@ static const ZnBoard zn_boards[] = {
 	{ F_CBAJ,    1024, 0, 0 },	// ZN_CBAJ
 	{ F_TECMO,   1024, 0, 0 },	// ZN_TECMO_LINK (the link board's Z80 isn't emulated)
 	{ F_GNET,    1024, 1, 0 },	// ZN_GNET        COH-3002T (Taito G-NET)
+	{ F_JDREDD,  1024, 0, 0 },	// ZN_JDREDD      COH-1000A with a hard disk and light guns
+	{ F_TW,      1024, 0, 0 },	// ZN_TW          COH-1000W (Atari / Time Warner): 8MB RAM, a hard disk
 };
 
 static const ZnBoard *board;
@@ -148,6 +151,9 @@ struct ZnMcu {
 static ZnMcu znmcu;
 static INT32 zn_rc_controller;	// Go By RC
 static INT16 ZnAnalog[2];
+static INT16 ZnGun[4];			// Judge Dredd: P1 X, Y, P2 X, Y
+static UINT8 jd_gun_mux;		// which gun the GPU latched at the last vblank
+static UINT8 ZnReload[2];		// Judge Dredd: aim off the screen and pull the trigger
 static UINT8 ZnAnalogPort[8];
 
 // cbaj FIFOs (IDT7202, 1024 bytes each)
@@ -272,6 +278,27 @@ static struct BurnInputInfo Zn2pInputList[] = {
 };
 
 STDINPUTINFO(Zn2p)
+
+// 2 players, 6 buttons (Primal Rage 2: buttons 4-6 on the P4 port)
+static struct BurnInputInfo Primrag2InputList[] = {
+	ZN_P1_START, ZN_P1_DIR,
+	ZI("P1 Button 1",	"p1 fire 1",	0, 4),
+	ZI("P1 Button 2",	"p1 fire 2",	0, 5),
+	ZI("P1 Button 3",	"p1 fire 3",	0, 6),
+	ZI("P1 Button 4",	"p1 fire 4",	5, 0),
+	ZI("P1 Button 5",	"p1 fire 5",	5, 1),
+	ZI("P1 Button 6",	"p1 fire 6",	5, 2),
+	ZN_P2_START, ZN_P2_DIR,
+	ZI("P2 Button 1",	"p2 fire 1",	1, 4),
+	ZI("P2 Button 2",	"p2 fire 2",	1, 5),
+	ZI("P2 Button 3",	"p2 fire 3",	1, 6),
+	ZI("P2 Button 4",	"p2 fire 4",	5, 4),
+	ZI("P2 Button 5",	"p2 fire 5",	5, 5),
+	ZI("P2 Button 6",	"p2 fire 6",	5, 6),
+	ZN_SYSTEM
+};
+
+STDINPUTINFO(Primrag2)
 
 #define Znt2pInputList Zn2pInputList
 STDINPUTINFO(Znt2p)
@@ -427,6 +454,28 @@ static struct BurnInputInfo GobyrcInputList[] = {
 
 STDINPUTINFO(Gobyrc)
 
+#define A(a, b, c, d) {a, b, (UINT8*)(c), d}
+
+static struct BurnInputInfo JdreddInputList[] = {
+	ZN_P1_START,
+	A("P1 Gun X",		BIT_ANALOG_REL,	&ZnGun[0],		"mouse x-axis"	),
+	A("P1 Gun Y",		BIT_ANALOG_REL,	&ZnGun[1],		"mouse y-axis"	),
+	ZI("P1 Trigger",	"mouse button 1",	2, 6),
+	ZI("P1 Button 2",	"mouse button 2",	0, 4),
+	{"P1 Reload",		BIT_DIGITAL,	&ZnReload[0],	"mouse button 3"	},
+	ZN_P2_START,
+	A("P2 Gun X",		BIT_ANALOG_REL,	&ZnGun[2],		"p2 x-axis"		),
+	A("P2 Gun Y",		BIT_ANALOG_REL,	&ZnGun[3],		"p2 y-axis"		),
+	ZI("P2 Trigger",	"p2 fire 1",	2, 7),
+	ZI("P2 Button 2",	"p2 fire 2",	1, 4),
+	{"P2 Reload",		BIT_DIGITAL,	&ZnReload[1],	"p2 fire 3"		},
+	ZN_SYSTEM
+};
+
+STDINPUTINFO(Jdredd)
+
+#undef A
+
 // DIP switches (Dip A: the 4 position switch read through the MCU)
 
 static struct BurnDIPInfo ZnDIPList[] =
@@ -528,6 +577,8 @@ static INT32 Name##ZoomDIPInfo(struct BurnDIPInfo* pdi, UINT32 i) \
 
 ZN_DIPINFO(Zn, Zn, Zn)
 ZN_DIPINFO(Nbajamex, Nbajamex, Zn)
+ZN_DIPINFO(Jdredd, Jdredd, Zn)
+ZN_DIPINFO(Primrag2, Primrag2, Zn)
 ZN_DIPINFO(Zn2p, Zn2p, Zn)
 ZN_DIPINFO(Znt2p, Znt2p, Znt2p)
 ZN_DIPINFO(Zn1p, Zn1p, Zn)
@@ -829,6 +880,11 @@ static void bank_update()
 			map_rom(0x1f000000, 0x800000, bank, banklen, (rom_bank < 9) ? (rom_bank * 0x800000) : 0xffffffff);
 		break;
 
+		case F_JDREDD:
+		case F_TW:
+			map_rom(0x1f000000, 0x200000, bank, banklen, 0);
+		break;
+
 		case F_VISCO:
 			map_rom(0x1f000000, 0x280000, ZnRegion[ZR_FIXED], ZnRegionLen[ZR_FIXED], 0);
 			map_rom(0x1fb00000, 0x100000, bank, banklen, (rom_bank < 24) ? (rom_bank * 0x100000) : 0xffffffff);
@@ -1032,6 +1088,13 @@ static UINT8 gn_key[5];
 static INT32 gn_has_key;
 static UINT16 gn_identify[256];
 static INT32 gn_cyls, gn_heads, gn_secs;
+static INT32 gn_ata_hdd;		// Judge Dredd, Primal Rage 2: a hard disk, its interrupt on IRQ 10 (G-NET's card has none)
+static UINT16 tw_irqctrl;		// COH-1000W: bit 0 lets the disk's interrupt through
+
+static void gn_ata_irq()
+{
+	if (gn_ata_hdd && !(gn_ata.device_control & 0x02) && (board->nFamily != F_TW || (tw_irqctrl & 1))) PsxSetIRQ(PSX_IRQ_EXT);
+}
 
 static void gn_ata_open()
 {
@@ -1076,10 +1139,10 @@ static void gn_ata_open()
 	if (BurnHDDGetMetadata(gn_disk, BURN_HDD_TAG('I','D','N','T'), 0, ident, sizeof(ident), &len) == 0 && len == 512) {
 		for (INT32 i = 0; i < 256; i++) gn_identify[i] = ident[i * 2] | (ident[i * 2 + 1] << 8);
 	} else {
-		// a CompactFlash card's identify data
+		// a CompactFlash card's identify data (or a hard disk's)
 		const UINT32 total = gn_cyls * gn_heads * gn_secs;
 		memset(gn_identify, 0, sizeof(gn_identify));
-		gn_identify[0] = 0x848a;
+		gn_identify[0] = gn_ata_hdd ? 0x0040 : 0x848a;
 		gn_identify[1] = gn_cyls;
 		gn_identify[3] = gn_heads;
 		gn_identify[6] = gn_secs;
@@ -1097,10 +1160,10 @@ static void gn_ata_open()
 		gn_identify[58] = total >> 16;
 		gn_identify[60] = total & 0xffff;
 		gn_identify[61] = total >> 16;
-		const char *model = "FBNEO   Virtual CompactFlash    ";	// (words hold the characters big end first)
+		const char *model = gn_ata_hdd ? "FBNEO   Virtual Hard Disk       " : "FBNEO   Virtual CompactFlash    ";	// (words hold the characters big end first)
 		for (INT32 i = 0; i < 16; i++) gn_identify[27 + i] = (model[i * 2] << 8) | model[i * 2 + 1];
 	}
-	if (gnet_card_type != GN_CARD_TAITO1 || gn_identify[0] == 0) gn_identify[0] = 0x848a;
+	if (!gn_ata_hdd && (gnet_card_type != GN_CARD_TAITO1 || gn_identify[0] == 0)) gn_identify[0] = 0x848a;
 }
 
 static void gn_ata_close()
@@ -1121,6 +1184,12 @@ static void gn_ata_start_busy(INT32 what, UINT64 ticks)
 	gn_ata.status |= ATA_ST_BSY;
 	gn_ata.busy = what;
 	gn_ata.busy_until = ((gn_ata_now != ~0ULL) ? gn_ata_now : PsxGetTicks()) + ticks;
+
+	if (gn_ata_hdd) {
+		// its interrupt comes when the time is over, whether or not the game is looking
+		const INT64 left = (INT64)(gn_ata.busy_until - PsxGetTicks());
+		PsxScheduleDeviceEvent((left > 0) ? left : 1);
+	}
 }
 
 static void gn_ata_soft_reset()
@@ -1197,12 +1266,15 @@ static void gn_ata_finished_read()
 			if (a->sectors_remaining > 0) a->sectors_remaining--;
 			a->sector_count = a->sectors_remaining;
 			if (a->sectors_remaining > 0) gn_ata_start_busy(ATA_BUSY_COMMAND, 14);
+			else gn_ata_irq();
 		} else {
 			a->status |= ATA_ST_DRQ;
+			gn_ata_irq();
 		}
 	} else {
 		a->status |= ATA_ST_ERR;
 		a->error = 0x80;	// bad sector
+		gn_ata_irq();
 	}
 }
 
@@ -1219,6 +1291,7 @@ static void gn_ata_finished_command()
 			a->buffer_offset = 0;
 			a->buffer_size = 512;
 			a->status |= ATA_ST_DRQ;
+			gn_ata_irq();
 		break;
 
 		case 0x20: case 0x21: case 0xc4: case 0x40: case 0x41:
@@ -1230,6 +1303,11 @@ static void gn_ata_finished_command()
 			a->buffer_offset = 0;
 			a->buffer_size = 512;
 			a->status |= ATA_ST_DRQ;
+			gn_ata_irq();
+		break;
+
+		default:	// recalibrate, initialize device parameters, set features
+			gn_ata_irq();
 		break;
 	}
 }
@@ -1257,6 +1335,7 @@ static void gn_ata_update()
 				a->cylinder_low = 0;
 				a->cylinder_high = 0;
 				a->device_head = 0;
+				if (a->command == 0x90) gn_ata_irq();	// (not after a reset)
 			break;
 
 			case ATA_BUSY_COMMAND:
@@ -1324,9 +1403,11 @@ static void gn_ata_command(UINT8 cmd)
 
 		case 0xc6:							// set multiple mode
 			a->block_count = a->sector_count ? a->sector_count : 0x100;
+			gn_ata_irq();
 		break;
 
 		case 0x70: case 0xe0: case 0xe1: case 0xe3: case 0xe5: case 0xe7:	// seek, idle, flush...
+			gn_ata_irq();
 		break;
 
 		case 0x90:							// execute device diagnostic
@@ -1336,6 +1417,7 @@ static void gn_ata_command(UINT8 cmd)
 		default:
 			a->status |= ATA_ST_ERR;
 			a->error = 0x04;	// aborted
+			gn_ata_irq();
 		break;
 	}
 }
@@ -1394,6 +1476,8 @@ static void gn_ata_write_buffer_full()
 		if (a->sectors_remaining > 0) {
 			gn_ata_next_sector();
 			gn_ata_start_busy(ATA_BUSY_COMMAND, 14);
+		} else {
+			gn_ata_irq();	// all written
 		}
 	}
 }
@@ -1549,6 +1633,159 @@ static void gn_io_write(UINT32 offset, UINT16 data, UINT16 nMask)
 			return;
 	}
 	gn_ata_write(offset, data, nMask);
+}
+
+// Judge Dredd's hard disk: one register per halfword, control block at
+// 0x1fbfff80, command block at 0x1fbfff90
+static inline INT32 jd_ata_reg(UINT32 a)
+{
+	return (a >= 0x1fbfff90) ? ((a - 0x1fbfff90) >> 1) : (8 + ((a - 0x1fbfff80) >> 1));
+}
+
+static inline INT32 jd_ata_range(UINT32 a)
+{
+	return board->nFamily == F_JDREDD && a >= 0x1fbfff80 && a <= 0x1fbfff9f;
+}
+
+static void hdd_ata_event()
+{
+	gn_ata_update();
+}
+
+// COH-1000W: the disk behind a VIA VT83C461 (16 bit window at 0x1f7e4000,
+// 32 bit data port at 0x1f7f4000), its data also read by DMA channel 5
+static UINT16 tw_latch;
+static UINT8 tw_config[0x10];
+static UINT8 tw_config_num;
+static UINT8 tw_config_unk;
+
+static inline INT32 tw_range(UINT32 a)
+{
+	return board->nFamily == F_TW && a >= 0x1f7e4000 && a <= 0x1f7f4fff;
+}
+
+static INT32 tw_ata_reg(UINT32 b)	// (byte offset in the window: -1 nothing)
+{
+	if (b >= 0x1f0 && b <= 0x1f7) return b - 0x1f0;
+	if (b >= 0x3f0 && b <= 0x3f7) return 8 + (b - 0x3f0);
+	return -1;
+}
+
+static UINT8 tw_config_r(INT32 n)
+{
+	switch (n) {
+		case 1: return tw_config_unk;
+		case 2: return tw_config_num;
+		case 3: return (tw_config_num < 0x10) ? tw_config[tw_config_num] : 0;
+	}
+	return 0;
+}
+
+static void tw_config_w(INT32 n, UINT8 d)
+{
+	switch (n) {
+		case 1: tw_config_unk = d; break;
+		case 2: tw_config_num = d; break;
+		case 3: if (tw_config_num < 0x10) tw_config[tw_config_num] = d; break;
+	}
+}
+
+static UINT16 tw_read16(UINT32 a)
+{
+	if (a >= 0x1f7e8000 && a <= 0x1f7e8003) return tw_irqctrl;
+
+	const UINT32 b = a & 0xffe;
+
+	if (a >= 0x1f7f4000) {
+		// a 32 bit read of the data port, a halfword at a time
+		if (b == 0x1f0) {
+			const UINT16 lo = gn_ata_read(0, 0xffff);
+			tw_latch = gn_ata_read(0, 0xffff);
+			return lo;
+		}
+		if (b == 0x1f2) return tw_latch;
+		return 0xffff;
+	}
+
+	if (a > 0x1f7e4fff) return 0xffff;
+	if (b >= 0x30 && b < 0x40) return (b & 2) ? 0 : tw_config_r((b >> 2) & 3);
+
+	const INT32 r = tw_ata_reg(b);
+	if (r < 0) return 0xffff;
+	if (r == 0) return gn_ata_read(0, 0xffff);
+	return gn_ata_read(r, 0x00ff) & 0xff;	// (only the register at the even address)
+}
+
+static UINT8 tw_read8(UINT32 a)
+{
+	if (a >= 0x1f7e8000 && a <= 0x1f7e8003) return tw_irqctrl >> ((a & 1) * 8);
+	if (a < 0x1f7e4000 || a > 0x1f7e4fff) return tw_read16(a & ~1) >> ((a & 1) * 8);
+
+	const UINT32 b = a & 0xfff;
+	if (b >= 0x30 && b < 0x40) return (b & 3) ? 0 : tw_config_r((b >> 2) & 3);
+
+	const INT32 r = tw_ata_reg(b);
+	if (r < 0) return 0xff;
+	return gn_ata_read(r, 0x00ff) & 0xff;
+}
+
+static void tw_write16(UINT32 a, UINT16 d)
+{
+	if (a >= 0x1f7e8000 && a <= 0x1f7e8003) { tw_irqctrl = d; return; }
+	if (a > 0x1f7e4fff) return;
+
+	const UINT32 b = a & 0xffe;
+	if (b >= 0x30 && b < 0x40) {
+		if (!(b & 2)) tw_config_w((b >> 2) & 3, d);
+		return;
+	}
+
+	const INT32 r = tw_ata_reg(b);
+	if (r == 0) gn_ata_write(0, d, 0xffff);
+	else if (r > 0) gn_ata_write(r, d & 0xff, 0x00ff);
+}
+
+static void tw_write8(UINT32 a, UINT8 d)
+{
+	if (a >= 0x1f7e8000 && a <= 0x1f7e8003) {
+		if (a & 1) tw_irqctrl = (tw_irqctrl & 0x00ff) | (d << 8);
+		else tw_irqctrl = (tw_irqctrl & 0xff00) | d;
+		return;
+	}
+	if (a > 0x1f7e4fff) return;
+
+	const UINT32 b = a & 0xfff;
+	if (b >= 0x30 && b < 0x40) {
+		if (!(b & 3)) tw_config_w((b >> 2) & 3, d);
+		return;
+	}
+
+	const INT32 r = tw_ata_reg(b);
+	if (r > 0) gn_ata_write(r, d, 0x00ff);
+}
+
+static void tw_dma5_read(UINT32 *ram, UINT32 addr, INT32 size)
+{
+	UINT8 *p = (UINT8*)ram;
+	const UINT32 mask = PsxGetRamSize() - 1;
+
+	for (INT32 i = 0; i < size * 2; i++, addr += 2) {
+		const UINT16 d = gn_ata_read(0, 0xffff);
+		p[addr & mask] = d & 0xff;
+		p[(addr + 1) & mask] = d >> 8;
+	}
+}
+
+// the GPU latches one gun a frame, the game reads which one from SERVICE bit 3
+static void jd_vblank()
+{
+	jd_gun_mux ^= 1;
+
+	const INT32 x = 0x392 + (BurnGunReturnX(jd_gun_mux) * (0xcb3 - 0x392)) / 255;
+	const INT32 y = 0x02c + (BurnGunReturnY(jd_gun_mux) * (0x218 - 0x02c)) / 255;
+
+	// at the edge: aiming off the screen (reload)
+	if (x > 0x393 && x < 0xcb2 && y > 0x02d && y < 0x217 && !ZnReload[jd_gun_mux]) PsxGpuSetLightgun(x, y);
 }
 
 // flash bank at 0x1f000000
@@ -1742,10 +1979,20 @@ static void gnet_scan(INT32 nAction)
 
 
 // Main CPU external bus
-static inline UINT32 port32(INT32 n) { return ZnPort[n]; }
+static inline UINT32 port32(INT32 n)
+{
+	if (n == 2 && board->nFamily == F_JDREDD) return (ZnPort[2] & ~0x08) | (jd_gun_mux ? 0 : 0x08);
+	return ZnPort[n];
+}
 
 static UINT32 zn_read32(UINT32 a)
 {
+	if (jd_ata_range(a)) return gn_ata_read(jd_ata_reg(a), 0xffff) | (gn_ata_read(jd_ata_reg(a + 2), 0xffff) << 16);
+	if (tw_range(a)) {
+		if (a == 0x1f7e41f0) return gn_ata_read(0, 0xffff) | (gn_ata_read(0, 0xffff) << 16);
+		return tw_read16(a) | (tw_read16(a + 2) << 16);
+	}
+
 	if (board->nFamily == F_GNET) {
 		UINT32 v;
 		if (gnet_read(a, 4, &v)) return v;
@@ -1759,7 +2006,7 @@ static UINT32 zn_read32(UINT32 a)
 		case 0x1fa00300: return port32(3);
 		case 0x1fa10000: return port32(4);
 		case 0x1fa10100: return port32(5);
-		case 0x1fa10200: return 0x60 | 1 | ((board->nVramLines > 512) ? 8 : 0);	// rev 0, 4MB RAM, 512KB SPU RAM, 1/2MB VRAM
+		case 0x1fa10200: return 0x60 | ((board->nFamily == F_TW) ? 2 : 1) | ((board->nVramLines > 512) ? 8 : 0);	// rev 0, 4/8MB RAM, 512KB SPU RAM, 1/2MB VRAM
 		case 0x1fa10300: return znsecsel;
 		case 0x1fa20000: return coin_reg;
 		case 0x1fb20000:
@@ -1826,6 +2073,8 @@ static UINT32 zn_read32(UINT32 a)
 
 static UINT8 zn_read8(UINT32 a)
 {
+	if (jd_ata_range(a)) return gn_ata_read(jd_ata_reg(a & ~1), (a & 1) ? 0xff00 : 0x00ff) >> ((a & 1) * 8);
+	if (tw_range(a)) return tw_read8(a);
 	if (board->nFamily == F_GNET) {
 		UINT32 v;
 		if (gnet_read(a, 1, &v)) return v;
@@ -1849,6 +2098,8 @@ static UINT8 zn_read8(UINT32 a)
 
 static UINT16 zn_read16(UINT32 a)
 {
+	if (jd_ata_range(a)) return gn_ata_read(jd_ata_reg(a), 0xffff);
+	if (tw_range(a)) return tw_read16(a);
 	if (board->nFamily == F_GNET) {
 		UINT32 v;
 		if (gnet_read(a, 2, &v)) return v;
@@ -1865,6 +2116,12 @@ static UINT16 zn_read16(UINT32 a)
 
 static void zn_write8(UINT32 a, UINT8 d)
 {
+	if (jd_ata_range(a)) {
+		if (!(a & 1)) gn_ata_write(jd_ata_reg(a), d, 0x00ff);
+		return;
+	}
+	if (tw_range(a)) { tw_write8(a, d); return; }
+
 	switch (a) {
 		case 0x1fa10300:
 			znsecsel_w(d);
@@ -1957,6 +2214,8 @@ static void atlus_irq_update();
 
 static void zn_write16(UINT32 a, UINT16 d)
 {
+	if (jd_ata_range(a)) { gn_ata_write(jd_ata_reg(a), d, 0xffff); return; }
+	if (tw_range(a)) { tw_write16(a, d); return; }
 	if (board->nFamily == F_GNET && (a < 0x1faf0000 || a > 0x1faf07ff) && gnet_write(a, 2, d)) return;
 
 	switch (board->nFamily) {
@@ -2001,6 +2260,11 @@ static void zn_write16(UINT32 a, UINT16 d)
 
 static void zn_write32(UINT32 a, UINT32 d)
 {
+	if (tw_range(a) && a == 0x1f7e41f0) {
+		gn_ata_write(0, d & 0xffff, 0xffff);
+		gn_ata_write(0, d >> 16, 0xffff);
+		return;
+	}
 	zn_write16(a, d & 0xffff);
 	zn_write16(a + 2, d >> 16);
 }
@@ -2233,6 +2497,22 @@ static INT32 DrvDoReset()
 
 		case F_GNET:
 			gnet_reset();
+		break;
+
+		case F_JDREDD:
+			gn_ata.card_reg = 0;
+			gn_ata_card_reset();
+			jd_gun_mux = 0;
+		break;
+
+		case F_TW:
+			gn_ata.card_reg = 0;
+			gn_ata_card_reset();
+			tw_irqctrl = 0;
+			tw_latch = 0;
+			memset(tw_config, 0, sizeof(tw_config));
+			tw_config_num = 0;
+			tw_config_unk = 0;
 		break;
 
 		case F_ACCLAIM:
@@ -2488,9 +2768,9 @@ static INT32 ZnInit(const ZnRomLoad *load, INT32 type)
 	if (ZnRegion[ZR_EEPROM]) memcpy(DrvEEPROM, ZnRegion[ZR_EEPROM], 0x800);
 
 	psx_cpu_hz = board->bZn2 ? 25000000 : 16934400;
-	if (board->nFamily == F_VISCO) psx_cpu_hz = 25000000; // aerofgts needs a little boost to prevent tile loss on the titlescreen (after coin-up)
+	if (board->nFamily == F_VISCO) psx_cpu_hz = 25000000;
 
-	PsxInit(0x400000, DrvBiosROM, 0x80000, psx_cpu_hz, PSX_GPU_TYPE2, board->nVramLines);
+	PsxInit((board->nFamily == F_TW) ? 0x800000 : 0x400000, DrvBiosROM, 0x80000, psx_cpu_hz, PSX_GPU_TYPE2, board->nVramLines);
 	PsxSetReadHandlers(zn_read8, zn_read16, zn_read32);
 	PsxSetWriteHandlers(zn_write8, zn_write16, zn_write32);
 	PsxSpuInit(33868800);
@@ -2567,6 +2847,27 @@ static INT32 ZnInit(const ZnRomLoad *load, INT32 type)
 			if (gn_disk == NULL) {
 				bprintf(PRINT_ERROR, _T("G-NET: no PC card image!\n"));
 			}
+		break;
+
+		case F_JDREDD:
+			gn_ata_hdd = 1;
+			gn_ata_open();
+			if (gn_disk == NULL) {
+				bprintf(PRINT_ERROR, _T("Judge Dredd: no hard disk image!\n"));
+			}
+			PsxSetDeviceEventCallback(hdd_ata_event);
+			BurnGunInit(2, true);
+		break;
+
+		case F_TW:
+			gn_ata_hdd = 1;
+			gn_ata_open();
+			if (gn_disk == NULL) {
+				bprintf(PRINT_ERROR, _T("COH-1000W: no hard disk image!\n"));
+			}
+			PsxSetDeviceEventCallback(hdd_ata_event);
+			PsxSetDmaReadCallback(5, tw_dma5_read);
+			PsxSetSpuDmaTime(24000);	// its sound streaming wants the SPU DMA to take a while
 		break;
 
 		case F_RAIZING:
@@ -2664,6 +2965,17 @@ static INT32 ZnExit()
 			BurnFree(GnEprom);
 		break;
 
+		case F_JDREDD:
+			gn_ata_close();
+			gn_ata_hdd = 0;
+			BurnGunExit();
+		break;
+
+		case F_TW:
+			gn_ata_close();
+			gn_ata_hdd = 0;
+		break;
+
 		case F_ACCLAIM:
 			RaxExit();
 		break;
@@ -2725,10 +3037,13 @@ static INT32 ZnDraw()
 		BurnDrvSetVisibleSize(w, h);
 		ReinitialiseVideo();
 		BurnTransferRealloc();
+		if (board->nFamily == F_JDREDD) BurnGunResolutionChanged();
 		return 1;
 	}
 
 	PsxGpuDrawDirect(pBurnDraw, nBurnPitch, nBurnBpp, nScreenWidth, nScreenHeight, DrvPalette);
+
+	if (board->nFamily == F_JDREDD) BurnGunDrawTargets();
 
 	return 0;
 }
@@ -2764,6 +3079,13 @@ static INT32 ZnFrame()
 		ZnAnalogPort[1] = ProcessAnalog(ZnAnalog[1], 1, INPUT_DEADZONE, 0x00, 0xff);	// trigger: 0x00 brake .. 0xff accelerate
 	}
 
+	if (board->nFamily == F_JDREDD) {
+		if (ZnReload[0]) ZnPort[2] &= ~0x40;	// (with the trigger)
+		if (ZnReload[1]) ZnPort[2] &= ~0x80;
+		BurnGunMakeInputs(0, ZnGun[0], ZnGun[1]);
+		BurnGunMakeInputs(1, ZnGun[2], ZnGun[3]);
+	}
+
 	PsxNewFrame();
 
 	const double fps = 59.94;
@@ -2797,6 +3119,7 @@ static INT32 ZnFrame()
 	{
 		if (i == vblank_line) {
 			if (pBurnDraw) ZnDraw();
+			if (fam == F_JDREDD) jd_vblank();
 			PsxVblank();
 		}
 
@@ -2983,6 +3306,21 @@ static INT32 ZnScan(INT32 nAction, INT32 *pnMin)
 			case F_GNET:
 				TaitoZoomScan(nAction, pnMin);
 				gnet_scan(ACB_DRIVER_DATA);
+			break;
+
+			case F_JDREDD:
+				SCAN_VAR(gn_ata);
+				SCAN_VAR(jd_gun_mux);
+				BurnGunScan();
+			break;
+
+			case F_TW:
+				SCAN_VAR(gn_ata);
+				SCAN_VAR(tw_irqctrl);
+				SCAN_VAR(tw_latch);
+				SCAN_VAR(tw_config);
+				SCAN_VAR(tw_config_num);
+				SCAN_VAR(tw_config_unk);
 			break;
 
 			case F_ACCLAIM:
@@ -5266,6 +5604,120 @@ struct BurnDriver BurnDrvNbajamexa = {
 	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SONY_PSX_ARCADE, GBF_SPORTSMISC, 0,
 	NULL, nbajamexaRomInfo, nbajamexaRomName, NULL, NULL, NULL, NULL, NbajamexInputInfo, NbajamexDIPInfo,
 	nbajamexaInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	320, 240, 4, 3
+};
+
+
+// Judge Dredd (Rev C Dec. 17 1997)
+
+static struct BurnRomInfo jdreddRomDesc[] = {
+	{ "9e54_01-16-98_1566_u_36.u36",     0x0020000, 0x37addbf9, BRF_PRG | BRF_ESS }, //  0
+	{ "79d3_01-16-98_1565_u_35.u35",     0x0020000, 0xc1e17191, BRF_PRG | BRF_ESS }, //  1
+	{ "ac02",                            0x0000008, 0x1412d475, BRF_PRG | BRF_ESS }, //  2
+};
+
+STDROMPICKEXT(jdredd, jdredd, coh1000a)
+STD_ROM_FN(jdredd)
+
+static struct BurnHDDInfo jdreddHDDDesc[] = {
+	{ "jdreddc", "eee205f83e5f590f8baf36452c873d7063156bd0" }
+};
+
+STD_HDD_PICK(jdredd)
+STD_HDD_FN(jdredd)
+
+static const ZnRomLoad jdreddLoad[] = {
+	{ 0x00, ZR_BANKED, Z_SIZE,             0x0000000, 0x0200000 },
+	{ 0x00, ZR_CAT702, Z_SIZE,             0x0000000, 0x0000008 },
+	{    0, ZR_BANKED, Z_LOAD16_BYTE,      0x0000001, 0x0020000 },
+	{    1, ZR_BANKED, Z_LOAD16_BYTE,      0x0000000, 0x0020000 },
+	{    2, ZR_CAT702, Z_LOAD,             0x0000000, 0x0000008 },
+	{ -1, 0, 0, 0, 0 }
+};
+
+static INT32 jdreddInit()
+{
+	return ZnInit(jdreddLoad, ZN_JDREDD);
+}
+
+struct BurnDriver BurnDrvJdredd = {
+	"jdredd", NULL, "coh1000a", NULL, "1996",
+	"Judge Dredd (Rev C Dec. 17 1997)\0", NULL, "Acclaim", "ZN-1",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_SHOOT, 0,
+	NULL, jdreddRomInfo, jdreddRomName, jdreddHDDInfo, jdreddHDDName, NULL, NULL, JdreddInputInfo, JdreddDIPInfo,
+	jdreddInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	320, 240, 4, 3
+};
+
+
+// Atari / Time Warner ZN-1
+
+static struct BurnRomInfo coh1000wRomDesc[] = {
+	{ "msm27c402zb.ic353",       0x080000, 0x45e8a4b4, BRF_BIOS | BRF_ESS }, // 0x80 BIOS
+	{ "tw01.ic652",              0x000008, 0x1cac067e, BRF_BIOS | BRF_ESS }, // 0x81 CAT702 key
+};
+
+STD_ROM_PICK(coh1000w)
+STD_ROM_FN(coh1000w)
+
+struct BurnDriver BurnDrvCoh1000w = {
+	"coh1000w", NULL, NULL, NULL, "1995",
+	"Time Warner ZN-1\0", "BIOS only", "Atari", "ZN-1",
+	NULL, NULL, NULL, NULL,
+	BDF_BOARDROM, 0, HARDWARE_SONY_PSX_ARCADE, GBF_BIOS, 0,
+	NULL, coh1000wRomInfo, coh1000wRomName, NULL, NULL, NULL, NULL, NULL, NULL,
+	NULL, NULL, NULL, NULL, NULL, NULL, 0x8000,
+	640, 480, 4, 3
+};
+
+
+// Primal Rage II (Test Version 0.36a)
+
+static struct BurnRomInfo primrag2RomDesc[] = {
+	{ "pr2_036.u16",                     0x0080000, 0x3ee39e4f, BRF_PRG | BRF_ESS }, //  0
+	{ "pr2_036.u14",                     0x0080000, 0xc86450cd, BRF_PRG | BRF_ESS }, //  1
+	{ "pr2_036.u17",                     0x0080000, 0x3681516c, BRF_PRG | BRF_ESS }, //  2
+	{ "pr2_036.u15",                     0x0080000, 0x4b24bd54, BRF_PRG | BRF_ESS }, //  3
+	{ "at28c16",                         0x0000800, 0x62c21283, BRF_PRG | BRF_ESS }, //  4
+	{ "tw02",                            0x0000008, 0x583e8e1c, BRF_PRG | BRF_ESS }, //  5
+};
+
+STDROMPICKEXT(primrag2, primrag2, coh1000w)
+STD_ROM_FN(primrag2)
+
+static struct BurnHDDInfo primrag2HDDDesc[] = {
+	{ "primrag2", "bc615068ddf4fd967f770ee01c02f285c052c4c5" }
+};
+
+STD_HDD_PICK(primrag2)
+STD_HDD_FN(primrag2)
+
+static const ZnRomLoad primrag2Load[] = {
+	{ 0x00, ZR_BANKED, Z_SIZE,             0x0000000, 0x0200000 },
+	{ 0x00, ZR_EEPROM, Z_SIZE,             0x0000000, 0x0000800 },
+	{ 0x00, ZR_CAT702, Z_SIZE,             0x0000000, 0x0000008 },
+	{    0, ZR_BANKED, Z_LOAD16_BYTE,      0x0000001, 0x0080000 },
+	{    1, ZR_BANKED, Z_LOAD16_BYTE,      0x0000000, 0x0080000 },
+	{    2, ZR_BANKED, Z_LOAD16_BYTE,      0x0100001, 0x0080000 },
+	{    3, ZR_BANKED, Z_LOAD16_BYTE,      0x0100000, 0x0080000 },
+	{    4, ZR_EEPROM, Z_LOAD,             0x0000000, 0x0000800 },
+	{    5, ZR_CAT702, Z_LOAD,             0x0000000, 0x0000008 },
+	{ -1, 0, 0, 0, 0 }
+};
+
+static INT32 primrag2Init()
+{
+	return ZnInit(primrag2Load, ZN_TW);
+}
+
+struct BurnDriver BurnDrvPrimrag2 = {
+	"primrag2", NULL, "coh1000w", NULL, "1997",
+	"Primal Rage II (Test Version 0.36a)\0", NULL, "Atari", "ZN-1",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_PROTOTYPE, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VSFIGHT, 0,
+	NULL, primrag2RomInfo, primrag2RomName, primrag2HDDInfo, primrag2HDDName, NULL, NULL, Primrag2InputInfo, Primrag2DIPInfo,
+	primrag2Init, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	320, 240, 4, 3
 };
 

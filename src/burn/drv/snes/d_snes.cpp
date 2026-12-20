@@ -51994,10 +51994,10 @@ struct BurnDriver BurnDrvsnes_Squawksedition = {
 	512, 448, 4, 3
 };
 
-// Super Street Fighter II Turbo (Hack, v1.2)
+// Super Street Fighter II Turbo (Hack, v1.3)
 // https://www.romhacking.net/reviews/13954
 static struct BurnRomInfo snes_Ssf2turboRomDesc[] = {
-	{ "Super Street Fighter II Turbo v1.2 (2026)(richpimp).sfc", 8388608, 0x4f18b96c, BRF_ESS | BRF_PRG },
+	{ "Super Street Fighter II Turbo v1.3 (2026)(richpimp).sfc", 8388608, 0x412e6d7f, BRF_ESS | BRF_PRG },
 };
 
 STD_ROM_PICK(snes_Ssf2turbo)
@@ -52005,7 +52005,7 @@ STD_ROM_FN(snes_Ssf2turbo)
 
 struct BurnDriver BurnDrvsnes_Ssf2turbo = {
 	"snes_ssf2turbo", "snes_ssf2", NULL, NULL, "2026",
-	"Super Street Fighter II Turbo (Hack, v1.2)\0", NULL, "richpimp", "Nintendo",
+	"Super Street Fighter II Turbo (Hack, v1.3)\0", NULL, "richpimp", "Nintendo",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 2, HARDWARE_SNES, GBF_VSFIGHT, 0,
 	SNESGetZipName, snes_Ssf2turboRomInfo, snes_Ssf2turboRomName, NULL, NULL, NULL, NULL, SNESInputInfo, SNESDIPInfo,

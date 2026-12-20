@@ -803,6 +803,8 @@ INT32 PsxGpuGetThreaded()
 // ---------------------------------------------------------------------------
 // GP1
 
+static INT32 lightgun_x = 0, lightgun_y = 0;	// see PsxGpuSetLightgun()
+
 static void gpu_soft_reset()
 {
 	gpu.cmd_len = 0;
@@ -869,6 +871,7 @@ void PsxGpuWriteGP1(UINT32 data)
 			gpu.status |= (data & 0x3f) << 17;
 			gpu.status |= ((data & 0x40) >> 6) << 16;
 		break;
+		case 0x0d: lightgun_x = lightgun_y = 0; break;
 		case 0x10:
 			switch (data & 0xff) {
 				case 0x02: gpu.info = gpu.twmx | (gpu.twmy << 5) | (gpu.twox << 10) | (gpu.twoy << 15); break;
@@ -876,7 +879,7 @@ void PsxGpuWriteGP1(UINT32 data)
 				case 0x04: gpu.info = gpu.clip_x2 | (gpu.clip_y2 << ((gpu_type == 1) ? 12 : 10)); break;
 				case 0x05: gpu.info = (gpu.off_x & 2047) | ((gpu.off_y & 2047) << ((gpu_type == 1) ? 12 : 11)); break;
 				case 0x07: gpu.info = gpu_type; break;
-				case 0x08: gpu.info = 0; break;
+				case 0x08: gpu.info = lightgun_x | (lightgun_y << 16); break;
 				default: gpu.info = 0; break;
 			}
 		break;
@@ -920,6 +923,12 @@ static UINT32 gpu_read_data()
 }
 
 static INT32 gpu_in_vblank = 0;
+
+void PsxGpuSetLightgun(INT32 x, INT32 y)
+{
+	lightgun_x = x;
+	lightgun_y = y;
+}
 
 UINT32 PsxGpuReadStatus()
 {
@@ -1284,6 +1293,7 @@ void PsxGpuReset()
 	gpu_sync();
 	memset(&gpu, 0, sizeof(gpu));
 	gpu_in_vblank = 0;
+	lightgun_x = lightgun_y = 0;
 	memset(vram, 0, 1024 * vram_lines * sizeof(UINT16));
 	gpu_soft_reset();
 	gq_resync_parser();
@@ -1301,6 +1311,8 @@ void PsxGpuScan(INT32 nAction)
 	ScanVar(vram, 1024 * vram_lines * sizeof(UINT16), "PSX VRAM");
 
 	SCAN_VAR(gpu_in_vblank);
+	SCAN_VAR(lightgun_x);
+	SCAN_VAR(lightgun_y);
 
 	if (nAction & ACB_WRITE) {
 		gq_resync_parser();

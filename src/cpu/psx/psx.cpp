@@ -99,6 +99,7 @@ struct psx_cpu_state {
 	UINT64 dev_event;		// board device timer (CD-ROM, ...), in cpu cycles, ~0 = none
 	UINT64 dma2_event;		// end of the GPU DMA in progress, in cpu cycles, ~0 = none
 	UINT64 dma1_event;		// end of the MDEC out DMA in progress, in cpu cycles, ~0 = none
+	UINT64 dma4_event;		// end of the SPU write DMA in progress (PsxSetSpuDmaTime()), in cpu cycles, ~0 = none
 	UINT64 dma2_gpu_time;	// paced GPU DMA: when the GPU can take the next packet, in cpu cycles
 	UINT32 dma2_list;		// paced GPU DMA: next packet of the list, bit 23 set = none
 	UINT32 dma2_packets;	// paced GPU DMA: packets sent so far (corrupt list guard)
@@ -340,6 +341,7 @@ static void rcnt_recalc_next_event()
 		if (cpu.rc_event[i] < next_event) next_event = cpu.rc_event[i];
 	if (cpu.dma2_event < next_event) next_event = cpu.dma2_event;
 	if (cpu.dma1_event < next_event) next_event = cpu.dma1_event;
+	if (cpu.dma4_event < next_event) next_event = cpu.dma4_event;
 	if (cpu.sio_event < next_event) next_event = cpu.sio_event;
 	if (cpu.spu_event < next_event) next_event = cpu.spu_event;
 	if (cpu.dev_event < next_event) next_event = cpu.dev_event;
@@ -426,6 +428,7 @@ static void dma_finished(INT32 ch);
 static void dma_gpu_paced_run();
 static void sio_event_fire();
 static void (*dev_event_cb)() = NULL;
+static UINT32 spu_dma_ticks = 0;	// see PsxSetSpuDmaTime()
 
 static void process_events()
 {
@@ -446,6 +449,11 @@ static void process_events()
 		cpu.dma1_event = ~(UINT64)0;
 		rcnt_recalc_next_event();
 		dma_finished(1);
+	}
+	if (cpu.dma4_event <= now) {
+		cpu.dma4_event = ~(UINT64)0;
+		rcnt_recalc_next_event();
+		dma_finished(4);
 	}
 	if (cpu.sio_event <= now) {
 		cpu.sio_event = ~(UINT64)0;
@@ -890,6 +898,12 @@ static void dma_start(INT32 ch)
 				code_written_range(address, (UINT32)n * 4);
 			} else if (from_ram) {
 				if (dma_write_cb[ch]) dma_write_cb[ch](ram32, address, size);
+				if (ch == 4 && spu_dma_ticks) {
+					// the channel stays busy for a while (see PsxSetSpuDmaTime())
+					cpu.dma4_event = current_cycle() + ticks_to_cycles_ceil(spu_dma_ticks);
+					rcnt_recalc_next_event();
+					return;
+				}
 			} else {
 				if (dma_read_cb[ch]) dma_read_cb[ch](ram32, address, size);
 				code_written_range(address, (UINT32)size * 4);
@@ -928,6 +942,12 @@ static void dma_write(UINT32 offs, UINT32 data)
 			case 0: cpu.dma_madr[ch] = data & 0xffffff; break;
 			case 1: cpu.dma_bcr[ch] = data; break;
 			default:
+				if (ch == 4 && cpu.dma4_event != ~(UINT64)0) {
+					// stopped, or restarted before the end of the last transfer
+					cpu.dma4_event = ~(UINT64)0;
+					rcnt_recalc_next_event();
+					if (data & (1 << 24)) dma_finished(4);
+				}
 				if (ch == 1 && cpu.dma1_event != ~(UINT64)0) {
 					// stopped, or restarted before the end of the last transfer
 					cpu.dma1_event = ~(UINT64)0;
@@ -1099,6 +1119,11 @@ void PsxSetCdromHandlers(UINT8 (*r8)(INT32 reg), void (*w8)(INT32 reg, UINT8 dat
 {
 	cd_r8 = r8;
 	cd_w8 = w8;
+}
+
+void PsxSetSpuDmaTime(UINT32 nTicks)
+{
+	spu_dma_ticks = nTicks;
 }
 
 void PsxSetDeviceEventCallback(void (*fn)())
@@ -3736,6 +3761,7 @@ void PsxInit(INT32 nRamSize, UINT8 *pBios, INT32 nBiosSize, INT32 nCpuHz, INT32 
 	psx_cpu_hz = nCpuHz;
 	psx_cycles_per_frame = nCpuHz / 60;
 	gpu_console_fill = 0;
+	spu_dma_ticks = 0;
 	gpu_dma_paced = 1;	// (all boards: linked-list GPU DMA goes at the GPU's speed)
 
 	memset(ro_map, 0, sizeof(ro_map));
@@ -3803,6 +3829,7 @@ void PsxReset()
 	cpu.dma2_clip[2] = 1023; cpu.dma2_clip[3] = 511;
 	cpu.dma2_ofs[0] = cpu.dma2_ofs[1] = 0;
 	cpu.dma1_event = ~(UINT64)0;
+	cpu.dma4_event = ~(UINT64)0;
 	cpu.sio_event = ~(UINT64)0;
 	cpu.spu_event = ~(UINT64)0;
 	cpu.dev_event = ~(UINT64)0;

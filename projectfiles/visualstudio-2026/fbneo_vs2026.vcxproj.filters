@@ -310,6 +310,9 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_klax.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_liberatr.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_marblmd2.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
@@ -1202,6 +1205,9 @@
       <Filter>burn\drv\pre90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ccastles.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cchasm.cpp">
       <Filter>burn\drv\pre90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cclimber.cpp">

@@ -134,6 +134,7 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_eprom.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_gauntlet.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_klax.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_liberatr.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_marblmd2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_missile.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_offtwall.cpp" />
@@ -432,6 +433,7 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_carjmbre.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cbasebal.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ccastles.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cchasm.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cclimber.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_champbas.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cheekyms.cpp" />

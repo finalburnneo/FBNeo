@@ -695,7 +695,7 @@ struct lcolor {
 	lcolor() : r(1), g(1), b(1), a(1) { }
 };
 
-enum { COMP_RECT = 0, COMP_DISK, COMP_IMAGE, COMP_LED7SEG };
+enum { COMP_RECT = 0, COMP_DISK, COMP_IMAGE, COMP_LED7SEG, COMP_BUILTIN };	// COMP_BUILTIN: a driver's gel, not from a .lay
 
 struct lcomponent {
 	INT32 type;
@@ -1392,6 +1392,8 @@ static INT32 comp_rect(const lcomponent &c, INT32 w, INT32 h, INT32 &x0, INT32 &
 	return (x1 > x0 && y1 > y0);
 }
 
+static void builtin_render(INT32 w, INT32 h, abitmap &out);
+
 static void element_render(lelement *e, INT32 state, INT32 w, INT32 h, abitmap &out)
 {
 	out.alloc(w, h);
@@ -1457,6 +1459,14 @@ static void element_render(lelement *e, INT32 state, INT32 w, INT32 h, abitmap &
 					}
 			}
 			break;
+
+			case COMP_BUILTIN: {
+				abitmap s;
+				builtin_render(cw, ch, s);
+				for (INT32 y = 0; y < ch; y++)
+					for (INT32 x = 0; x < cw; x++) blend_over(out.p[(y0 + y) * w + x0 + x], s.p[y * cw + x]);
+			}
+			break;
 		}
 	}
 }
@@ -1466,6 +1476,8 @@ static void element_render(lelement *e, INT32 state, INT32 w, INT32 h, abitmap &
 
 static INT32 art_active = 0;
 static INT32 art_probed = 0;			// layout parsed by BurnArtworkProbe(), not running
+static INT32 art_builtin = 0;			// the layout is the driver's built-in overlay (builtin_build())
+static INT32 builtin_ax = 4, builtin_ay = 3;		// the driver's aspect, the layout's shape
 static lview *view = NULL;
 static INT32 first_screen = -1;		// index of the first screen item in view->items
 static INT32 is_vector = 0;
@@ -1486,6 +1498,7 @@ static INT32 native_buf_size = 0;
 static UINT8 *saved_draw = NULL;
 static INT32 saved_pitch = 0;
 static INT32 resized_in_frame = 0;
+static INT32 resize_pending = 0;		// resized between frames: the next frame isn't composited (BurnArtworkNativeSizeChanged())
 static INT32 aspect_x = 4, aspect_y = 3;
 // layered output (see layers_update())
 static INT32 layered = 0;				// set by the frontend (BurnArtworkSetLayered)
@@ -1878,6 +1891,8 @@ static void art_get_scale(INT32 mode, float *psx, float *psy)
 	float sx, sy;
 	INT32 maxh = nBurnArtworkMaxHeight > 16 ? nBurnArtworkMaxHeight : 16;
 
+	if (art_builtin) mode = 1;				// the driver's own picture: no frontend size, scale or cap applies
+
 	if (mode < 0 && target_w > 0 && target_h > 0) {
 		// auto: fill the frontend's output area (window / fullscreen), square pixels
 		float tw = target_w, th = target_h;
@@ -1896,7 +1911,7 @@ static void art_get_scale(INT32 mode, float *psx, float *psy)
 		if (mode < 0) mode = 1;					// auto, but the frontend never told us its size
 		sx = game_w * mode / sw;
 		sy = game_h * mode / sh;
-		if (vb.h() * sy > maxh) {				// shrink if the artwork is huge
+		if (!art_builtin && vb.h() * sy > maxh) {		// shrink if the artwork is huge
 			float k = maxh / (vb.h() * sy);
 			sx *= k; sy *= k;
 		}
@@ -1973,20 +1988,27 @@ static void art_layout()
 	float sx, sy;
 	art_get_scale(nBurnArtworkScale, &sx, &sy);
 
-	if (nBurnArtworkScale < 0 && target_w > 0) {
-		disp_w = (INT32)(vb.w() * sx + 0.5f) & ~1;		// not bigger than the output area (unless the 1x minimum is)
-		disp_h = (INT32)(vb.h() * sy + 0.5f) & ~1;
+	if (art_builtin) {
+		disp_w = game_w;					// exactly native: not rounded to even, not clamped
+		disp_h = game_h;
+		aspect_x = builtin_ax;				// the driver's own, exactly (not a rounded 1333:1000)
+		aspect_y = builtin_ay;
 	} else {
-		disp_w = ((INT32)(vb.w() * sx + 0.5f) + 1) & ~1;	// even sizes; items keep their exact scale
-		disp_h = ((INT32)(vb.h() * sy + 0.5f) + 1) & ~1;
-	}
-	if (disp_w < 16) disp_w = 16;
-	if (disp_h < 16) disp_h = 16;
+		if (nBurnArtworkScale < 0 && target_w > 0) {
+			disp_w = (INT32)(vb.w() * sx + 0.5f) & ~1;		// not bigger than the output area (unless the 1x minimum is)
+			disp_h = (INT32)(vb.h() * sy + 0.5f) & ~1;
+		} else {
+			disp_w = ((INT32)(vb.w() * sx + 0.5f) + 1) & ~1;	// even sizes; items keep their exact scale
+			disp_h = ((INT32)(vb.h() * sy + 0.5f) + 1) & ~1;
+		}
+		if (disp_w < 16) disp_w = 16;
+		if (disp_h < 16) disp_h = 16;
 
-	// display aspect = the layout's own shape
-	aspect_x = (INT32)(vb.w() * 1000.0f / vb.h() + 0.5f);
-	aspect_y = 1000;
-	for (INT32 a = aspect_x, b = aspect_y; ; ) { if (b == 0) { aspect_x /= a; aspect_y /= a; break; } INT32 t = a % b; a = b; b = t; }
+		// display aspect = the layout's own shape
+		aspect_x = (INT32)(vb.w() * 1000.0f / vb.h() + 0.5f);
+		aspect_y = 1000;
+		for (INT32 a = aspect_x, b = aspect_y; ; ) { if (b == 0) { aspect_x /= a; aspect_y /= a; break; } INT32 t = a % b; a = b; b = t; }
+	}
 
 	for (UINT32 i = 0; i < view->items.size(); i++) {
 		litem &it = view->items[i];
@@ -2034,6 +2056,7 @@ static void art_free()
 
 	art_active = 0;
 	art_probed = 0;
+	art_builtin = 0;		// the registration stays: BurnArtworkSetEnable(1) builds it again
 	told_w = told_h = 0;
 	lay_under.clear(); lay_add.clear(); lay_mul.clear();
 	std::vector<UINT32>().swap(pre_add);
@@ -2043,6 +2066,7 @@ static void art_free()
 	lay_w = lay_h = 0;
 	lay_full = 1;
 	frame_depth = 0;
+	resize_pending = 0;
 	saved_draw = NULL;
 }
 
@@ -2274,6 +2298,118 @@ static INT32 art_try_load(const char *game)
 }
 
 // ---------------------------------------------------------------------------
+// Built-in overlays: a driver's own color gel (BurnArtworkSetBuiltinOverlay()), laid out
+// like an artwork file for a game that has none
+
+static std::vector<BurnArtworkShape> builtin_shapes;
+static float builtin_x = 0, builtin_y = 0, builtin_w = 0, builtin_h = 0;	// the part of the overlay the game screen covers
+static INT32 builtin_show = 1;		// the driver's overlay DIP: 0 shows the game's own colors
+static INT32 builtin_output = -1;	// the gel's output, set by builtin_build(); used only while art_builtin
+
+// the gel at w x h. the drivers' own expressions, in their order: the edges land on the same
+// pixels as in the gel they draw themselves
+static void builtin_render(INT32 w, INT32 h, abitmap &out)
+{
+	out.alloc(w, h);
+
+	for (INT32 py = 0; py < h; py++) {
+		float ey = builtin_y + ((py + 0.5f) / h) * builtin_h;
+
+		for (INT32 px = 0; px < w; px++) {
+			float ex = builtin_x + ((px + 0.5f) / w) * builtin_w;
+			UINT32 c = 0xffffff;
+
+			for (UINT32 i = 0; i < builtin_shapes.size(); i++) {
+				const BurnArtworkShape &s = builtin_shapes[i];
+				INT32 in;
+				if (s.nType == BURN_ARTWORK_SHAPE_DISK) {
+					float rx = (s.x1 - s.x0) / 2, ry = (s.y1 - s.y0) / 2;
+					float dx = (ex - (s.x0 + rx)) / rx, dy = (ey - (s.y0 + ry)) / ry;
+					in = dx * dx + dy * dy <= 1.0f;
+				} else {
+					in = ex >= s.x0 && ex < s.x1 && ey >= s.y0 && ey < s.y1;
+				}
+				if (in) c = s.nColor;
+			}
+
+			out.p[py * w + px] = 0xff000000 | (c & 0xffffff);
+		}
+	}
+}
+
+// one view, "Built-in": the screen and the gel over it, both covering the driver's aspect. the
+// gel is in an "Overlay" collection, so the default parts, the artwork menus and _art.ini treat
+// it like a file's overlay. returns 1 if no gel is registered
+static INT32 builtin_build()
+{
+	if (builtin_shapes.empty()) return 1;
+
+	BurnDrvGetAspect(&builtin_ax, &builtin_ay);		// artwork isn't active yet: the driver's own
+
+	lelement *e = new lelement;
+	e->name = "builtin";
+	e->defstate = 0;
+	lcomponent off;			// state 0: opaque white, as the multiply paths skip only 0xffffff and take alpha 0 as black
+	off.state = 0;
+	e->comps.push_back(off);
+	lcomponent c;
+	c.type = COMP_BUILTIN;
+	c.state = 1;
+	e->comps.push_back(c);
+	elements[e->name] = e;
+
+	lview *v = new lview;
+	v->name = "Built-in";
+	litem scr;
+	scr.is_screen = 1;
+	scr.bounds = lrect(0, 0, builtin_ax, builtin_ay);
+	v->all.push_back(scr);
+	litem gel;
+	gel.elem = e;
+	gel.bounds = scr.bounds;
+	gel.blend = BLEND_MULTIPLY;
+	builtin_output = BurnOutputFind("builtin_overlay");	// outputs are reset before the driver's Init, so it stays valid
+	gel.output = builtin_output;
+	BurnOutputSetHandle(builtin_output, builtin_show);
+	gel.vis = view_toggle(v, "Overlay", 1);
+	v->all.push_back(gel);
+	v->tog_on = v->tog_def;
+	views.push_back(v);
+
+	// as art_try_load() does after parsing
+	view_list.clear();
+	view_list.push_back(views.size() - 1);
+	settings_load();
+	view = views[view_list[cur_view]];
+	view_apply(view);
+
+	art_builtin = 1;
+	return 0;
+}
+
+void BurnArtworkSetBuiltinOverlay(const BurnArtworkShape *pShapes, INT32 nCount, float fX, float fY, float fW, float fH)
+{
+	builtin_shapes.clear();
+	if (pShapes && nCount > 0) builtin_shapes.assign(pShapes, pShapes + nCount);
+	builtin_x = fX;
+	builtin_y = fY;
+	builtin_w = fW;
+	builtin_h = fH;
+	if (builtin_shapes.empty()) builtin_show = 1;
+
+	// a new gel for the running game (bzone's HUD line moves with its resolution DIP): drawn
+	// again at the same size. this can run mid-frame, from the driver's draw function, and
+	// art_layout() leaves the native buffer the driver is drawing into alone
+	if (art_builtin) art_layout();
+}
+
+void BurnArtworkShowBuiltinOverlay(INT32 bShow)
+{
+	builtin_show = bShow ? 1 : 0;
+	if (art_builtin) BurnOutputSetHandle(builtin_output, builtin_show);
+}
+
+// ---------------------------------------------------------------------------
 // Interface
 
 INT32 BurnArtworkActive()
@@ -2307,7 +2443,9 @@ void BurnArtworkInit()
 
 	if (!bBurnArtworkEnable) return;
 
-	if (art_load_game()) return;
+	// no artwork file: the driver's built-in overlay, if it registered one. here rather than in
+	// art_load_game(), so BurnArtworkProbe() (before the driver's Init) never finds a stale one
+	if (art_load_game() && builtin_build()) return;
 
 	if (probed.size()) {
 		for (UINT32 k = 0; k < view_list.size(); k++) {
@@ -2333,6 +2471,7 @@ void BurnArtworkInit()
 void BurnArtworkExit()
 {
 	art_free();
+	BurnArtworkSetBuiltinOverlay(NULL, 0, 0, 0, 0, 0);	// the next game registers its own
 }
 
 static void native_buf_alloc()
@@ -2355,6 +2494,7 @@ void BurnArtworkNativeSizeChanged()
 	if (nw == native_w && nh == native_h) return;	// same size again (e.g. set from a driver's scan)
 
 	resized_in_frame = 1;
+	if (frame_depth == 0) resize_pending = 1;	// between frames: the frontend may draw the next one into its old buffer (libretro reallocates after it)
 	art_layout();
 
 	if (saved_draw) {
@@ -2386,6 +2526,11 @@ INT32 BurnArtworkGetAspect(INT32 *pnXAspect, INT32 *pnYAspect)
 INT32 BurnArtworkGetBaseSize(INT32 *pnWidth, INT32 *pnHeight)
 {
 	if (!art_active) return 0;
+	if (art_builtin) {
+		*pnWidth = disp_w;
+		*pnHeight = disp_h;
+		return 1;
+	}
 	float sx, sy;
 	art_get_scale(nBurnArtworkScale < 0 ? 1 : nBurnArtworkScale, &sx, &sy);
 	if (nBurnArtworkScale < 0) {
@@ -2409,7 +2554,7 @@ INT32 BurnArtworkSetTargetSize(INT32 nWidth, INT32 nHeight)
 	target_w = nWidth;
 	target_h = nHeight;
 
-	if (!art_active || nBurnArtworkScale >= 0) return 0;
+	if (!art_active || nBurnArtworkScale >= 0 || art_builtin) return 0;	// a built-in layout is never resized
 
 	INT32 ow = disp_w, oh = disp_h;
 	art_layout();
@@ -2629,7 +2774,8 @@ void BurnArtworkFrameBegin()
 {
 	if (frame_depth++ > 0) return;	// nested (Redraw inside Frame): the outer call handles it
 
-	resized_in_frame = 0;
+	resized_in_frame = resize_pending;
+	resize_pending = 0;
 	saved_draw = NULL;
 
 	if (!art_active || pBurnDraw == NULL) return;

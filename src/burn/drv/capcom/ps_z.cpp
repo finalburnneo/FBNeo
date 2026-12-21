@@ -93,6 +93,9 @@ UINT8 __fastcall PsndZRead(UINT16 a)
 			return MSM6295Read(0);
 		case 0xF008:
 //			bprintf(PRINT_NORMAL, " -- Sound latch read (%i).\n", PsndCode);
+#ifdef FBNEO_CPS_SOUNDTRACK
+			if (CpsPlusActive()) return CpsPlusLatch();
+#endif
 			return PsndCode;
 		case 0xF00A:
 			return PsndFade;
@@ -114,6 +117,9 @@ UINT8 __fastcall kodbZRead(UINT16 a)
 		case 0xE400:
 			return MSM6295Read(0);
 		case 0xE800:
+#ifdef FBNEO_CPS_SOUNDTRACK
+			if (CpsPlusActive()) return CpsPlusLatch();
+#endif
 			return PsndCode;
 
 #ifdef FBNEO_DEBUG

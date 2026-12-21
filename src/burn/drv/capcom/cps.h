@@ -11,6 +11,9 @@
 #include "eeprom.h"
 #include "timer.h"
 #include "samples.h"
+#ifdef FBNEO_CPS_SOUNDTRACK
+#include "burn_cpsplus.h"
+#endif
 
 // Maximum number of beam-synchronized interrupts to check
 #define MAX_RASTER 224

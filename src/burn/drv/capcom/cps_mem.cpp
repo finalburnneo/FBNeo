@@ -156,6 +156,17 @@ void __fastcall CPSQSoundC0WriteByte(UINT32 sekAddress, UINT8 byteValue)
 	QsndSyncZ80();
 #endif
 
+#ifdef FBNEO_CPS_SOUNDTRACK
+	if (CpsPlusActive()) {
+#if 1 && defined USE_SPEEDHACKS
+		if (sekAddress != 0x001F) QsndSyncZ80();
+#endif
+		// CPS+ withholds a command that a pack replaces.
+		if (CpsPlusGameWrite(sekAddress, byteValue, CpsPlusPos(SekTotalCycles(), nCpsCycles)))
+			CpsZRamC0[sekAddress >> 1] = byteValue;
+		return;
+	}
+#endif
 	if (sekAddress == 0x001F && BurnOstActive()) {
 		if (CpsOstQsndMailbox(byteValue) == 0) return;	// OST replaced it with nothing
 	}
@@ -495,6 +506,9 @@ INT32 CpsAreaScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	BurnOstScan(nAction, pnMin);
+#ifdef FBNEO_CPS_SOUNDTRACK
+	CpsPlusScan(nAction, pnMin);
+#endif
 	
 	if (CpsMemScanCallbackFunction) {
 		CpsMemScanCallbackFunction(nAction, pnMin);

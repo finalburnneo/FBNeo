@@ -40,6 +40,13 @@ static INT32 QsndZBankMap()
 
 void __fastcall QsndZWrite(UINT16 a, UINT8 d)
 {
+#ifdef FBNEO_CPS_SOUNDTRACK
+	if ((a & 0xf000) == 0xc000) {		// the CPS+ mailbox window (see CpsOstInit)
+		CpsZRamC0[a & 0x0fff] = d;
+		CpsPlusSoundWrite(a & 0x0fff, d, CpsPlusPos(ZetTotalCycles(), nCpsZ80Cycles));
+		return;
+	}
+#endif
 	if (a == 0xd000) {
 		QscCmd[0] = d;
 		return;

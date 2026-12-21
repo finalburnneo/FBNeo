@@ -6,6 +6,11 @@ const INT32 nConfigMinVersion = 0x020921;
 
 bool bSaveInputs = true;
 
+#ifdef FBNEO_CPS_SOUNDTRACK
+#include "burn_cpsplus.h"
+INT32 nGameSoundtrackRecording = -1;	// CPS+ recording ID (0 Original), -1 none saved
+#endif
+
 static TCHAR* GameConfigName()
 {
 	static TCHAR szName[MAX_PATH];
@@ -21,6 +26,12 @@ INT32 ConfigGameLoad(bool bOverWrite)
 {
 	TCHAR szLine[256];
 	INT32 nFileVersion = 0;
+#ifdef FBNEO_CPS_SOUNDTRACK
+	if (bOverWrite) {
+		nGameSoundtrackRecording = -1;
+		CpsPlusSetPackVolume(100);
+	}
+#endif
 
 	FILE* h = _tfopen(GameConfigName(), _T("rt"));
 	if (h == NULL) {
@@ -65,6 +76,12 @@ INT32 ConfigGameLoad(bool bOverWrite)
 		}
 
 		if (bOverWrite) {
+#ifdef FBNEO_CPS_SOUNDTRACK
+			szValue = LabelCheck(szLine, _T("soundtrack_recording"));
+			if (szValue) nGameSoundtrackRecording = _tcstol(szValue, NULL, 0);
+			szValue = LabelCheck(szLine, _T("packvolume"));
+			if (szValue) CpsPlusSetPackVolume(_tcstol(szValue, NULL, 0));
+#endif
 			szValue = LabelCheck(szLine, _T("analog"));
 			if (szValue) {
 				nAnalogSpeed = _tcstol(szValue, NULL, 0);
@@ -132,6 +149,11 @@ INT32 ConfigGameSave(bool bSave)
 	_ftprintf(h, _T("// --- Miscellaneous ----------------------------------------------------------\n\n"));
 	// Write version number
 	_ftprintf(h, _T("version 0x%06X\n\n"), nBurnVer);
+#ifdef FBNEO_CPS_SOUNDTRACK
+	// CPS+ soundtrack: the recording ID (0 Original) and the Pack Volume percent
+	if (nGameSoundtrackRecording >= 0) _ftprintf(h, _T("soundtrack_recording %d\n"), nGameSoundtrackRecording);
+	if (CpsPlusPackVolume() != 100) _ftprintf(h, _T("packvolume %d\n"), CpsPlusPackVolume());
+#endif
 	// Write speed for relative analog controls
 	_ftprintf(h, _T("analog  0x%04X\n"), nAnalogSpeed);
 	// Write CPU speed adjustment

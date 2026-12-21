@@ -1,5 +1,9 @@
 // Driver Init module
 #include "burner.h"
+#ifdef FBNEO_CPS_SOUNDTRACK
+#include "burn_cpsplus.h"
+extern INT32 nGameSoundtrackRecording;
+#endif
 #include "neocdlist.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
@@ -128,6 +132,10 @@ int DrvInit(int nDrvNum, bool bRestore)
 	InputMake(true);
 	GameInpDefault();
 
+#ifdef FBNEO_CPS_SOUNDTRACK
+	// CPS+ packs live next to the OST packs.
+	snprintf(szCpsPlusPath, sizeof(szCpsPlusPath), "%ssoundtracks", TCHARToANSI(szAppOstPath, NULL, 0));
+#endif
 	if (DoLibInit())                         // Init the Burn library's driver
 	{
 		char szTemp[512];
@@ -142,6 +150,9 @@ int DrvInit(int nDrvNum, bool bRestore)
 	}
 
 	BurnExtLoadRom = DrvLoadRom;
+#ifdef FBNEO_CPS_SOUNDTRACK
+	if (CpsPlusChoiceCount() && nGameSoundtrackRecording >= 0) CpsPlusSelectRecording(nGameSoundtrackRecording);
+#endif
 
 	bDrvOkay = 1;                            // Okay to use all BurnDrv functions
 

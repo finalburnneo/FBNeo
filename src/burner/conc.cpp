@@ -3,7 +3,7 @@
 #include "neocdlist.h"
 #include <stddef.h>
 
-#if defined(INCLUDE_7Z_SUPPORT) && !defined(__LIBRETRO__)
+#if defined(INCLUDE_7Z_SUPPORT)
 #undef ARRAY_LENGTH
 #include "un7z.h"
 #include "Lzma2Dec.h"	// lib7z, also brings in its LzmaDec.h (not the CHDR_ prefixed one in dep/libs/lzma)
@@ -1088,6 +1088,14 @@ static INT32 ConfigParseVCT(TCHAR* pszFilename)
 
 #define CHEAT_XML_MAX_SIZE		(16 * 1024 * 1024)
 
+// libretro turns the cheats into core options, which hold up to 128 values
+// (RETRO_NUM_CORE_OPTION_VALUES_MAX), cheats with more are left out of the list there
+#ifdef __LIBRETRO__
+#define CHEAT_XML_MAX_OPTIONS	127
+#else
+#define CHEAT_XML_MAX_OPTIONS	CHEAT_MAX_OPTIONS
+#endif
+
 struct CheatXmlAttr {
 	char* pszName;
 	char* pszValue;
@@ -1416,7 +1424,9 @@ static INT64 CheatXmlInt(const char* s, INT64 nDefault, INT32* pbHex)
 	return bNegative ? -nValue : nValue;
 }
 
-// utf-8 -> TCHAR, leading and trailing spaces trimmed
+// utf-8 -> TCHAR, leading and trailing spaces trimmed. With 8-bit TCHAR (linux, libretro...)
+// the utf-8 is copied as it is, a character which doesn't fit is left out whole so the
+// result stays valid utf-8, invalid bytes become '?'.
 static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
 {
 	INT32 n = 0;
@@ -1424,26 +1434,49 @@ static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
 	if (s) {
 		while (*s && isspace((UINT8)*s)) s++;
 
-		while (*s && n < nOutLen - 1) {
-			UINT32 c = (UINT8)*s++;
-#if defined(UNICODE)
-			INT32 nMore = 0;
-			if (c >= 0xf0) { c &= 0x07; nMore = 3; }
-			else if (c >= 0xe0) { c &= 0x0f; nMore = 2; }
-			else if (c >= 0xc0) { c &= 0x1f; nMore = 1; }
-			else if (c >= 0x80) { c = '?'; }
-			while (nMore-- && ((UINT8)*s & 0xc0) == 0x80) {
-				c = (c << 6) | ((UINT8)*s++ & 0x3f);
+		while (*s) {
+			UINT32 c = (UINT8)*s;
+			INT32 nLen = 1;
+
+			if (c >= 0xf8 || (c >= 0x80 && c < 0xc0)) {
+				c = '?';
+			} else if (c >= 0xc0) {
+				nLen = (c >= 0xf0) ? 4 : ((c >= 0xe0) ? 3 : 2);
+				for (INT32 i = 1; i < nLen; i++) {
+					if (((UINT8)s[i] & 0xc0) != 0x80) {
+						c = '?';
+						nLen = 1;
+						break;
+					}
+				}
 			}
+
+			if (c == '\r' || c == '\n' || c == '\t') c = ' ';
+
+#if defined(UNICODE)
+			if (nLen > 1) {
+				c &= (nLen == 4) ? 0x07 : ((nLen == 3) ? 0x0f : 0x1f);
+				for (INT32 i = 1; i < nLen; i++) c = (c << 6) | ((UINT8)s[i] & 0x3f);
+			}
+
 			if (c >= 0x10000) {
-				if (n >= nOutLen - 2) break;
+				if (n + 2 > nOutLen - 1) break;
 				c -= 0x10000;
 				pszOut[n++] = (TCHAR)(0xd800 | (c >> 10));
-				c = 0xdc00 | (c & 0x3ff);
+				pszOut[n++] = (TCHAR)(0xdc00 | (c & 0x3ff));
+			} else {
+				if (n + 1 > nOutLen - 1) break;
+				pszOut[n++] = (TCHAR)c;
+			}
+#else
+			if (n + nLen > nOutLen - 1) break;
+			if (nLen == 1) {
+				pszOut[n++] = (TCHAR)c;
+			} else {
+				for (INT32 i = 0; i < nLen; i++) pszOut[n++] = s[i];
 			}
 #endif
-			if (c == '\r' || c == '\n' || c == '\t') c = ' ';
-			pszOut[n++] = (TCHAR)c;
+			s += nLen;
 		}
 	}
 
@@ -1462,7 +1495,9 @@ static CheatOption* CheatXmlNewOption(INT32 nOption, const TCHAR* pszName)
 	if (pOption == NULL) return NULL;
 
 	memset(pOption, 0, nSize);
-	_tcsncpy(pOption->szOptionName, pszName, CHEAT_MAX_NAME - 1);
+	INT32 i;
+	for (i = 0; pszName[i] && i < CHEAT_MAX_NAME - 1; i++) pOption->szOptionName[i] = pszName[i];
+	pOption->szOptionName[i] = 0;
 
 	pCurrentCheat->pOption[nOption] = pOption;
 
@@ -1533,7 +1568,9 @@ static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
 	CheatScriptBeginFile(pszText);
 
 	INT32 nLoaded = 0, nDropped = 0;
+#ifndef __LIBRETRO__
 	bool bFirst = true;
+#endif
 
 	for (CheatXmlNode* pCheat = pMameCheat->pChild; pCheat; pCheat = pCheat->pNext) {
 		if (pCheat->pszName == NULL || strcmp(pCheat->pszName, "cheat") != 0) continue;
@@ -1573,7 +1610,7 @@ static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
 		CheatLinkNewNode(szName);
 
 #ifdef __LIBRETRO__
-		_tcsncpy(pCurrentCheat->szCheatFilename, pszHeading, QUOTE_MAX);
+		_tcsncpy(pCurrentCheat->szCheatFilename, pszHeading, sizeof(pCurrentCheat->szCheatFilename) / sizeof(TCHAR) - 1);
 #endif
 
 		if (nMode == CHEAT_SCRIPT_MODE_TEXT) {
@@ -1592,7 +1629,7 @@ static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
 		} else if (nMode == CHEAT_SCRIPT_MODE_ONOFF) {
 			CheatXmlNewOption(nOption++, _T("Enabled"));
 		} else if (CheatXmlChild(pParameter, "item")) {
-			for (CheatXmlNode* pItem = pParameter->pChild; pItem && nOption < CHEAT_MAX_OPTIONS; pItem = pItem->pNext) {
+			for (CheatXmlNode* pItem = pParameter->pChild; pItem && nOption < CHEAT_XML_MAX_OPTIONS; pItem = pItem->pNext) {
 				if (pItem->pszName == NULL || strcmp(pItem->pszName, "item") != 0) continue;
 
 				INT64 nValue = CheatXmlInt(CheatXmlAttrib(pItem, "value"), 0, NULL);
@@ -1614,11 +1651,11 @@ static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
 
 			// too many values for the option list, use a bigger step (the last value is always kept)
 			INT64 nCount = (nMax - nMin) / nStep + 1;
-			if (nCount > CHEAT_MAX_OPTIONS - 2) {
-				nStep *= (nCount + (CHEAT_MAX_OPTIONS - 3)) / (CHEAT_MAX_OPTIONS - 2);
+			if (nCount > CHEAT_XML_MAX_OPTIONS - 2) {
+				nStep *= (nCount + (CHEAT_XML_MAX_OPTIONS - 3)) / (CHEAT_XML_MAX_OPTIONS - 2);
 			}
 
-			for (INT64 nValue = nMin; nOption < CHEAT_MAX_OPTIONS; nValue += nStep) {
+			for (INT64 nValue = nMin; nOption < CHEAT_XML_MAX_OPTIONS; nValue += nStep) {
 				if (nValue > nMax) {
 					if (nValue - nStep == nMax) break;
 					nValue = nMax;
@@ -2046,6 +2083,10 @@ INT32 ConfigCheatLoad()
 #endif
 
 	bprintf(0, _T("Cheat engine, game name: %s\n"), szDrvName);
+
+	// libretro reloads the cheats whenever its core options change: undo the
+	// active xml cheats and free the old list instead of leaking it
+	CheatListExit(1);
 
 	pCurrentCheat = NULL;
 	pPreviousCheat = NULL;

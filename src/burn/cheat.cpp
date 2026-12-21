@@ -211,9 +211,9 @@ static void ScriptCpuTagName(const char* pszTag, char* pszOut)
 {
 	const char* p = strrchr(pszTag, ':');
 	p = p ? p + 1 : pszTag;
-	strncpy(pszOut, p, SCRIPT_TAG_LEN - 1);
-	pszOut[SCRIPT_TAG_LEN - 1] = 0;
-	for (INT32 i = 0; pszOut[i]; i++) pszOut[i] = tolower(pszOut[i]);
+	INT32 i;
+	for (i = 0; p[i] && i < SCRIPT_TAG_LEN - 1; i++) pszOut[i] = tolower(p[i]);
+	pszOut[i] = 0;
 }
 
 static INT32 ScriptFindCpuTag(const char* pszName)
@@ -1403,6 +1403,8 @@ static INT32 ScriptCheatIsBusy(CheatInfo* pCheat)
 extern INT32 VidSNewTinyMsg(const TCHAR* pText, INT32 nRGB = 0, INT32 nDuration = 0, INT32 nPriority = 5);
 #endif
 
+void (*pCheatScriptOutputCallback)(const char* pszText) = NULL;
+
 static void ScriptApply()
 {
 	INT32 bChanged = 0;
@@ -1447,7 +1449,9 @@ static void ScriptApply()
 
 	ScriptCloseCpu();
 
-	if (szScriptOutput[0]) {
+	if (szScriptOutput[0] && pCheatScriptOutputCallback) {
+		pCheatScriptOutputCallback(szScriptOutput);
+	} else if (szScriptOutput[0]) {
 #if defined (BUILD_WIN32)
 		TCHAR szMessage[512];
 		INT32 i;
@@ -1838,8 +1842,22 @@ INT32 CheatInit()
 	return 0;
 }
 
-void CheatExit()
+// Frees the cheat list, the cpu registry is kept (for reloading the cheats while a game runs).
+// With bUndo the active xml cheats run their "off" script first, so rom patches are taken out.
+void CheatListExit(INT32 bUndo)
 {
+	if (bUndo && cheat_core_init_pointer > 0) {
+		for (CheatInfo* pCheat = pCheatInfo; pCheat; pCheat = pCheat->pNext) {
+			CheatScript* s = pCheat->pScript;
+			if (s == NULL || pCheat->nCurrent <= 0 || s->bPendingOn) continue;
+
+			if (s->nMode == CHEAT_SCRIPT_MODE_ONOFF || s->nMode == CHEAT_SCRIPT_MODE_PARAM) {
+				ScriptExecute(s, CHEAT_SCRIPT_OFF);
+			}
+		}
+		ScriptCloseCpu();
+	}
+
 	if (pCheatInfo) {
 		CheatInfo* pCurrentCheat = pCheatInfo;
 		CheatInfo* pNextCheat;
@@ -1853,6 +1871,14 @@ void CheatExit()
 			free(pCurrentCheat); // do not replace with BurnFree.
 		} while ((pCurrentCheat = pNextCheat) != 0);
 	}
+
+	pCheatInfo = NULL;
+	bCheatsEnabled = false;
+}
+
+void CheatExit()
+{
+	CheatListExit(0);
 
 	memset (cpus, 0, sizeof(cpus));
 

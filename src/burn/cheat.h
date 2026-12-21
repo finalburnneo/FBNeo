@@ -78,11 +78,15 @@ INT32 CheatScriptHasState(struct CheatScript* pScript, INT32 nState);
 void CheatScriptSetOptionValue(struct CheatScript* pScript, INT32 nOption, UINT64 nValue);
 INT32 CheatScriptFinish(struct CheatScript* pScript, INT32 bHasParameter); // returns CHEAT_SCRIPT_MODE_*
 
+// Text from <output> scripts, once per frame. When it isn't set the win32 build shows it with VidSNewTinyMsg()
+extern void (*pCheatScriptOutputCallback)(const char* pszText);
+
 INT32 CheatUpdate();
 INT32 CheatEnable(INT32 nCheat, INT32 nOption);
 INT32 CheatApply();
 INT32 CheatInit();
 void CheatExit();
+void CheatListExit(INT32 bUndo);
 
 #define CHEATSEARCH_SHOWRESULTS		3
 extern UINT32 CheatSearchShowResultAddresses[CHEATSEARCH_SHOWRESULTS];

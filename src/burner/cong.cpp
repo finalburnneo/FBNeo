@@ -7,7 +7,6 @@ const INT32 nConfigMinVersion = 0x020921;
 bool bSaveInputs = true;
 
 #ifdef FBNEO_CPS_SOUNDTRACK
-#include "burn_cpsplus.h"
 INT32 nGameSoundtrackRecording = -1;	// CPS+ recording ID (0 Original), -1 none saved
 #endif
 

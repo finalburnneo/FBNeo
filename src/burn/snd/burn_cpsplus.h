@@ -5,6 +5,10 @@
 #ifndef BURN_CPSPLUS_H
 #define BURN_CPSPLUS_H
 
+#ifdef BUILD_WIN32
+#define FBNEO_CPS_SOUNDTRACK
+#endif
+
 #ifdef FBNEO_CPS_SOUNDTRACK
 
 #define CPSPLUS_CPS1	1	// byte latch at 800181

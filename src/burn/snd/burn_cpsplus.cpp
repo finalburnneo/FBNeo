@@ -2,9 +2,9 @@
 
 #include "burnint.h"
 
-#ifdef FBNEO_CPS_SOUNDTRACK
-
 #include "burn_cpsplus.h"
+
+#ifdef FBNEO_CPS_SOUNDTRACK
 #include "burn_ost.h"
 #include "cpsplus2_audio.h"
 

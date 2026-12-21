@@ -20,6 +20,8 @@ static HMENU hBlitterMenu[8] = {NULL, };	// Handles to the blitter-specific sub-
 static HMENU hD3D11RecentMenu = NULL;		// "Recent shaders" sub-menu of the Direct3D 11 blitter
 static HMENU hArtworkMenu = NULL;			// "Video > Artwork" sub-menu
 
+static HMENU hSoundtrackMenu = NULL;
+
 // Find the (sub) menu that contains the item nID
 static HMENU MenuFindItemParent(HMENU hParent, UINT nID)
 {
@@ -641,9 +643,53 @@ int OnMenuSelect(HWND, HMENU, int nItem, HMENU, UINT nFlags)
 	return 0;
 }
 
+// A game can change its own soundtrack, so read the selection when the menu opens.
+static void MenuUpdateSoundtrack()
+{
+	while (GetMenuItemCount(hSoundtrackMenu) > 0) {
+		DeleteMenu(hSoundtrackMenu, 0, MF_BYPOSITION);
+	}
+
+	if (!bDrvOkay || !CpsPlusActive()) {
+		AppendMenu(hSoundtrackMenu, MF_STRING | MF_GRAYED, MENU_CPS_SOUNDTRACK, _T("(no soundtrack loaded)"));
+		return;
+	}
+
+	int count = CpsPlusChoiceCount();
+	for (int i = 0; i < count; i++) {
+		WCHAR* title = wstring_from_utf8(CpsPlusChoiceName(i));
+		// A pack title is at most 64 bytes. Escape menu accelerators.
+		WCHAR label[129];
+		int n = 0;
+		for (int j = 0; title && title[j] && n < 127; j++) {
+			if (title[j] == L'&') label[n++] = L'&';
+			label[n++] = title[j];
+		}
+		label[n] = 0;
+		free(title);
+		AppendMenuW(hSoundtrackMenu, MF_STRING, MENU_CPS_SOUNDTRACK + i, label);
+	}
+	if (count) {
+		CheckMenuRadioItem(hSoundtrackMenu, MENU_CPS_SOUNDTRACK, MENU_CPS_SOUNDTRACK + count - 1,
+			MENU_CPS_SOUNDTRACK + CpsPlusSelectedIndex(), MF_BYCOMMAND);
+		AppendMenu(hSoundtrackMenu, MF_SEPARATOR, 0, NULL);
+	}
+
+	HMENU volume = CreatePopupMenu();
+	for (int i = 0; i < 4; i++) {
+		TCHAR label[8];
+		_stprintf(label, _T("%d%%"), 75 + 25 * i);
+		AppendMenu(volume, MF_STRING, MENU_CPS_VOLUME + i, label);
+	}
+	CheckMenuRadioItem(volume, MENU_CPS_VOLUME, MENU_CPS_VOLUME + 3,
+		MENU_CPS_VOLUME + (CpsPlusPackVolume() - 75) / 25, MF_BYCOMMAND);
+	AppendMenu(hSoundtrackMenu, MF_POPUP, (UINT_PTR)volume, _T("&Pack Volume"));
+}
+
 int OnInitMenuPopup(HWND, HMENU hNewMenuPopup, UINT, BOOL bWindowsMenu)
 {
 	if (!bWindowsMenu) {
+		if (hNewMenuPopup == hSoundtrackMenu) MenuUpdateSoundtrack();
 		if (!nRecursions) {
 			bMenuDisplayed = true;
 			SendMessage(hMenubar, TB_PRESSBUTTON, nLastMenu + MENU_MENU_0, MAKELONG(1, 0));
@@ -833,6 +879,7 @@ int MenuCreate()
 		hBlitterMenu[4] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_5));	// DirectX 9 Alt
 		hBlitterMenu[5] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_6));	// Direct3D 11
 		hD3D11RecentMenu = MenuFindItemParent(hBlitterMenu[5], MENU_D3D11_SHADER_MRU);
+		hSoundtrackMenu = MenuFindItemParent(hMenu, MENU_CPS_SOUNDTRACK);
 		hArtworkMenu = MenuFindItemParent(hMenu, MENU_ARTWORK_NONE);		// NULL with an older translated menu
 
 		hAudioPluginMenu[0] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_AUD_PLUGIN_1));
@@ -954,6 +1001,7 @@ void MenuDestroy()
 				hBlitterMenu[i] = 0;
 			}
 		}
+		hSoundtrackMenu = NULL;
 		hD3D11RecentMenu = NULL;
 
 		for (int i = 0; i < 2; i++) {

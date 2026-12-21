@@ -1,11 +1,4 @@
 #include "burner.h"
-#ifdef FBNEO_CPS_SOUNDTRACK
-#include "burn_cpsplus.h"
-extern INT32 nGameSoundtrackRecording;
-#include <algorithm>
-#include <string>
-#include <vector>
-#endif
 #include "sdl2_gui_common.h"
 
 #if SDL_BYTEORDER != SDL_BIG_ENDIAN
@@ -1764,60 +1757,9 @@ int BackToGameSelected()
 	return 1;
 }
 
-#ifdef FBNEO_CPS_SOUNDTRACK
-// CPS+ 2.0: Original and every admitted pack in menu order, then Pack Volume.
-#define SOUNDTRACKMENU 13
-static std::vector<MenuItem> soundtrackMenu;
-static std::vector<std::string> soundtrackLines;
-
-static int SoundtrackMenu();
-
-static int ChooseSoundtrack()
+#define MAINMENU_COUNT 9
+struct MenuItem mainMenu[MAINMENU_COUNT] =
 {
-	// Only an explicit menu choice replaces the saved ID. A missing pack
-	// or a game's own selection affects this run only.
-	nGameSoundtrackRecording = CpsPlusChoiceRecording(current_selected_item);
-	CpsPlusSelectIndex(current_selected_item);
-	return SoundtrackMenu();
-}
-
-static int CyclePackVolume()
-{
-	const int volume = CpsPlusPackVolume();
-	CpsPlusSetPackVolume(volume == 100 ? 125 : volume == 125 ? 150 : volume == 150 ? 75 : 100);
-	SoundtrackMenu();
-	current_selected_item = soundtrackMenu.size() - 2;
-	return 0;
-}
-
-static int SoundtrackMenu()
-{
-	current_menu = SOUNDTRACKMENU;
-	snprintf(MenuTitle, TITLELENGTH, "Soundtrack");
-	const int count = CpsPlusChoiceCount();
-	const int selected = CpsPlusSelectedIndex();
-	current_selected_item = std::min(count, selected);
-	firstMenuLine = 0;
-	soundtrackLines.resize(count + 1);
-	soundtrackMenu.resize(count + 2);
-	for (int i = 0; i < count; ++i) {
-		std::string &line = soundtrackLines[i];
-		line = i == selected ? "[X] " : "[ ] ";
-		line += CpsPlusChoiceName(i);
-		soundtrackMenu[i] = (MenuItem){line.c_str(), ChooseSoundtrack, NULL};
-	}
-	soundtrackLines[count] = "Pack Volume: " + std::to_string(CpsPlusPackVolume()) + "%";
-	soundtrackMenu[count] = (MenuItem){soundtrackLines[count].c_str(), CyclePackVolume, NULL};
-	soundtrackMenu[count + 1] = (MenuItem){"BACK", MainMenuSelected, NULL};
-	return 0;
-}
-#endif
-
-struct MenuItem mainMenu[] =
-{
-#ifdef FBNEO_CPS_SOUNDTRACK
-	{"Soundtrack", SoundtrackMenu, NULL},
-#endif
 	{"DIP Switches", DIPMenuSelected, NULL},
 	{"Cheats", CheatMenuSelected, NULL},
 	{"Mapping Options", MappingMenuSelected, NULL},
@@ -1828,8 +1770,6 @@ struct MenuItem mainMenu[] =
 	{"Reset the game", ResetMenuSelected, NULL},
 	{"Back to Game!", BackToGameSelected, NULL},
 };
-
-static const UINT16 MAINMENU_COUNT = sizeof(mainMenu) / sizeof(mainMenu[0]);
 
 // menu instance tracking
 struct MenuItem *current_menu_items = mainMenu;
@@ -1862,17 +1802,6 @@ void ingame_gui_render()
 		case MAINMENU:
 			current_item_count = MAINMENU_COUNT;
 			current_menu_items = mainMenu;
-#ifdef FBNEO_CPS_SOUNDTRACK
-			// A companion has volume controls but no recording choices.
-			if (!CpsPlusActive()) {
-				current_item_count--;
-				current_menu_items++;
-			}
-			break;
-		case SOUNDTRACKMENU:
-			current_item_count = soundtrackMenu.size();
-			current_menu_items = &soundtrackMenu[0];
-#endif
 			break;
 		case DIPMENU:
 			current_item_count = dipmenucount;
@@ -1960,11 +1889,6 @@ int ingame_gui_process()
 			case SDL_KEYDOWN:
 				switch (e.key.keysym.sym)
 				{
-#ifdef FBNEO_CPS_SOUNDTRACK
-					case SDLK_ESCAPE:
-						if (current_menu == SOUNDTRACKMENU) return MainMenuSelected();
-						break;
-#endif
 					case SDLK_TAB:
 						MainMenuSelected();
 						return 1;

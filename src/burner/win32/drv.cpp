@@ -249,6 +249,15 @@ int DrvInit(int nDrvNum, bool bRestore)
 		nBurnCPUSpeedAdjust = 0x0100;
 	}
 
+	szCpsPlusPath[0] = 0;
+	if (!kNetGame) {
+		char* szPath = utf8_from_tstring(szAppOstPath);
+		if (szPath) {
+			snprintf(szCpsPlusPath, sizeof(szCpsPlusPath), "%ssoundtracks", szPath);
+			free(szPath);
+		}
+	}
+
 	nStatus = DoLibInit();			// Init the Burn library's driver
 
 	if (nStatus) {
@@ -275,6 +284,8 @@ int DrvInit(int nDrvNum, bool bRestore)
 	}
 
 	BurnExtLoadRom = DrvLoadRom;
+
+	if (nGameSoundtrackRecording >= 0) CpsPlusSelectRecording(nGameSoundtrackRecording);
 
 	bDrvOkay = 1;						// Okay to use all BurnDrv functions
 

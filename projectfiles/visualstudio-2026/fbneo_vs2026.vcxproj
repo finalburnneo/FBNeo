@@ -1574,6 +1574,7 @@ del %(Filename).exe
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_tx1.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pst90s\d_namcos22.cpp" />
     <ClCompile Include="..\..\src\burn\snd\burn_ost.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\burn_cpsplus.cpp" />
     <ClCompile Include="..\..\src\burn\snd\cem3394.cpp" />
     <ClCompile Include="..\..\src\burn\snd\rax.cpp" />
     <ClCompile Include="..\..\src\burn\snd\taito_zoom.cpp" />

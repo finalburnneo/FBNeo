@@ -210,9 +210,6 @@ ASFLAGS	=  -O1 -f coff -w-orphan-labels
 # FIXME
 	DEF	:= -DBUILD_SDL2 -DUSE_SPEEDHACKS -DFILENAME=$(NAME) -DUSE_FILE32API -DHAVE_UNISTD_H
 
-# CPS+ 2.0 soundtrack packs (src/burn/snd/burn_cpsplus.cpp)
-	DEF	:= $(DEF) -DFBNEO_CPS_SOUNDTRACK
-
 ifdef FORCE_PULSE_AUDIO
 	DEF	:= $(DEF) -DFORCE_PULSE_AUDIO
 endif

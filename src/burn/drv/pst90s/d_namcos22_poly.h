@@ -46,6 +46,12 @@ S22_POLY_ATTR static void S22_POLY_NAME(INT32 scanline, const s22_extent *extent
 	const INT32 alpha_enabled = extra->alpha_enabled;
 	const INT32 alpha_pen = (UINT8)poly_alpha_pen;
 
+	// spot light without spotram: text layer palette f pixels 0-e are light levels (0 = fully
+	// lit), any other text pixel or none is level f. The text layer is at the native resolution
+	const INT32 spot_light = SS22 ? extra->spot_light : 0;
+	const UINT8 *spot_txt = DrvTextMap + HiresMapY[scanline] * 640;
+	const UINT16 *spot_mix = DrvMixBitmap + HiresMapY[scanline] * 640;
+
 	UINT32 *dest = DrvFrameBuf + scanline * render_w;
 	UINT8 *primap = DrvPriMap + scanline * render_w;
 
@@ -125,6 +131,16 @@ S22_POLY_ATTR static void S22_POLY_NAME(INT32 scanline, const s22_extent *extent
 			if ((F & PF_FOG) && SS22)
 			{
 				RGB_BLEND_PRE(r, g, b, fog_pre_r, fog_pre_g, fog_pre_b, fogfactor);
+			}
+
+			if (SS22 && spot_light > 0)
+			{
+				const INT32 tx = HiresMapX[x];
+				const INT32 level = (spot_txt[tx] && (spot_mix[tx] & 0xf0) == 0xf0) ? (spot_mix[tx] & 0xf) : 0xf;
+				const INT32 scale = 0x100 - ((spot_light * (level << 3 | level >> 1)) >> 7);
+				r = (r * scale) >> 8;
+				g = (g * scale) >> 8;
+				b = (b * scale) >> 8;
 			}
 
 			if (F & PF_PFADE)

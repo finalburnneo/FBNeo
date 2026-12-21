@@ -1,6 +1,14 @@
 // Burner cheat-file loader
 #include "burner.h"
 #include "neocdlist.h"
+#include <stddef.h>
+
+#if defined(INCLUDE_7Z_SUPPORT) && !defined(__LIBRETRO__)
+#undef ARRAY_LENGTH
+#include "un7z.h"
+#include "Lzma2Dec.h"	// lib7z, also brings in its LzmaDec.h (not the CHDR_ prefixed one in dep/libs/lzma)
+#define CHEAT_7Z_SUPPORT
+#endif
 
 // GameGenie stuff is handled a little differently..
 #define HW_NES ( ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_NES) || ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_FDS) )
@@ -1063,6 +1071,969 @@ static INT32 ConfigParseVCT(TCHAR* pszFilename)
 }
 
 
+// MAME xml cheats (cheat.7z from https://www.mamecheat.co.uk/, or loose .xml files in the cheats folder)
+//
+// <mamecheat version="1">
+//   <cheat desc="Infinite Time">
+//     <parameter min="1" max="6" step="1"/>  or  <parameter><item value="0x00">Normal</item></parameter>
+//     <script state="on|off|run|change">
+//       <action condition="expr">expr</action>
+//       <output format="%02X"><argument count="1">expr</argument></output>
+//     </script>
+//   </cheat>
+// </mamecheat>
+//
+// The scripts are compiled and run by the cheat engine (burn/cheat.cpp), this side
+// finds the file, parses the xml and builds the cheat list / options for the UI.
+
+#define CHEAT_XML_MAX_SIZE		(16 * 1024 * 1024)
+
+struct CheatXmlAttr {
+	char* pszName;
+	char* pszValue;
+};
+
+struct CheatXmlNode {
+	char* pszName;
+	CheatXmlAttr* pAttr;
+	INT32 nAttrs;
+	char* pszText;
+	CheatXmlNode* pChild;
+	CheatXmlNode* pLastChild;
+	CheatXmlNode* pNext;
+};
+
+static void CheatXmlFree(CheatXmlNode* pNode)
+{
+	while (pNode) {
+		CheatXmlNode* pNext = pNode->pNext;
+
+		CheatXmlFree(pNode->pChild);
+		for (INT32 i = 0; i < pNode->nAttrs; i++) {
+			free(pNode->pAttr[i].pszName);
+			free(pNode->pAttr[i].pszValue);
+		}
+		free(pNode->pAttr);
+		free(pNode->pszName);
+		free(pNode->pszText);
+		free(pNode);
+
+		pNode = pNext;
+	}
+}
+
+static void CheatXmlPutUtf8(char** pp, UINT32 c)
+{
+	char* p = *pp;
+	if (c < 0x80) {
+		*p++ = c;
+	} else if (c < 0x800) {
+		*p++ = 0xc0 | (c >> 6);
+		*p++ = 0x80 | (c & 0x3f);
+	} else if (c < 0x10000) {
+		*p++ = 0xe0 | (c >> 12);
+		*p++ = 0x80 | ((c >> 6) & 0x3f);
+		*p++ = 0x80 | (c & 0x3f);
+	} else {
+		*p++ = 0xf0 | (c >> 18);
+		*p++ = 0x80 | ((c >> 12) & 0x3f);
+		*p++ = 0x80 | ((c >> 6) & 0x3f);
+		*p++ = 0x80 | (c & 0x3f);
+	}
+	*pp = p;
+}
+
+// copies nLen chars, resolving entities (the result is never longer than the source)
+static char* CheatXmlDecode(const char* s, INT32 nLen)
+{
+	char* pszOut = (char*)malloc(nLen + 1);
+	if (pszOut == NULL) return NULL;
+
+	char* d = pszOut;
+	const char* e = s + nLen;
+
+	while (s < e) {
+		if (*s != '&') {
+			*d++ = *s++;
+			continue;
+		}
+
+		const char* pSemi = s;
+		while (pSemi < e && *pSemi != ';' && pSemi - s < 12) pSemi++;
+
+		if (pSemi >= e || *pSemi != ';') {
+			*d++ = *s++;
+			continue;
+		}
+
+		INT32 nEnt = (INT32)(pSemi - s - 1);
+		const char* pEnt = s + 1;
+
+		if (nEnt == 2 && strncmp(pEnt, "lt", 2) == 0) *d++ = '<';
+		else if (nEnt == 2 && strncmp(pEnt, "gt", 2) == 0) *d++ = '>';
+		else if (nEnt == 3 && strncmp(pEnt, "amp", 3) == 0) *d++ = '&';
+		else if (nEnt == 4 && strncmp(pEnt, "quot", 4) == 0) *d++ = '"';
+		else if (nEnt == 4 && strncmp(pEnt, "apos", 4) == 0) *d++ = '\'';
+		else if (nEnt > 1 && pEnt[0] == '#') {
+			UINT32 c = (pEnt[1] == 'x' || pEnt[1] == 'X') ? strtoul(pEnt + 2, NULL, 16) : strtoul(pEnt + 1, NULL, 10);
+			if (c == 0 || c > 0x10ffff) c = '?';
+			CheatXmlPutUtf8(&d, c);
+		} else {
+			// unknown entity, keep it as it is
+			memcpy(d, s, pSemi - s + 1);
+			d += pSemi - s + 1;
+		}
+
+		s = pSemi + 1;
+	}
+
+	*d = 0;
+	return pszOut;
+}
+
+static void CheatXmlAppendText(CheatXmlNode* pNode, const char* s, INT32 nLen, INT32 bDecode)
+{
+	if (nLen <= 0) return;
+
+	char* pszText = bDecode ? CheatXmlDecode(s, nLen) : NULL;
+	if (!bDecode) {
+		pszText = (char*)malloc(nLen + 1);
+		if (pszText) {
+			memcpy(pszText, s, nLen);
+			pszText[nLen] = 0;
+		}
+	}
+	if (pszText == NULL) return;
+
+	if (pNode->pszText == NULL) {
+		pNode->pszText = pszText;
+		return;
+	}
+
+	INT32 nOld = strlen(pNode->pszText);
+	char* pszNew = (char*)realloc(pNode->pszText, nOld + strlen(pszText) + 1);
+	if (pszNew) {
+		strcpy(pszNew + nOld, pszText);
+		pNode->pszText = pszNew;
+	}
+	free(pszText);
+}
+
+static INT32 CheatXmlIsNameChar(char c)
+{
+	return isalnum((UINT8)c) || c == '_' || c == '-' || c == ':' || c == '.' || (UINT8)c >= 0x80;
+}
+
+// Small non-validating xml reader, enough for MAME cheat files
+static CheatXmlNode* CheatXmlParse(const char* pszText)
+{
+	CheatXmlNode* pStack[64];
+	INT32 nDepth = 0;
+
+	CheatXmlNode* pRoot = (CheatXmlNode*)calloc(1, sizeof(CheatXmlNode));
+	if (pRoot == NULL) return NULL;
+	pStack[0] = pRoot;
+
+	const char* p = pszText;
+
+	// utf-8 byte order mark
+	if ((UINT8)p[0] == 0xef && (UINT8)p[1] == 0xbb && (UINT8)p[2] == 0xbf) p += 3;
+
+	while (*p) {
+		if (*p != '<') {
+			const char* s = p;
+			while (*p && *p != '<') p++;
+			CheatXmlAppendText(pStack[nDepth], s, (INT32)(p - s), 1);
+			continue;
+		}
+
+		if (strncmp(p, "<!--", 4) == 0) {
+			const char* e = strstr(p + 4, "-->");
+			if (e == NULL) break;
+			p = e + 3;
+			continue;
+		}
+
+		if (strncmp(p, "<![CDATA[", 9) == 0) {
+			const char* e = strstr(p + 9, "]]>");
+			if (e == NULL) break;
+			CheatXmlAppendText(pStack[nDepth], p + 9, (INT32)(e - (p + 9)), 0);
+			p = e + 3;
+			continue;
+		}
+
+		if (p[1] == '?') {
+			const char* e = strstr(p + 2, "?>");
+			if (e == NULL) break;
+			p = e + 2;
+			continue;
+		}
+
+		if (p[1] == '!') {
+			const char* e = strchr(p + 2, '>');
+			if (e == NULL) break;
+			p = e + 1;
+			continue;
+		}
+
+		if (p[1] == '/') {
+			const char* e = strchr(p + 2, '>');
+			if (e == NULL) break;
+			if (nDepth > 0) nDepth--;
+			p = e + 1;
+			continue;
+		}
+
+		// start tag
+		p++;
+		const char* s = p;
+		while (CheatXmlIsNameChar(*p)) p++;
+		if (p == s) {
+			// stray '<', treat it as text
+			CheatXmlAppendText(pStack[nDepth], "<", 1, 0);
+			continue;
+		}
+
+		CheatXmlNode* pNode = (CheatXmlNode*)calloc(1, sizeof(CheatXmlNode));
+		if (pNode == NULL) break;
+		pNode->pszName = CheatXmlDecode(s, (INT32)(p - s));
+
+		CheatXmlNode* pParent = pStack[nDepth];
+		if (pParent->pLastChild) {
+			pParent->pLastChild->pNext = pNode;
+		} else {
+			pParent->pChild = pNode;
+		}
+		pParent->pLastChild = pNode;
+
+		INT32 bClosed = 0;
+
+		while (*p) {
+			while (*p && isspace((UINT8)*p)) p++;
+
+			if (*p == '>') {
+				p++;
+				break;
+			}
+			if (p[0] == '/' && p[1] == '>') {
+				p += 2;
+				bClosed = 1;
+				break;
+			}
+
+			const char* pName = p;
+			while (CheatXmlIsNameChar(*p)) p++;
+			INT32 nNameLen = (INT32)(p - pName);
+			if (nNameLen == 0) {
+				p++; // junk inside the tag
+				continue;
+			}
+
+			while (*p && isspace((UINT8)*p)) p++;
+			if (*p != '=') continue; // attribute without a value
+
+			p++;
+			while (*p && isspace((UINT8)*p)) p++;
+
+			char cQuote = *p;
+			const char* pValue;
+			INT32 nValueLen;
+			if (cQuote == '"' || cQuote == '\'') {
+				p++;
+				pValue = p;
+				while (*p && *p != cQuote) p++;
+				nValueLen = (INT32)(p - pValue);
+				if (*p) p++;
+			} else {
+				pValue = p;
+				while (*p && !isspace((UINT8)*p) && *p != '>' && *p != '/') p++;
+				nValueLen = (INT32)(p - pValue);
+			}
+
+			CheatXmlAttr* pNewAttr = (CheatXmlAttr*)realloc(pNode->pAttr, (pNode->nAttrs + 1) * sizeof(CheatXmlAttr));
+			if (pNewAttr == NULL) continue;
+			pNode->pAttr = pNewAttr;
+			pNode->pAttr[pNode->nAttrs].pszName = CheatXmlDecode(pName, nNameLen);
+			pNode->pAttr[pNode->nAttrs].pszValue = CheatXmlDecode(pValue, nValueLen);
+			pNode->nAttrs++;
+		}
+
+		if (!bClosed && nDepth < 63) {
+			pStack[++nDepth] = pNode;
+		}
+	}
+
+	return pRoot;
+}
+
+static const char* CheatXmlAttrib(CheatXmlNode* pNode, const char* pszName)
+{
+	for (INT32 i = 0; i < pNode->nAttrs; i++) {
+		if (pNode->pAttr[i].pszName && strcmp(pNode->pAttr[i].pszName, pszName) == 0) {
+			return pNode->pAttr[i].pszValue;
+		}
+	}
+	return NULL;
+}
+
+static CheatXmlNode* CheatXmlChild(CheatXmlNode* pNode, const char* pszName)
+{
+	for (CheatXmlNode* pChild = pNode->pChild; pChild; pChild = pChild->pNext) {
+		if (pChild->pszName && strcmp(pChild->pszName, pszName) == 0) return pChild;
+	}
+	return NULL;
+}
+
+// MAME's xml integer rules: "$" or "0x" is hex, "#" or plain is decimal
+static INT64 CheatXmlInt(const char* s, INT64 nDefault, INT32* pbHex)
+{
+	if (pbHex) *pbHex = 0;
+	if (s == NULL) return nDefault;
+
+	while (*s && isspace((UINT8)*s)) s++;
+
+	INT32 bNegative = 0;
+	if (*s == '-') {
+		bNegative = 1;
+		s++;
+	}
+
+	char* pEnd = NULL;
+	INT64 nValue;
+
+	if (*s == '$') {
+		nValue = (INT64)strtoull(s + 1, &pEnd, 16);
+		if (pbHex) *pbHex = 1;
+	} else if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
+		nValue = (INT64)strtoull(s + 2, &pEnd, 16);
+		if (pbHex) *pbHex = 1;
+	} else if (*s == '#') {
+		nValue = (INT64)strtoull(s + 1, &pEnd, 10);
+	} else {
+		nValue = (INT64)strtoull(s, &pEnd, 10);
+	}
+
+	return bNegative ? -nValue : nValue;
+}
+
+// utf-8 -> TCHAR, leading and trailing spaces trimmed
+static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
+{
+	INT32 n = 0;
+
+	if (s) {
+		while (*s && isspace((UINT8)*s)) s++;
+
+		while (*s && n < nOutLen - 1) {
+			UINT32 c = (UINT8)*s++;
+#if defined(UNICODE)
+			INT32 nMore = 0;
+			if (c >= 0xf0) { c &= 0x07; nMore = 3; }
+			else if (c >= 0xe0) { c &= 0x0f; nMore = 2; }
+			else if (c >= 0xc0) { c &= 0x1f; nMore = 1; }
+			else if (c >= 0x80) { c = '?'; }
+			while (nMore-- && ((UINT8)*s & 0xc0) == 0x80) {
+				c = (c << 6) | ((UINT8)*s++ & 0x3f);
+			}
+			if (c >= 0x10000) {
+				if (n >= nOutLen - 2) break;
+				c -= 0x10000;
+				pszOut[n++] = (TCHAR)(0xd800 | (c >> 10));
+				c = 0xdc00 | (c & 0x3ff);
+			}
+#endif
+			if (c == '\r' || c == '\n' || c == '\t') c = ' ';
+			pszOut[n++] = (TCHAR)c;
+		}
+	}
+
+	while (n > 0 && pszOut[n - 1] == _T(' ')) n--;
+	pszOut[n] = 0;
+}
+
+static CheatOption* CheatXmlNewOption(INT32 nOption, const TCHAR* pszName)
+{
+	// The scripts don't use the address list, so only the name and a terminating
+	// (empty) AddressInfo are allocated: a full CheatOption is ~30kb and parameter
+	// cheats can have hundreds of options.
+	size_t nSize = offsetof(CheatOption, AddressInfo) + sizeof(CheatAddressInfo);
+
+	CheatOption* pOption = (CheatOption*)malloc(nSize);
+	if (pOption == NULL) return NULL;
+
+	memset(pOption, 0, nSize);
+	_tcsncpy(pOption->szOptionName, pszName, CHEAT_MAX_NAME - 1);
+
+	pCurrentCheat->pOption[nOption] = pOption;
+
+	return pOption;
+}
+
+static INT32 CheatXmlAddScripts(CheatXmlNode* pCheat, CheatScript* pScript, char* pszError, INT32 nErrorLen)
+{
+	for (CheatXmlNode* pNode = pCheat->pChild; pNode; pNode = pNode->pNext) {
+		if (pNode->pszName == NULL || strcmp(pNode->pszName, "script") != 0) continue;
+
+		const char* pszState = CheatXmlAttrib(pNode, "state");
+		INT32 nState = CHEAT_SCRIPT_RUN;
+
+		if (pszState) {
+			if (strcmp(pszState, "on") == 0) nState = CHEAT_SCRIPT_ON;
+			else if (strcmp(pszState, "off") == 0) nState = CHEAT_SCRIPT_OFF;
+			else if (strcmp(pszState, "run") == 0) nState = CHEAT_SCRIPT_RUN;
+			else if (strcmp(pszState, "change") == 0) nState = CHEAT_SCRIPT_CHANGE;
+			else {
+				snprintf(pszError, nErrorLen, "unknown script state \"%s\"", pszState);
+				return 1;
+			}
+		}
+
+		for (CheatXmlNode* pEntry = pNode->pChild; pEntry; pEntry = pEntry->pNext) {
+			if (pEntry->pszName == NULL) continue;
+
+			if (strcmp(pEntry->pszName, "action") == 0) {
+				if (CheatScriptAddAction(pScript, nState, CheatXmlAttrib(pEntry, "condition"), pEntry->pszText, pszError, nErrorLen)) {
+					return 1;
+				}
+				continue;
+			}
+
+			if (strcmp(pEntry->pszName, "output") == 0) {
+				if (CheatScriptAddOutput(pScript, nState, CheatXmlAttrib(pEntry, "condition"), CheatXmlAttrib(pEntry, "format"), pszError, nErrorLen)) {
+					return 1;
+				}
+
+				for (CheatXmlNode* pArg = pEntry->pChild; pArg; pArg = pArg->pNext) {
+					if (pArg->pszName == NULL || strcmp(pArg->pszName, "argument") != 0) continue;
+
+					INT32 nCount = (INT32)CheatXmlInt(CheatXmlAttrib(pArg, "count"), 1, NULL);
+					if (CheatScriptAddArgument(pScript, nState, nCount, pArg->pszText, pszError, nErrorLen)) {
+						return 1;
+					}
+				}
+			}
+		}
+	}
+
+	return 0;
+}
+
+static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
+{
+	CheatXmlNode* pRoot = CheatXmlParse(pszText);
+	if (pRoot == NULL) return 1;
+
+	CheatXmlNode* pMameCheat = CheatXmlChild(pRoot, "mamecheat");
+	if (pMameCheat == NULL) {
+		bprintf(0, _T("Cheat engine: %s isn't a MAME cheat file.\n"), pszHeading);
+		CheatXmlFree(pRoot);
+		return 1;
+	}
+
+	CheatScriptBeginFile(pszText);
+
+	INT32 nLoaded = 0, nDropped = 0;
+	bool bFirst = true;
+
+	for (CheatXmlNode* pCheat = pMameCheat->pChild; pCheat; pCheat = pCheat->pNext) {
+		if (pCheat->pszName == NULL || strcmp(pCheat->pszName, "cheat") != 0) continue;
+
+		TCHAR szName[CHEAT_MAX_NAME];
+		CheatUtf8ToTChar(CheatXmlAttrib(pCheat, "desc"), szName, CHEAT_MAX_NAME);
+
+		char szError[256] = "";
+		INT32 nTemps = (INT32)CheatXmlInt(CheatXmlAttrib(pCheat, "tempvariables"), 10, NULL);
+
+		CheatScript* pScript = CheatScriptCreate(nTemps);
+		if (pScript == NULL) break;
+
+		if (CheatXmlAddScripts(pCheat, pScript, szError, sizeof(szError))) {
+			if (nDropped < 5) {
+				TCHAR szReason[256];
+				CheatUtf8ToTChar(szError, szReason, 256);
+				bprintf(0, _T("Cheat engine: skipped \"%s\": %s\n"), szName, szReason);
+			}
+			CheatScriptFree(pScript);
+			nDropped++;
+			continue;
+		}
+
+		CheatXmlNode* pParameter = CheatXmlChild(pCheat, "parameter");
+		INT32 nMode = CheatScriptFinish(pScript, pParameter != NULL);
+
+#ifndef __LIBRETRO__
+		if (bFirst) {
+			TCHAR szHeading[256];
+			_stprintf(szHeading, _T("[ Cheats \"%s\" ]"), pszHeading);
+			CheatLinkNewNode(szHeading);
+			bFirst = false;
+		}
+#endif
+
+		CheatLinkNewNode(szName);
+
+#ifdef __LIBRETRO__
+		_tcsncpy(pCurrentCheat->szCheatFilename, pszHeading, QUOTE_MAX);
+#endif
+
+		if (nMode == CHEAT_SCRIPT_MODE_TEXT) {
+			// heading or comment line, no options
+			CheatScriptFree(pScript);
+			continue;
+		}
+
+		pCurrentCheat->pScript = pScript;
+		CheatXmlNewOption(0, _T("Disabled"));
+
+		INT32 nOption = 1;
+
+		if (nMode == CHEAT_SCRIPT_MODE_ONESHOT) {
+			CheatXmlNewOption(nOption++, _T("Set"));
+		} else if (nMode == CHEAT_SCRIPT_MODE_ONOFF) {
+			CheatXmlNewOption(nOption++, _T("Enabled"));
+		} else if (CheatXmlChild(pParameter, "item")) {
+			for (CheatXmlNode* pItem = pParameter->pChild; pItem && nOption < CHEAT_MAX_OPTIONS; pItem = pItem->pNext) {
+				if (pItem->pszName == NULL || strcmp(pItem->pszName, "item") != 0) continue;
+
+				INT64 nValue = CheatXmlInt(CheatXmlAttrib(pItem, "value"), 0, NULL);
+				TCHAR szItem[CHEAT_MAX_NAME];
+				CheatUtf8ToTChar(pItem->pszText, szItem, CHEAT_MAX_NAME);
+				if (szItem[0] == 0) _stprintf(szItem, _T("%d"), (INT32)nValue);
+
+				CheatXmlNewOption(nOption, szItem);
+				CheatScriptSetOptionValue(pScript, nOption, (UINT64)nValue);
+				nOption++;
+			}
+		} else {
+			INT32 bHex = 0;
+			INT64 nMin = CheatXmlInt(CheatXmlAttrib(pParameter, "min"), 0, &bHex);
+			INT64 nMax = CheatXmlInt(CheatXmlAttrib(pParameter, "max"), 0, NULL);
+			INT64 nStep = CheatXmlInt(CheatXmlAttrib(pParameter, "step"), 1, NULL);
+			if (nStep < 1) nStep = 1;
+			if (nMax < nMin) nMax = nMin;
+
+			// too many values for the option list, use a bigger step (the last value is always kept)
+			INT64 nCount = (nMax - nMin) / nStep + 1;
+			if (nCount > CHEAT_MAX_OPTIONS - 2) {
+				nStep *= (nCount + (CHEAT_MAX_OPTIONS - 3)) / (CHEAT_MAX_OPTIONS - 2);
+			}
+
+			for (INT64 nValue = nMin; nOption < CHEAT_MAX_OPTIONS; nValue += nStep) {
+				if (nValue > nMax) {
+					if (nValue - nStep == nMax) break;
+					nValue = nMax;
+				}
+
+				TCHAR szValue[32];
+				if (bHex) {
+					_stprintf(szValue, _T("0x%X"), (UINT32)nValue);
+				} else {
+					_stprintf(szValue, _T("%d"), (INT32)nValue);
+				}
+
+				CheatXmlNewOption(nOption, szValue);
+				CheatScriptSetOptionValue(pScript, nOption, (UINT64)nValue);
+				nOption++;
+
+				if (nValue == nMax) break;
+			}
+		}
+
+		nLoaded++;
+	}
+
+	CheatXmlFree(pRoot);
+
+	bprintf(0, _T("Cheat engine: %s, %d cheats loaded, %d skipped.\n"), pszHeading, nLoaded, nDropped);
+
+	return (nLoaded == 0) ? 1 : 0;
+}
+
+// FBNeo console drivers are prefixed, MAME keeps their cheats in software list folders
+struct CheatXmlSystem {
+	const char* pszPrefix;
+	const char* pszFolders[3];
+};
+
+static const CheatXmlSystem CheatXmlSystems[] = {
+	{ "md_",   { "megadriv", NULL } },
+	{ "sms_",  { "sms", NULL } },
+	{ "gg_",   { "gamegear", NULL } },
+	{ "sg1k_", { "sg1000", NULL } },
+	{ "pce_",  { "pce", NULL } },
+	{ "tg_",   { "tg16", NULL } },
+	{ "sgx_",  { "sgx", NULL } },
+	{ "cv_",   { "coleco", NULL } },
+	{ "nes_",  { "nes", NULL } },
+	{ "fds_",  { "famicom_flop", NULL } },
+	{ "snes_", { "snes", NULL } },
+	{ "msx_",  { "msx1_cart", "msx2_cart", NULL } },
+	{ "spec_", { "spectrum_cass", NULL } },
+	{ "ngp_",  { "ngpc", "ngp", NULL } },
+	{ "chf_",  { "channelf", NULL } },
+	{ "gba_",  { "gba", NULL } },
+	{ "a26_",  { "a2600", NULL } },
+	{ "vec_",  { "vectrex", NULL } },
+	{ NULL,    { NULL } }
+};
+
+#define CHEAT_XML_MAX_NAMES		8
+#define CHEAT_XML_NAME_LEN		96
+
+static INT32 CheatXmlEntryNames(const char* pszDrvName, char szNames[][CHEAT_XML_NAME_LEN], INT32 nNames)
+{
+	if (pszDrvName == NULL || pszDrvName[0] == 0) return nNames;
+
+	for (INT32 i = 0; CheatXmlSystems[i].pszPrefix; i++) {
+		INT32 nLen = strlen(CheatXmlSystems[i].pszPrefix);
+		if (strncmp(pszDrvName, CheatXmlSystems[i].pszPrefix, nLen) != 0) continue;
+
+		for (INT32 j = 0; CheatXmlSystems[i].pszFolders[j] && nNames < CHEAT_XML_MAX_NAMES; j++) {
+			snprintf(szNames[nNames++], CHEAT_XML_NAME_LEN, "%s/%s.xml", CheatXmlSystems[i].pszFolders[j], pszDrvName + nLen);
+		}
+		break;
+	}
+
+	if (nNames < CHEAT_XML_MAX_NAMES) {
+		snprintf(szNames[nNames++], CHEAT_XML_NAME_LEN, "%s.xml", pszDrvName);
+	}
+
+	return nNames;
+}
+
+static char* CheatXmlLoadFile(const TCHAR* pszFilename)
+{
+	FILE* fp = _tfopen(pszFilename, _T("rb"));
+	if (fp == NULL) return NULL;
+
+	fseek(fp, 0, SEEK_END);
+	long nSize = ftell(fp);
+	fseek(fp, 0, SEEK_SET);
+
+	char* pBuffer = NULL;
+	if (nSize > 0 && nSize < CHEAT_XML_MAX_SIZE) {
+		pBuffer = (char*)malloc(nSize + 1);
+		if (pBuffer) {
+			if (fread(pBuffer, 1, nSize, fp) != (size_t)nSize) {
+				free(pBuffer);
+				pBuffer = NULL;
+			} else {
+				pBuffer[nSize] = 0;
+			}
+		}
+	}
+
+	fclose(fp);
+
+	return pBuffer;
+}
+
+#ifdef CHEAT_7Z_SUPPORT
+
+static INT32 Cheat7zNameMatch(const UInt16* pName, size_t nNameLen, const char* pszEntry)
+{
+	size_t nLen = strlen(pszEntry);
+
+	// nNameLen includes the terminating 0
+	if (nNameLen != nLen + 1) return 0;
+
+	for (size_t i = 0; i < nLen; i++) {
+		UINT32 a = pName[i];
+		UINT32 b = (UINT8)pszEntry[i];
+		if (a == '\\') a = '/';
+		if (b == '\\') b = '/';
+		if (a < 0x80) a = tolower(a);
+		if (b < 0x80) b = tolower(b);
+		if (a != b) return 0;
+	}
+
+	return 1;
+}
+
+// returns the archive index of the best match (first in szNames), *pnMatch is the name used
+static INT32 Cheat7zFindEntry(CSzArEx* pDb, char szNames[][CHEAT_XML_NAME_LEN], INT32 nNames, INT32* pnMatch)
+{
+	UInt16* pName = NULL;
+	size_t nNameAlloc = 0;
+	INT32 nFound = -1;
+	INT32 nBest = nNames;
+
+	for (UInt32 i = 0; i < pDb->NumFiles && nBest > 0; i++) {
+		if (SzArEx_IsDir(pDb, i)) continue;
+
+		size_t nLen = SzArEx_GetFileNameUtf16(pDb, i, NULL);
+		if (nLen > nNameAlloc) {
+			free(pName);
+			nNameAlloc = nLen + 64;
+			pName = (UInt16*)malloc(nNameAlloc * sizeof(UInt16));
+			if (pName == NULL) return -1;
+		}
+		SzArEx_GetFileNameUtf16(pDb, i, pName);
+
+		for (INT32 j = 0; j < nBest; j++) {
+			if (Cheat7zNameMatch(pName, nLen, szNames[j])) {
+				nFound = i;
+				nBest = j;
+				break;
+			}
+		}
+	}
+
+	free(pName);
+
+	*pnMatch = nBest;
+	return nFound;
+}
+
+// Decode just enough of the (solid) folder to get the file out. cheat.7z is a single
+// 144MB lzma block, extracting it the usual way would decode and hold all of it.
+static INT32 Cheat7zStream(_7z_file* p7z, UInt32 nFolder, UInt32 nMethod, const Byte* pProps, UInt32 nPropsSize, UInt64 nOffset, char* pOut, UInt64 nSize)
+{
+	CSzArEx* pDb = &p7z->db;
+	UInt32 nPackStream = pDb->db.FoStartPackStreamIndex[nFolder];
+	UInt64 nPackPos = pDb->dataPos + pDb->db.PackPositions[nPackStream];
+	UInt64 nPackLeft = pDb->db.PackPositions[nPackStream + 1] - pDb->db.PackPositions[nPackStream];
+
+	FILE* fp = fopen(p7z->filename, "rb");
+	if (fp == NULL) return 1;
+
+	if (nMethod == 0) {	// stored
+		INT32 nRet = 1;
+		if (fseek(fp, (long)(nPackPos + nOffset), SEEK_SET) == 0 && fread(pOut, 1, (size_t)nSize, fp) == (size_t)nSize) nRet = 0;
+		fclose(fp);
+		return nRet;
+	}
+
+	if (fseek(fp, (long)nPackPos, SEEK_SET) != 0) {
+		fclose(fp);
+		return 1;
+	}
+
+	const size_t nInSize = 1 << 16;
+	const size_t nOutSize = 1 << 18;
+	Byte* pIn = (Byte*)malloc(nInSize);
+	Byte* pBuf = (Byte*)malloc(nOutSize);
+
+	CLzmaDec Lzma;
+	CLzma2Dec Lzma2;
+	LzmaDec_Construct(&Lzma);
+	Lzma2Dec_Construct(&Lzma2);
+
+	SRes res = SZ_ERROR_MEM;
+	if (pIn && pBuf) {
+		if (nMethod == 0x30101) {
+			res = LzmaDec_Allocate(&Lzma, pProps, nPropsSize, &p7z->allocImp);
+			if (res == SZ_OK) LzmaDec_Init(&Lzma);
+		} else {
+			res = (nPropsSize == 1) ? Lzma2Dec_Allocate(&Lzma2, pProps[0], &p7z->allocImp) : SZ_ERROR_UNSUPPORTED;
+			if (res == SZ_OK) Lzma2Dec_Init(&Lzma2);
+		}
+	}
+
+	UInt64 nUnpacked = 0;
+	UInt64 nEnd = nOffset + nSize;
+	size_t nInPos = 0, nInLen = 0;
+
+	while (res == SZ_OK && nUnpacked < nEnd) {
+		if (nInPos == nInLen && nPackLeft) {
+			size_t nRead = (nPackLeft < nInSize) ? (size_t)nPackLeft : nInSize;
+			nInLen = fread(pIn, 1, nRead, fp);
+			nInPos = 0;
+			nPackLeft -= nInLen;
+			if (nInLen == 0) {
+				res = SZ_ERROR_READ;
+				break;
+			}
+		}
+
+		SizeT nOutLen = nOutSize;
+		SizeT nInProcessed = nInLen - nInPos;
+		ELzmaStatus status;
+
+		if (nMethod == 0x30101) {
+			res = LzmaDec_DecodeToBuf(&Lzma, pBuf, &nOutLen, pIn + nInPos, &nInProcessed, LZMA_FINISH_ANY, &status);
+		} else {
+			res = Lzma2Dec_DecodeToBuf(&Lzma2, pBuf, &nOutLen, pIn + nInPos, &nInProcessed, LZMA_FINISH_ANY, &status);
+		}
+		nInPos += nInProcessed;
+
+		// copy the part of this chunk which belongs to the file
+		UInt64 nChunkStart = nUnpacked;
+		UInt64 nChunkEnd = nUnpacked + nOutLen;
+		if (nChunkEnd > nOffset && nChunkStart < nEnd) {
+			UInt64 nFrom = (nChunkStart > nOffset) ? nChunkStart : nOffset;
+			UInt64 nTo = (nChunkEnd < nEnd) ? nChunkEnd : nEnd;
+			memcpy(pOut + (nFrom - nOffset), pBuf + (nFrom - nChunkStart), (size_t)(nTo - nFrom));
+		}
+		nUnpacked = nChunkEnd;
+
+		if (nOutLen == 0 && nInProcessed == 0) {
+			res = SZ_ERROR_DATA; // no progress, truncated stream
+		}
+	}
+
+	LzmaDec_Free(&Lzma, &p7z->allocImp);
+	Lzma2Dec_Free(&Lzma2, &p7z->allocImp);
+	free(pIn);
+	free(pBuf);
+	fclose(fp);
+
+	return (res == SZ_OK && nUnpacked >= nEnd) ? 0 : 1;
+}
+
+static char* Cheat7zExtract(_7z_file* p7z, UInt32 nIndex)
+{
+	CSzArEx* pDb = &p7z->db;
+	UInt64 nSize = SzArEx_GetFileSize(pDb, nIndex);
+
+	if (nSize == 0 || nSize >= CHEAT_XML_MAX_SIZE) return NULL;
+
+	char* pOut = (char*)malloc((size_t)nSize + 1);
+	if (pOut == NULL) return NULL;
+	pOut[nSize] = 0;
+
+	UInt32 nFolder = pDb->FileToFolder[nIndex];
+	if (nFolder == (UInt32)-1) {
+		free(pOut);
+		return NULL;
+	}
+
+	UInt64 nOffset = pDb->UnpackPositions[nIndex] - pDb->UnpackPositions[pDb->FolderToFile[nFolder]];
+
+	const Byte* pCoders = pDb->db.CodersData + pDb->db.FoCodersOffsets[nFolder];
+	CSzData sd;
+	CSzFolder Folder;
+	sd.Data = pCoders;
+	sd.Size = pDb->db.FoCodersOffsets[nFolder + 1] - pDb->db.FoCodersOffsets[nFolder];
+
+	if (SzGetNextFolderItem(&Folder, &sd) == SZ_OK && Folder.NumCoders == 1 && Folder.NumPackStreams == 1) {
+		CSzCoderInfo* pCoder = &Folder.Coders[0];
+		if (pCoder->MethodID == 0 || pCoder->MethodID == 0x30101 || pCoder->MethodID == 0x21) {
+			if (Cheat7zStream(p7z, nFolder, pCoder->MethodID, pCoders + pCoder->PropsOffset, pCoder->PropsSize, nOffset, pOut, nSize) == 0) {
+				return pOut;
+			}
+			free(pOut);
+			return NULL;
+		}
+	}
+
+	// other compression methods / filters: let the 7z library decode the whole folder
+	UINT32 nProcessed = 0;
+	p7z->curr_file_idx = nIndex;
+	_7z_error err = _7z_file_decompress(p7z, pOut, (UINT32)nSize, &nProcessed);
+
+	// don't keep the decoded folder around in the archive cache
+	if (p7z->outBuffer) {
+		IAlloc_Free(&p7z->allocImp, p7z->outBuffer);
+		p7z->outBuffer = NULL;
+		p7z->outBufferSize = 0;
+		p7z->blockIndex = 0xffffffff;
+	}
+
+	if (err != _7ZERR_NONE) {
+		free(pOut);
+		return NULL;
+	}
+
+	return pOut;
+}
+
+static char* CheatXmlLoad7z(char szNames[][CHEAT_XML_NAME_LEN], INT32 nNames, INT32* pnMatch)
+{
+	TCHAR szArchive[MAX_PATH];
+	char szArchiveA[MAX_PATH];
+
+	_stprintf(szArchive, _T("%scheat.7z"), szAppCheatsPath);
+
+	FILE* fp = _tfopen(szArchive, _T("rb"));
+	if (fp == NULL) return NULL;
+	fclose(fp);
+
+#if defined(BUILD_WIN32) && defined(UNICODE)
+	TCHARToANSI(szArchive, szArchiveA, MAX_PATH);
+#else
+	strncpy(szArchiveA, szArchive, MAX_PATH - 1);
+	szArchiveA[MAX_PATH - 1] = 0;
+#endif
+
+	_7z_file* p7z = NULL;
+	if (_7z_file_open(szArchiveA, &p7z) != _7ZERR_NONE || p7z == NULL) {
+		bprintf(0, _T("Cheat engine: can't open %s\n"), szArchive);
+		return NULL;
+	}
+
+	char* pBuffer = NULL;
+	INT32 nIndex = Cheat7zFindEntry(&p7z->db, szNames, nNames, pnMatch);
+	if (nIndex >= 0) {
+		pBuffer = Cheat7zExtract(p7z, (UInt32)nIndex);
+		if (pBuffer == NULL) {
+			bprintf(0, _T("Cheat engine: couldn't extract an entry from %s\n"), szArchive);
+		}
+	}
+
+	_7z_file_close(p7z);
+
+	return pBuffer;
+}
+
+#endif
+
+static INT32 ConfigParseMAMEXml(const TCHAR* pszDrvName)
+{
+	char szNames[CHEAT_XML_MAX_NAMES][CHEAT_XML_NAME_LEN];
+	char szDrvNameA[CHEAT_XML_NAME_LEN];
+	INT32 nNames = 0;
+
+	// driver names are plain ascii
+	INT32 i;
+	for (i = 0; pszDrvName[i] && i < CHEAT_XML_NAME_LEN - 1; i++) szDrvNameA[i] = (char)pszDrvName[i];
+	szDrvNameA[i] = 0;
+
+	nNames = CheatXmlEntryNames(szDrvNameA, szNames, nNames);
+
+	if ((BurnDrvGetFlags() & BDF_CLONE) && BurnDrvGetText(DRV_PARENT)) {
+		const TCHAR* pszParent = BurnDrvGetText(DRV_PARENT);
+		char szParentA[CHEAT_XML_NAME_LEN];
+		for (i = 0; pszParent[i] && i < CHEAT_XML_NAME_LEN - 1; i++) szParentA[i] = (char)pszParent[i];
+		szParentA[i] = 0;
+		nNames = CheatXmlEntryNames(szParentA, szNames, nNames);
+	}
+
+	char* pBuffer = NULL;
+	TCHAR szHeading[MAX_PATH];
+	INT32 nMatch = 0;
+
+	// loose files first, so a single game's file can be edited / replaced
+	for (nMatch = 0; nMatch < nNames && pBuffer == NULL; nMatch++) {
+		TCHAR szFilename[MAX_PATH];
+		TCHAR szEntry[CHEAT_XML_NAME_LEN];
+		CheatUtf8ToTChar(szNames[nMatch], szEntry, CHEAT_XML_NAME_LEN);
+		_stprintf(szFilename, _T("%s%s"), szAppCheatsPath, szEntry);
+
+		pBuffer = CheatXmlLoadFile(szFilename);
+		if (pBuffer) _stprintf(szHeading, _T("%s"), szEntry);
+	}
+
+#ifdef CHEAT_7Z_SUPPORT
+	if (pBuffer == NULL) {
+		pBuffer = CheatXmlLoad7z(szNames, nNames, &nMatch);
+		if (pBuffer) {
+			TCHAR szEntry[CHEAT_XML_NAME_LEN];
+			CheatUtf8ToTChar(szNames[nMatch], szEntry, CHEAT_XML_NAME_LEN);
+			_stprintf(szHeading, _T("cheat.7z: %s"), szEntry);
+		}
+	}
+#endif
+
+	if (pBuffer == NULL) return 1;
+
+	INT32 nRet = ConfigParseMAMEXmlBuffer(pBuffer, szHeading);
+
+	free(pBuffer);
+
+	return nRet;
+}
+
 INT32 ConfigCheatLoad()
 {
 	TCHAR szFilename[MAX_PATH] = _T("");
@@ -1087,6 +2058,9 @@ INT32 ConfigCheatLoad()
 	// cheat.dat, cheatnes.dat, cheatsnes.dat, wayder_cheat.dat
 	ConfigParseMAMEFile(0 /* cheat.dat, cheatnes.dat, cheatsnes.dat */);
 	ConfigParseMAMEFile(1 /* wayder */);
+
+	// MAME xml cheats: cheats/<game>.xml or cheat.7z ( https://www.mamecheat.co.uk/ )
+	ConfigParseMAMEXml(szDrvName);
 
 	// ini-style file
 	_stprintf(szFilename, _T("%s%s.ini"), szAppCheatsPath, szDrvName);

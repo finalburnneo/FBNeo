@@ -8,7 +8,7 @@ TCHAR szNeoCDCoverDir[MAX_PATH]   = _T("support/cdcovers/");
 TCHAR szNeoCDPreviewDir[MAX_PATH] = _T("support/cdpreviews/");
 TCHAR szNeoCDGamesDir[MAX_PATH]   = _T("cdiso/");
 
-#if defined(BUILD_NEOGEO) || defined(BUILD_PCE) || defined(BUILD_MEGADRIVE)
+#if defined(BUILD_NEOGEO) || defined(BUILD_PCE) || defined(BUILD_MEGADRIVE) || defined(BUILD_PSX)
 
 struct PNGRESOLUTION { INT32 nWidth; INT32 nHeight; };
 

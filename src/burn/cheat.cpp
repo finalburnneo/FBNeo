@@ -19,6 +19,7 @@ void nes_init_cheat_functions(void (*add_func)(char*, int), void (*remove_func)(
 }
 
 bool bCheatsAllowed;
+bool bCheatsPretend = false;
 CheatInfo* pCheatInfo = NULL;
 
 static bool bCheatsEnabled = false;
@@ -509,6 +510,9 @@ static void ScriptMemToken(ScriptParser* ps, const char* pszWord)
 		ScriptError(ps, "unknown cpu \"%s\"", szTag);
 		return;
 	}
+
+	// skip cpu config stuff, useful if this needs to be called before driver init (libretro)
+	if (bCheatsPretend) return;
 
 	if (ps->nMemCpu >= cheat_core_init_pointer) {
 		ScriptError(ps, "cpu \"%s\" isn't available for cheats in this driver", szTag);

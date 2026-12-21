@@ -3,6 +3,7 @@
 #define CHEAT_MAX_NAME	  (128)
 
 extern bool bCheatsAllowed;
+extern bool bCheatsPretend;
 
 struct CheatAddressInfo {
 	INT32 nCPU;

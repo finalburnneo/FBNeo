@@ -1046,6 +1046,26 @@ static void overlay_build()
 	}
 }
 
+// with artwork on and no artwork file for the game, BurnArtwork draws this gel over the game, so a
+// frontend can composite it like a .lay overlay. colors are rounded as overlay_build() rounds them
+static void overlay_register()
+{
+	BurnArtworkShape *shapes = (BurnArtworkShape*)BurnMalloc(overlay->count * sizeof(BurnArtworkShape));
+
+	for (INT32 i = 0; i < overlay->count; i++) {
+		const ovl_rect *p = &overlay->rects[i];
+		shapes[i].nType = BURN_ARTWORK_SHAPE_RECT;
+		shapes[i].x0 = p->x0;
+		shapes[i].y0 = p->y0;
+		shapes[i].x1 = p->x1;
+		shapes[i].y1 = p->y1;
+		shapes[i].nColor = ((INT32)(p->r * 255 + 0.5f) << 16) | ((INT32)(p->g * 255 + 0.5f) << 8) | (INT32)(p->b * 255 + 0.5f);
+	}
+
+	BurnArtworkSetBuiltinOverlay(shapes, overlay->count, 0.0f, 0.0f, overlay->w, overlay->h);	// burn keeps a copy
+	BurnFree(shapes);
+}
+
 // Palettes
 static UINT32 base_palette[256];
 static INT32 base_palette_count;
@@ -1488,6 +1508,7 @@ static void draw_phantom2()
 
 static INT32 DrvDraw()
 {
+	if (overlay) BurnArtworkShowBuiltinOverlay(DrvDips[4] & 1);
 	palette_update();
 
 	switch (cfg->video)
@@ -5047,6 +5068,7 @@ static INT32 DrvInit(const mw_config *config, const ovl_layout *ovl, void (*decr
 
 	GenericTilesInit();
 	overlay_build();
+	if (overlay) overlay_register();
 	palette_init_base();
 
 	if (cfg->in == claybust_in || cfg->in == desertgu_in || cfg->in == seawolf_in) BurnGunInit(1, true);

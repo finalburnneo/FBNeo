@@ -74,6 +74,16 @@ inline INT32 CinpState(const INT32 nCode)
 	return pInputInOut[nInputSelect]->ReadSwitch(nCode);
 }
 
+// Read a switch (key / button / axis direction) by input code, for frontend use (macro hotkeys)
+INT32 InputGetSwitchState(INT32 nCode)
+{
+	if (!bInputOkay || nInputSelect >= INPUT_LEN || nCode <= 0) {
+		return 0;
+	}
+
+	return CinpState(nCode) ? 1 : 0;
+}
+
 // Read an axis of a joystick
 inline INT32 CinpJoyAxis(const INT32 i, const INT32 nAxis)
 {

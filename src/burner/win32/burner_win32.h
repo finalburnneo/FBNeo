@@ -501,6 +501,16 @@ extern HWND hInpMacroDlg;
 void InpMacroExit();
 int InpMacroCreate(int nInput);
 
+// macrorec.cpp (input macro recorder / editor)
+extern HWND hMacroRecDlg;
+INT32 MacroRecInit();
+INT32 MacroRecExit();
+void MacroRecFrame();
+void MacroRecToggleRecord();
+void MacroRecDlgUpdate();
+bool MacroRecCaptureMessage(const MSG* pMsg);
+int MacroRecDlgCreate();
+
 // inps.cpp
 extern HWND hInpsDlg;								// Handle to the Input Set Dialog
 extern unsigned int nInpsInput;						// The input number we are redefining

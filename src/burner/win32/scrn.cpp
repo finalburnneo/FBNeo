@@ -1274,7 +1274,7 @@ static int OnCreate(HWND, LPCREATESTRUCT)	// HWND hwnd, LPCREATESTRUCT lpCreateS
 static void OnActivateApp(HWND hwnd, BOOL fActivate, DWORD /* dwThreadId */)
 {
 	bHasFocus = fActivate;
-	if (!kNetGame && bAutoPause && !bAltPause && hInpdDlg == NULL && hInpCheatDlg == NULL && hInpDIPSWDlg == NULL) {
+	if (!kNetGame && bAutoPause && !bAltPause && hInpdDlg == NULL && hInpCheatDlg == NULL && hInpDIPSWDlg == NULL && hMacroRecDlg == NULL) {
 		bRunPause = fActivate? 0 : 1;
 	}
 	if (fActivate == false && hwnd == hScrnWnd) {
@@ -1285,7 +1285,7 @@ static void OnActivateApp(HWND hwnd, BOOL fActivate, DWORD /* dwThreadId */)
 	}
 
 	if (fActivate) {
-		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hDbgDlg) {
+		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hDbgDlg || hMacroRecDlg) {
 			InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 		} else {
 			GameInpCheckMouse();
@@ -2350,6 +2350,18 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 
 		case MENU_INPUT_REDETECT:
 			POST_INITIALISE_MESSAGE;
+			break;
+
+		case MENU_INPUT_MACROS:
+			if (bDrvOkay && UseDialogs()) {
+				MacroRecDlgCreate();
+			}
+			break;
+
+		case MENU_INPUT_MACRO_RECORD:
+			if (bDrvOkay) {
+				MacroRecToggleRecord();
+			}
 			break;
 
 		case MENU_HOTKEYS:

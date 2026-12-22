@@ -3784,6 +3784,8 @@ void PsxInit(INT32 nRamSize, UINT8 *pBios, INT32 nBiosSize, INT32 nCpuHz, INT32 
 	PsxGpuInit(nVramLines);
 
 	memset(&cpu, 0, sizeof(cpu));
+
+	CpuCheatRegister(0, &PsxConfig);
 }
 
 void PsxExit()

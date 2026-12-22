@@ -188,6 +188,11 @@ static void dummy_cb(INT32)
 {
 }
 
+void ptm6840_set_outcb(INT32 counter, void (*outcb)(INT32))
+{
+	m_out_cb[counter] = outcb ? outcb : dummy_cb;
+}
+
 static void timer_cb(INT32 param)
 {
 	timeout(param);

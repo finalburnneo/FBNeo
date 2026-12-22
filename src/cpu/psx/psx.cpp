@@ -3907,6 +3907,7 @@ void PsxCheatWrite(UINT32 a, UINT8 d)
 {
 	UINT32 p = a & 0x1fffffff;
 	if (p < psx_ram_window) { psx_ram[p & psx_ram_mask] = d; code_written(p & psx_ram_mask); }
+	else if ((p & 0xfffffc00) == 0x1f800000) psx_scratch[p & 0x3ff] = d;	// scratchpad (aerofgts keeps lives, bombs etc. there)
 }
 
 static void core_set_irq(INT32, INT32 line, INT32 state)

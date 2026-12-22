@@ -19388,7 +19388,7 @@ STD_ROM_FN(md_osomatsu)
 struct BurnDriver BurnDrvmd_osomatsu = {
 	"md_osomatsu", NULL, NULL, NULL, "1988",
 	"Osomatsu-kun Hachamecha Gekijou (Japan)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
+	L"Osomatsu-kun Hachamecha Gekijou (Japan)\0\u304a\u305d\u677e\u304f\u3093 \u306f\u3061\u3083\u3081\u3061\u3083\u5287\u5834\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_osomatsuRomInfo, md_osomatsuRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -19856,7 +19856,7 @@ STD_ROM_FN(md_pcotton)
 struct BurnDriver BurnDrvmd_pcotton = {
 	"md_pcotton", NULL, NULL, NULL, "1994",
 	"Panorama Cotton (Japan)\0", NULL, "Sunsoft", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
+	L"Panorama Cotton (Japan)\0\u30d1\u30ce\u30e9\u30de\u30b3\u30c3\u30c8\u30f3\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SHOOT, 0,
 	MegadriveGetZipName, md_pcottonRomInfo, md_pcottonRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -19947,7 +19947,7 @@ STD_ROM_FN(md_partyq)
 struct BurnDriver BurnDrvmd_partyq = {
 	"md_partyq", NULL, NULL, NULL, "1993",
 	"Party Quiz Mega Q (Japan)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
+	L"Party Quiz Mega Q (Japan)\0\u30d1\u30fc\u30c6\u30a3\u30af\u30a4\u30ba Mega Q\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 5, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_TEAMPLAYER_PORT2, GBF_QUIZ, 0,
 	MegadriveGetZipName, md_partyqRomInfo, md_partyqRomName, NULL, NULL, NULL, NULL, Megadrive5pInputInfo, Megadrive5pDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -20027,7 +20027,7 @@ struct BurnDriver BurnDrvmd_pebbleu = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// New 3D Golf Simulation - Pebble Beach no Hatou (Japan)
+// New 3D Golf Simulation: Pebble Beach no Hatou (Japan)
 static struct BurnRomInfo md_n3dgpebbRomDesc[] = {
 	{ "New 3D Golf Simulation - Pebble Beach no Hatou (Japan)(1993)(Sega).bin", 0x180000, 0x96ed2e5d, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
@@ -20037,8 +20037,8 @@ STD_ROM_FN(md_n3dgpebb)
 
 struct BurnDriver BurnDrvmd_n3dgpebb = {
 	"md_n3dgpebb", "md_pebble", NULL, NULL, "1993",
-	"New 3D Golf Simulation - Pebble Beach no Hatou (Japan)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
+	"New 3D Golf Simulation: Pebble Beach no Hatou (Japan)\0", NULL, "Sega", "Genesis / Mega Drive",
+	L"New 3D Golf Simulation: Pebble Beach no Hatou (Japan)\0New 3D Golf Simulation \u30da\u30d6\u30eb\u30d3\u30fc\u30c1\u306e\u6ce2\u6d9b\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 4, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_SPORTSMISC, 0,
 	MegadriveGetZipName, md_n3dgpebbRomInfo, md_n3dgpebbRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -31743,6 +31743,60 @@ struct BurnDriver BurnDrvmd_vpinball = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Virtua Racing (Euro)
+static struct BurnRomInfo md_vrRomDesc[] = {
+	{ "Virtua Racing (Euro)(1994)(Sega).bin", 0x200000, 0x9624d4ef, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_vr)
+STD_ROM_FN(md_vr)
+
+struct BurnDriver BurnDrvmd_vr = {
+	"md_vr", NULL, NULL, NULL, "1994",
+	"Virtua Racing (Euro)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	MegadriveGetZipName, md_vrRomInfo, md_vrRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Virtua Racing (Japan)
+static struct BurnRomInfo md_vrjRomDesc[] = {
+	{ "Virtua Racing (Japan)(1994)(Sega).bin", 0x200000, 0x53a293b5, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_vrj)
+STD_ROM_FN(md_vrj)
+
+struct BurnDriver BurnDrvmd_vrj = {
+	"md_vrj", "md_vr", NULL, NULL, "1994",
+	"Virtua Racing (Japan)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	MegadriveGetZipName, md_vrjRomInfo, md_vrjRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Virtua Racing (USA)
+static struct BurnRomInfo md_vruRomDesc[] = {
+	{ "Virtua Racing (USA)(1994)(Sega).bin", 0x200000, 0x7e1a324a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_vru)
+STD_ROM_FN(md_vru)
+
+struct BurnDriver BurnDrvmd_vru = {
+	"md_vru", "md_vr", NULL, NULL, "1994",
+	"Virtua Racing (USA)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	MegadriveGetZipName, md_vruRomInfo, md_vruRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Vixen 357 (Japan)
 static struct BurnRomInfo md_vixen357RomDesc[] = {
 	{ "Vixen 357 (Japan)(1992)(NCS).bin", 0x100000, 0x3afa2d7b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -35815,37 +35869,37 @@ struct BurnDriver BurnDrvmd_magist16 = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China) (Unl)
+// Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan) (Unl)
 static struct BurnRomInfo md_majianRomDesc[] = {
-	{ "Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China)(Unl)(199x).bin", 0x100000, 0xddd02ba4, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Ma Jiang Qing Ren - Ji Ma Jiang Zhi (Taiwan)(Unl)(1995)(Creaton Softech).bin", 0x100000, 0xddd02ba4, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_majian)
 STD_ROM_FN(md_majian)
 
 struct BurnDriver BurnDrvmd_majian = {
-	"md_majian", NULL, NULL, NULL, "199?",
-	"Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China) (Unl)\0", NULL, "<unknown>", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_MJLOVER, GBF_MAHJONG, 0,
+	"md_majian", NULL, NULL, NULL, "1995",
+	"Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan) (Unl)\0", NULL, "Creaton Softech", "Genesis / Mega Drive",
+	L"Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan) (Unl)\0\u59ec\u9ebb\u5c06\u4e4b \u9ebb\u5c06\u60c5\u4eba\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_MJLOVER, GBF_MAHJONG, 0,
 	MegadriveGetZipName, md_majianRomInfo, md_majianRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China, Alt) (Unl)
+// Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan, Alt) (Unl)
 static struct BurnRomInfo md_majianaRomDesc[] = {
-	{ "Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China, Alt)(Unl)(199x).bin", 0x100000, 0xf6c2cff2, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Ma Jiang Qing Ren - Ji Ma Jiang Zhi (Taiwan, Alt)(Unl)(1995)(Creaton Softech).bin", 0x100000, 0xf6c2cff2, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_majiana)
 STD_ROM_FN(md_majiana)
 
 struct BurnDriver BurnDrvmd_majiana = {
-	"md_majiana", "md_majian", NULL, NULL, "199?",
-	"Ma Jiang Qing Ren - Ji Ma Jiang Zhi (China, Alt) (Unl)\0", NULL, "<unknown>", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_MJLOVER, GBF_MAHJONG, 0,
+	"md_majiana", "md_majian", NULL, NULL, "1995",
+	"Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan, Alt) (Unl)\0", NULL, "Creaton Softech", "Genesis / Mega Drive",
+	L"Ma Jiang Qing Ren: Ji Ma Jiang Zhi (Taiwan, Alt) (Unl)\0\u59ec\u9ebb\u5c06\u4e4b \u9ebb\u5c06\u60c5\u4eba\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_MJLOVER, GBF_MAHJONG, 0,
 	MegadriveGetZipName, md_majianaRomInfo, md_majianaRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -35869,7 +35923,7 @@ struct BurnDriver BurnDrvmd_whacacri = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Ma Qiao E Mo Ta - Devilish Mahjong Tower (Taiwan) (Unl)
+// Ma Qiao E Mo Ta: Devilish Mahjong Tower (Taiwan) (Unl)
 static struct BurnRomInfo md_maqiaoRomDesc[] = {
 	{ "Ma Qiao E Mo Ta - Devilish Mahjong Tower (Taiwan)(Unl)(1994)(C&E Inc.).bin", 0x100000, 0x12e35994, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
@@ -35879,9 +35933,9 @@ STD_ROM_FN(md_maqiao)
 
 struct BurnDriver BurnDrvmd_maqiao = {
 	"md_maqiao", NULL, NULL, NULL, "1994",
-	"Ma Qiao E Mo Ta - Devilish Mahjong Tower (Taiwan) (Unl)\0", NULL, "C&E Inc.", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE, GBF_MAHJONG, 0,
+	"Ma Qiao E Mo Ta: Devilish Mahjong Tower (Taiwan) (Unl)\0", NULL, "C&E Inc.", "Genesis / Mega Drive",
+	L"Ma Qiao E Mo Ta: Devilish Mahjong Tower (Taiwan) (Unl)\0\u9ebb\u5c06\u6076\u9b54\u5854\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_MAHJONG, 0,
 	MegadriveGetZipName, md_maqiaoRomInfo, md_maqiaoRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -37783,60 +37837,6 @@ struct BurnDriver BurnDrvmd_par2a = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Virtua Racing (Euro)
-static struct BurnRomInfo md_vrRomDesc[] = {
-	{ "Virtua Racing (Euro)(1994)(Sega).bin", 0x200000, 0x9624d4ef, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_vr)
-STD_ROM_FN(md_vr)
-
-struct BurnDriver BurnDrvmd_vr = {
-	"md_vr", NULL, NULL, NULL, "1994",
-	"Virtua Racing (Euro)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
-	MegadriveGetZipName, md_vrRomInfo, md_vrRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
-// Virtua Racing (Japan)
-static struct BurnRomInfo md_vrjRomDesc[] = {
-	{ "Virtua Racing (Japan)(1994)(Sega).bin", 0x200000, 0x53a293b5, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_vrj)
-STD_ROM_FN(md_vrj)
-
-struct BurnDriver BurnDrvmd_vrj = {
-	"md_vrj", "md_vr", NULL, NULL, "1994",
-	"Virtua Racing (Japan)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
-	MegadriveGetZipName, md_vrjRomInfo, md_vrjRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
-// Virtua Racing (USA)
-static struct BurnRomInfo md_vruRomDesc[] = {
-	{ "Virtua Racing (USA)(1994)(Sega).bin", 0x200000, 0x7e1a324a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_vru)
-STD_ROM_FN(md_vru)
-
-struct BurnDriver BurnDrvmd_vru = {
-	"md_vru", "md_vr", NULL, NULL, "1994",
-	"Virtua Racing (USA)\0", NULL, "Sega", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
-	MegadriveGetZipName, md_vruRomInfo, md_vruRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
 // GEMS v2.8
 static struct BurnRomInfo md_gemsRomDesc[] = {
 	{ "Gems v2.8 (199x).bin", 0x040000, 0x98ebb058, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -38321,9 +38321,9 @@ struct BurnDriver BurnDrvmd_asapplz = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Astebros (HB)
+// Astebros (M8) (HB)
 static struct BurnRomInfo md_astebrosRomDesc[] = {
-	{ "Astebros (2023)(NeoFID Studios).bin", 15466496, 0x0833390c, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Astebros M8 (2023)(NeoFID Studios).bin", 15466496, 0x0833390c, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_astebros)
@@ -38331,7 +38331,7 @@ STD_ROM_FN(md_astebros)
 
 struct BurnDriver BurnDrvmd_astebros = {
 	"md_astebros", NULL, NULL, NULL, "2023",
-	"Astebros (HB)\0", NULL, "NeoFID Studios", "Genesis / Mega Drive",
+	"Astebros (M8) (HB)\0", "128 Mbit (16 MB) ROM", "NeoFID Studios", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_ADV | GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_astebrosRomInfo, md_astebrosRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -38421,7 +38421,7 @@ STD_ROM_FN(md_badapple)
 
 struct BurnDriver BurnDrvmd_badapple = {
 	"md_badapple", NULL, NULL, NULL, "2012",
-	"Bad Apple (HB, Tech-Demo)\0", "64 Mbit (8MB) cartridge", "Stef_D", "Genesis / Mega Drive",
+	"Bad Apple (HB, Tech-Demo)\0", "64 Mbit (8MB) ROM", "Stef_D", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_DEMO | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_MISC, 0,
 	MegadriveGetZipName, md_badappleRomInfo, md_badappleRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -38759,6 +38759,24 @@ struct BurnDriver BurnDrvmd_bjreborn = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Blazing Lazers (HB)
+static struct BurnRomInfo md_blazlazersRomDesc[] = {
+	{ "Blazing Lazers (2026)(TaradinoC).bin", 2359296, 0x74a9c823, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_blazlazers)
+STD_ROM_FN(md_blazlazers)
+
+struct BurnDriver BurnDrvmd_blazlazers = {
+	"md_blazlazers", NULL, NULL, NULL, "2026",
+	"Blazing Lazers (HB)\0", NULL, "TaradinoC", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_VERSHOOT, 0,
+	MegadriveGetZipName, md_blazlazersRomInfo, md_blazlazersRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Block'em Sock'em (HB)
 static struct BurnRomInfo md_blkemsckemRomDesc[] = {
 	{ "Block'em Sock'em (2022)(2nd Dimension).bin", 237312, 0x2f1a1655, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -38795,10 +38813,10 @@ struct BurnDriver BurnDrvmd_blowemout = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Blue And Red - Fight The Robots! (HB, v1.7 NTSC)
+// Blue And Red: Fight The Robots! (HB, v1.7)
 // https://kaijuwasp.itch.io/blue-and-red-fight-the-robots-arcade-edition
 static struct BurnRomInfo md_blueandrRomDesc[] = {
-	{ "Blue And Red - Fight The Robots! v1.7 NTSC (2026)(Kaiju Wasp).bin", 2359296, 0xa3bef481, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Blue And Red - Fight the Robots! v1.7 (2026)(Kaiju Wasp).bin", 2359296, 0xa3bef481, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_blueandr)
@@ -38806,9 +38824,9 @@ STD_ROM_FN(md_blueandr)
 
 struct BurnDriver BurnDrvmd_blueandr = {
 	"md_blueandr", NULL, NULL, NULL, "2026",
-	"Blue And Red - Fight The Robots! (HB, v1.7 NTSC)\0", NULL, "Kaiju Wasp", "Genesis / Mega Drive",
+	"Blue And Red: Fight The Robots! (HB, v1.7)\0", NULL, "Kaiju Wasp", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_ACTION, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_blueandrRomInfo, md_blueandrRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -38884,6 +38902,42 @@ struct BurnDriver BurnDrvmd_bmarrowdm = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PUZZLE, 0,
 	MegadriveGetZipName, md_bmarrowdmRomInfo, md_bmarrowdmRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Bonk's Adventure (HB)
+static struct BurnRomInfo md_bonksadvRomDesc[] = {
+	{ "Bonk's Adventure (2026)(TaradinoC).bin", 4194304, 0x1affaea7, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_bonksadv)
+STD_ROM_FN(md_bonksadv)
+
+struct BurnDriver BurnDrvmd_bonksadv = {
+	"md_bonksadv", NULL, NULL, NULL, "2026",
+	"Bonk's Adventure (HB)\0", NULL, "TaradinoC", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_bonksadvRomInfo, md_bonksadvRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Bosconian MD (HB)
+static struct BurnRomInfo md_bosconmdRomDesc[] = {
+	{ "Bosconian MD (2026)(R. Ivy).bin", 1966080, 0xa7aa0ea9, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_bosconmd)
+STD_ROM_FN(md_bosconmd)
+
+struct BurnDriver BurnDrvmd_bosconmd = {
+	"md_bosconmd", NULL, NULL, NULL, "2026",
+	"Bosconian MD (HB)\0", NULL, "R. Ivy", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_MULTISHOOT, 0,
+	MegadriveGetZipName, md_bosconmdRomInfo, md_bosconmdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -39592,10 +39646,28 @@ STD_ROM_FN(md_daemonclaw)
 
 struct BurnDriver BurnDrvmd_daemonclaw = {
 	"md_daemonclaw", NULL, NULL, NULL, "2025",
-	"Daemon Claw: Origins of Nnar (HB)\0", NULL, "Neofid Studios, BitBeam Cannon", "Genesis / Mega Drive",
+	"Daemon Claw: Origins of Nnar (HB)\0", "74 Mbit (9.25 MB) ROM", "Neofid Studios, BitBeam Cannon", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_daemonclawRomInfo, md_daemonclawRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Dandy MD (HB)
+static struct BurnRomInfo md_dandyRomDesc[] = {
+	{ "Dandy MD (2026)(Icarus Lab).bin", 2228224, 0x9378c68f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_dandy)
+STD_ROM_FN(md_dandy)
+
+struct BurnDriver BurnDrvmd_dandy = {
+	"md_dandy", NULL, NULL, NULL, "2026",
+	"Dandy MD (HB)\0", NULL, "Icarus Lab", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_MAZE | GBF_RUNGUN, 0,
+	MegadriveGetZipName, md_dandyRomInfo, md_dandyRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -39736,9 +39808,9 @@ struct BurnDriver BurnDrvmd_deflektor = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Demons of Asteborg (HB, v1.1)
+// Demons of Asteborg (M6) (HB, v1.1)
 static struct BurnRomInfo md_asteborgRomDesc[] = {
-	{ "Demons of Asteborg v1.1 (2021)(NEOfit Studios).bin", 15335424, 0xaacb216e, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Demons of Asteborg M6 v1.1 (2021)(NEOfit Studios).bin", 15335424, 0xaacb216e, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_asteborg)
@@ -39746,17 +39818,17 @@ STD_ROM_FN(md_asteborg)
 
 struct BurnDriver BurnDrvmd_asteborg = {
 	"md_asteborg", NULL, NULL, NULL, "2021",
-	"Demons of Asteborg (HB, v1.1)\0", NULL, "NeoFID Studios", "Genesis / Mega Drive",
+	"Demons of Asteborg (M6) (HB, v1.1)\0", "128 Mbit (16 MB) ROM", "NeoFID Studios", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_PLATFORM | GBF_RUNGUN, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_asteborgRomInfo, md_asteborgRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Demons of Asteborg (HB, v1.0)
+// Demons of Asteborg (M6) (HB, v1.0)
 static struct BurnRomInfo md_asteborg10RomDesc[] = {
-	{ "Demons of Asteborg v1.0 (2021)(NEOfit Studios).bin", 15397620, 0x67283fbe, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Demons of Asteborg M6 v1.0 (2021)(NEOfit Studios).bin", 15397620, 0x67283fbe, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_asteborg10)
@@ -39764,9 +39836,9 @@ STD_ROM_FN(md_asteborg10)
 
 struct BurnDriver BurnDrvmd_asteborg10 = {
 	"md_asteborg10", "md_asteborg", NULL, NULL, "2021",
-	"Demons of Asteborg (HB, v1.0)\0", NULL, "NeoFID Studios", "Genesis / Mega Drive",
+	"Demons of Asteborg (M6) (HB, v1.0)\0", "128 Mbit (16 MB) ROM", "NeoFID Studios", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_PLATFORM | GBF_RUNGUN, 0,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_asteborg10RomInfo, md_asteborg10RomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -39784,7 +39856,7 @@ struct BurnDriver BurnDrvmd_asteborgd = {
 	"md_asteborgd", "md_asteborg", NULL, NULL, "2020",
 	"Demons of Asteborg (HB, Demo)\0", NULL, "NeoFID Studios", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_asteborgdRomInfo, md_asteborgdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -40064,6 +40136,24 @@ struct BurnDriver BurnDrvmd_dundurban = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_MAZE, 0,
 	MegadriveGetZipName, md_dundurbanRomInfo, md_dundurbanRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Dynamite Dux - Arcade Conversion (HB)
+static struct BurnRomInfo md_dynamiteduxRomDesc[] = {
+	{ "Dynamite Dux - Arcade Conversion (2026)(ShinobiZ).bin", 4194304, 0xdaf3bd56, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_dynamitedux)
+STD_ROM_FN(md_dynamitedux)
+
+struct BurnDriver BurnDrvmd_dynamitedux = {
+	"md_dynamitedux", NULL, NULL, NULL, "2026",
+	"Dynamite Dux - Arcade Conversion (HB)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
+	MegadriveGetZipName, md_dynamiteduxRomInfo, md_dynamiteduxRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -40624,7 +40714,7 @@ STD_ROM_FN(md_fxunyuki)
 
 struct BurnDriver BurnDrvmd_fxunyuki = {
 	"md_fxunyuki", NULL, NULL, NULL, "2018",
-	"FX Unit Yuki - The Henshin Engine (World) (Unl)\0", "48 Mbit (6MB) cartridge", "Sarupro", "Genesis / Mega Drive",
+	"FX Unit Yuki - The Henshin Engine (World) (Unl)\0", "48 Mbit (6MB) ROM", "Sarupro", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
 	MegadriveGetZipName, md_fxunyukiRomInfo, md_fxunyukiRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -40981,9 +41071,9 @@ struct BurnDriver BurnDrvmd_handyharvy = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Hang-On (HB, v1.12)
+// Hang-On - Arcade Conversion (HB, v2.0)
 static struct BurnRomInfo md_hangonRomDesc[] = {
-	{ "Hang-On v1.12 (2026)(ShinobiZ).bin", 4194304, 0x20709eac, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Hang-On - Arcade Conversion v2.0 (2026)(ShinobiZ).bin", 4194304, 0x0483cb2b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_hangon)
@@ -40991,7 +41081,7 @@ STD_ROM_FN(md_hangon)
 
 struct BurnDriver BurnDrvmd_hangon = {
 	"md_hangon", NULL, NULL, NULL, "2026",
-	"Hang-On (HB, v1.12)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	"Hang-On - Arcade Conversion (HB, v2.0)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
 	MegadriveGetZipName, md_hangonRomInfo, md_hangonRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -41108,6 +41198,25 @@ struct BurnDriver BurnDrvmd_heroloot = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Hokuto no Ken 2: Perfect Edition (M3) (GlobalHack, v1.6)
+// https://bboymeth-cmd.itch.io/hnk2
+static struct BurnRomInfo md_hokuto2peRomDesc[] = {
+	{ "Hokuto no Ken 2 - Perfect Edition M3 v1.6 (2026)(Metodico).bin", 4194304, 0xb4d28a49, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_hokuto2pe)
+STD_ROM_FN(md_hokuto2pe)
+
+struct BurnDriver BurnDrvmd_hokuto2pe = {
+	"md_hokuto2pe", "md_lastbtle", NULL, NULL, "2026",
+	"Hokuto no Ken 2: Perfect Edition (M3) (GlobalHack, v1.6)\0", NULL, "Metodico", "Genesis / Mega Drive",
+	L"Hokuto no Ken 2: Perfect Edition (M3) (GlobalHack, v1.6)\0\u5317\u6597\u306e\u62f3 2 Perfect Edition\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ADV | GBF_SCRFIGHT, 0,
+	MegadriveGetZipName, md_hokuto2peRomInfo, md_hokuto2peRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Hong Kong '97 (HB, Beta 01)
 // https://sirvh.itch.io/hong-kong-97-genesis
 static struct BurnRomInfo md_hongkong97RomDesc[] = {
@@ -41141,6 +41250,24 @@ struct BurnDriver BurnDrvmd_huntergirls = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_huntergirlsRomInfo, md_huntergirlsRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Hydra Castle Labyrinth MD (English/Japanese) (HB)
+static struct BurnRomInfo md_hydracastRomDesc[] = {
+	{ "Hydra Castle Labyrinth MD (2026)(Junkatana).bin", 3014656, 0xc967b670, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_hydracast)
+STD_ROM_FN(md_hydracast)
+
+struct BurnDriver BurnDrvmd_hydracast = {
+	"md_hydracast", NULL, NULL, NULL, "2026",
+	"Hydra Castle Labyrinth MD (English/Japanese) (HB)\0", NULL, "Junkatana", "Genesis / Mega Drive",
+	L"Hydra Castle Labyrinth MD (English/Japanese) (HB)\0\u8ff7\u5bae\u57ce \u30cf\u30a4\u30c9\u30e9\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_hydracastRomInfo, md_hydracastRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -41342,6 +41469,24 @@ struct BurnDriver BurnDrvmd_kingball = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_VERSHOOT, 0,
 	MegadriveGetZipName, md_kingballRomInfo, md_kingballRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Kolobok ~ Pyramid (Russia) (Unl)
+static struct BurnRomInfo md_kolobokRomDesc[] = {
+	{ "Kolobok - Pyramid ((201x)(Kudos).bin", 0x020000, 0xc4c55bab, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_kolobok)
+STD_ROM_FN(md_kolobok)
+
+struct BurnDriver BurnDrvmd_kolobok = {
+	"md_kolobok", "md_uwol", NULL, NULL, "201?",
+	"Kolobok ~ Pyramid (Russia) (Unl)\0", NULL, "Kudos", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_kolobokRomInfo, md_kolobokRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -42412,6 +42557,24 @@ struct BurnDriver BurnDrvmd_mspacmanpp = {
 	&bMegadriveRecalcPalette, 0x100, 224, 320, 3, 4
 };
 
+// My Hero - Arcade Conversion (M3) (HB)
+static struct BurnRomInfo md_myheroRomDesc[] = {
+	{ "My Hero - Arcade Conversion M3 (2026)(ShinobiZ).bin", 2097152, 0xb65f0f0a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_myhero)
+STD_ROM_FN(md_myhero)
+
+struct BurnDriver BurnDrvmd_myhero = {
+	"md_myhero", NULL, NULL, NULL, "2026",
+	"My Hero - Arcade Conversion (M3) (HB)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
+	MegadriveGetZipName, md_myheroRomInfo, md_myheroRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // NavaBarone (HB)
 static struct BurnRomInfo md_navabaroneRomDesc[] = {
 	{ "NavaBarone (2017)(neko800, kunukunu777).bin", 524288, 0xa4dc99ac, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -42464,6 +42627,24 @@ struct BurnDriver BurnDrvmd_neoglide = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
 	MegadriveGetZipName, md_neoglideRomInfo, md_neoglideRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Nights Score Attack MD (HB)
+static struct BurnRomInfo md_nightsmdRomDesc[] = {
+	{ "Nights Score Attack MD (2026)(DevBugToo).bin", 524288, 0x1a299252, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_nightsmd)
+STD_ROM_FN(md_nightsmd)
+
+struct BurnDriver BurnDrvmd_nightsmd = {
+	"md_nightsmd", NULL, NULL, NULL, "2026",
+	"Nights Score Attack MD (HB)\0", NULL, "DevBugToo", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
+	MegadriveGetZipName, md_nightsmdRomInfo, md_nightsmdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -43082,6 +43263,24 @@ struct BurnDriver BurnDrvmd_prisonelamd = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Profanation 2 MD (English/Spanish) (HB)
+static struct BurnRomInfo md_profanation2RomDesc[] = {
+	{ "Profanation 2 MD (2026)(KAPitostes).bin", 524288, 0x4fa89f8f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_profanation2)
+STD_ROM_FN(md_profanation2)
+
+struct BurnDriver BurnDrvmd_profanation2 = {
+	"md_profanation2", NULL, NULL, NULL, "2026",
+	"Profanation 2 MD (English/Spanish) (HB)\0", "Porting of Amstrad CPC version", "KAPitostes", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_profanation2RomInfo, md_profanation2RomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Project MD (HB)
 static struct BurnRomInfo md_projmdRomDesc[] = {
 	{ "Project MD (2012-04-29)(Sik).bin", 786432, 0xb193e549, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -43188,6 +43387,24 @@ struct BurnDriver BurnDrvmd_rbffgenlt = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2 | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_VSFIGHT, 0,
 	MegadriveGetZipName, md_rbffgenltRomInfo, md_rbffgenltRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Red Heat (HB, RC5)
+static struct BurnRomInfo md_redheat4mbRomDesc[] = {
+	{ "Red Heat MD RC5-4MB (2026)(Nightwolf Games).bin", 4194304, 0x149975f6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_redheat4mb)
+STD_ROM_FN(md_redheat4mb)
+
+struct BurnDriver BurnDrvmd_redheat4mb = {
+	"md_redheat4mb", NULL, NULL, NULL, "2026",
+	"Red Heat (HB, RC5)\0", NULL, "Nightwolf Games", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
+	MegadriveGetZipName, md_redheat4mbRomInfo, md_redheat4mbRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -43747,25 +43964,6 @@ struct BurnDriver BurnDrvmd_smsbrawl = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Shmupthulhu (HB)
-// https://mike-daw.itch.io/shmupthulhu-megadrive
-static struct BurnRomInfo md_shmupthulhuRomDesc[] = {
-	{ "Shmupthulhu (2026)(Mike Daw).bin", 524288, 0x866a7937, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_shmupthulhu)
-STD_ROM_FN(md_shmupthulhu)
-
-struct BurnDriver BurnDrvmd_shmupthulhu = {
-	"md_shmupthulhu", NULL, NULL, NULL, "2026",
-	"Shmupthulhu (HB)\0", NULL, "Mike Daw", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_VERSHOOT, 0,
-	MegadriveGetZipName, md_shmupthulhuRomInfo, md_shmupthulhuRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
 // Shaolin Carcará (HB, Rev. 1)
 static struct BurnRomInfo md_shaolincarcaraRomDesc[] = {
 	{ "Shaolin Carcara (Rev 1)(2020-22)(Manganga Team).bin", 2359296, 0x7bd5e34f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -43803,6 +44001,24 @@ struct BurnDriver BurnDrvmd_shaolincarcara2 = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Shadow Dancer - Arcade Deluxe (HB)
+static struct BurnRomInfo md_shdanceradRomDesc[] = {
+	{ "Shadow Dancer - Arcade Deluxe (2026)(Hen Rain).bin", 8388608, 0xa35dde10, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_shdancerad)
+STD_ROM_FN(md_shdancerad)
+
+struct BurnDriver BurnDrvmd_shdancerad = {
+	"md_shdancerad", NULL, NULL, NULL, "2026",
+	"Shadow Dancer - Arcade Deluxe (HB)\0", "64 Mbit (8MB) ROM", "Hen Rain", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SSF2, GBF_PLATFORM | GBF_SCRFIGHT, 0,
+	MegadriveGetZipName, md_shdanceradRomInfo, md_shdanceradRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Shinobi (HB, v1.2.1)
 // https://mlouvet.itch.io/shinobi-megadrive
 static struct BurnRomInfo md_shinobiRomDesc[] = {
@@ -43816,8 +44032,27 @@ struct BurnDriver BurnDrvmd_shinobi = {
 	"md_shinobi", NULL, NULL, NULL, "2026",
 	"Shinobi (HB, v1.2.1)\0", NULL, "Oldschool Is Beautiful", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_shinobiRomInfo, md_shinobiRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Shmupthulhu (HB)
+// https://mike-daw.itch.io/shmupthulhu-megadrive
+static struct BurnRomInfo md_shmupthulhuRomDesc[] = {
+	{ "Shmupthulhu (2026)(Mike Daw).bin", 524288, 0x866a7937, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_shmupthulhu)
+STD_ROM_FN(md_shmupthulhu)
+
+struct BurnDriver BurnDrvmd_shmupthulhu = {
+	"md_shmupthulhu", NULL, NULL, NULL, "2026",
+	"Shmupthulhu (HB)\0", NULL, "Mike Daw", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_VERSHOOT, 0,
+	MegadriveGetZipName, md_shmupthulhuRomInfo, md_shmupthulhuRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -44006,19 +44241,19 @@ struct BurnDriver BurnDrvmd_spax = {
 };
 
 // Square Brothers (HB)
-static struct BurnRomInfo md_squarebrothersRomDesc[] = {
-	{ "Square Brothers (2025)(Ratalaika Games, 9Ratones, Two Black Cats).bin", 1048576, 0x3e866383, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+static struct BurnRomInfo md_squarebrosRomDesc[] = {
+	{ "Square Brothers (2025)(Ratalaika Games).bin", 1048576, 0x3e866383, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
-STD_ROM_PICK(md_squarebrothers)
-STD_ROM_FN(md_squarebrothers)
+STD_ROM_PICK(md_squarebros)
+STD_ROM_FN(md_squarebros)
 
-struct BurnDriver BurnDrvmd_squarebrothers = {
-	"md_squarebrothers", NULL, NULL, NULL, "2025",
-	"Square Brothers (HB)\0", NULL, "Ratalaika Games, 9Ratones, Two Black Cats", "Genesis / Mega Drive",
+struct BurnDriver BurnDrvmd_squarebros = {
+	"md_squarebros", NULL, NULL, NULL, "2025",
+	"Square Brothers (HB)\0", NULL, "Ratalaika Games", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
-	MegadriveGetZipName, md_squarebrothersRomInfo, md_squarebrothersRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_PUZZLE, 0,
+	MegadriveGetZipName, md_squarebrosRomInfo, md_squarebrosRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -44369,9 +44604,9 @@ struct BurnDriver BurnDrvmd_tmntarcade = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Teenage Queen The Demo (HB)
+// Teenage Queen - The Demo (HB)
 static struct BurnRomInfo md_teenqueenRomDesc[] = {
-	{ "teenage queen demo (2006)(spoutnick team).bin", 393216, 0xf0971d8a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Teenage Queen Demo (2006)(Spoutnick Team).bin", 393216, 0xf0971d8a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_teenqueen)
@@ -44386,7 +44621,7 @@ static INT32 teenqueenInit()
 
 struct BurnDriver BurnDrvmd_teenqueen = {
 	"md_teenqueen", NULL, NULL, NULL, "2006",
-	"Teenage Queen The Demo (HB)\0", NULL, "Spoutnick Team", "Genesis / Mega Drive",
+	"Teenage Queen - The Demo (HB)\0", NULL, "Spoutnick Team", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_CARD, 0,
 	MegadriveGetZipName, md_teenqueenRomInfo, md_teenqueenRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -44431,10 +44666,10 @@ struct BurnDriver BurnDrvmd_terminate = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Tetris - Atari Games Arcade Port (HB, v1.04)
+// Tetris - Arcade Conversion (HB, v1.1)
 // https://shinobiz72.itch.io/tetris-pce
 static struct BurnRomInfo md_tetrisarcRomDesc[] = {
-	{ "Tetris - Atari Games Arcade Port v1.04 (2026)(ShinobiZ).bin", 2097152, 0x1aad8339, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Tetris - Arcade Conversion v1.1 (2026)(ShinobiZ).bin", 2097152, 0xdb3ae419, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_tetrisarc)
@@ -44442,7 +44677,7 @@ STD_ROM_FN(md_tetrisarc)
 
 struct BurnDriver BurnDrvmd_tetrisarc = {
 	"md_tetrisarc", NULL, NULL, NULL, "2026",
-	"Tetris - Atari Games Arcade Port (HB, v1.04)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	"Tetris - Arcade Conversion (HB, v1.1)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PUZZLE, 0,
 	MegadriveGetZipName, md_tetrisarcRomInfo, md_tetrisarcRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -44490,7 +44725,7 @@ struct BurnDriver BurnDrvmd_tgunii = {
 // The 8 (HB, Public Demo 1.0)
 // https://the8-game.com/en/
 static struct BurnRomInfo md_the8RomDesc[] = {
-	{ "The 8 Public Demo 1.0 (2026)(Le Phil du Temps).bin", 1966080, 0x3fa96d14, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "The 8 - Public Demo 1.0 (2026)(Le Phil du Temps).bin", 1966080, 0x3fa96d14, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_the8)
@@ -44502,6 +44737,24 @@ struct BurnDriver BurnDrvmd_the8 = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_VSFIGHT, 0,
 	MegadriveGetZipName, md_the8RomInfo, md_the8RomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Thunder Force I MD (HB)
+static struct BurnRomInfo md_tf1mdRomDesc[] = {
+	{ "Thunder Force I MD (2026)(Hen Rain).bin", 2097152, 0xb247746c, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_tf1md)
+STD_ROM_FN(md_tf1md)
+
+struct BurnDriver BurnDrvmd_tf1md = {
+	"md_tf1md", NULL, NULL, NULL, "2026",
+	"Thunder Force I MD (HB)\0", NULL, "Hen Rain", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_MULTISHOOT, 0,
+	MegadriveGetZipName, md_tf1mdRomInfo, md_tf1mdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -44743,10 +44996,10 @@ struct BurnDriver BurnDrvmd_uwol = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// VARG (HB, Summer '26 Demo)
+// VARG - Summer '26 Demo (HB)
 // https://schwefelholger.itch.io/varg-sega-genesis-mega-drive
 static struct BurnRomInfo md_vargRomDesc[] = {
-	{ "VARG Summer '26 Demo (2026)(Schwefelholger).bin", 524288, 0x4bca0133, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "VARG - Summer '26 Demo (2026)(Schwefelholger).bin", 524288, 0x4bca0133, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_varg)
@@ -44754,7 +45007,7 @@ STD_ROM_FN(md_varg)
 
 struct BurnDriver BurnDrvmd_varg = {
 	"md_varg", NULL, NULL, NULL, "2026",
-	"VARG (HB, Summer '26 Demo)\0", NULL, "Schwefelholger", "Genesis / Mega Drive",
+	"VARG - Summer '26 Demo (HB)\0", NULL, "Schwefelholger", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_vargRomInfo, md_vargRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -44762,20 +45015,20 @@ struct BurnDriver BurnDrvmd_varg = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Kolobok ~ Pyramid (Russia) (Unl)
-static struct BurnRomInfo md_kolobokRomDesc[] = {
-	{ "Kolobok - Pyramid ((201x)(Kudos).bin", 0x020000, 0xc4c55bab, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+// V-Tennis MD (M4) (HB)
+static struct BurnRomInfo md_vtennisRomDesc[] = {
+	{ "V-Tennis MD M4 (2026)(Retroreal Games).bin", 4194304, 0x8873eb0f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
-STD_ROM_PICK(md_kolobok)
-STD_ROM_FN(md_kolobok)
+STD_ROM_PICK(md_vtennis)
+STD_ROM_FN(md_vtennis)
 
-struct BurnDriver BurnDrvmd_kolobok = {
-	"md_kolobok", "md_uwol", NULL, NULL, "201?",
-	"Kolobok ~ Pyramid (Russia) (Unl)\0", NULL, "Kudos", "Genesis / Mega Drive",
+struct BurnDriver BurnDrvmd_vtennis = {
+	"md_vtennis", NULL, NULL, NULL, "2026",
+	"V-Tennis MD (M4) (HB)\0", NULL, "Retroreal Games", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
-	MegadriveGetZipName, md_kolobokRomInfo, md_kolobokRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SPORTSMISC, 0,
+	MegadriveGetZipName, md_vtennisRomInfo, md_vtennisRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -44852,10 +45105,10 @@ struct BurnDriver BurnDrvmd_wolfstn3d = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Wonder Boy - Arcade Port (HB, v2.1)
+// Wonder Boy - Arcade Conversion (HB, v2.3)
 // https://shinobiz72.itch.io/wonderboy-for-amiga-megadrive
 static struct BurnRomInfo md_wboyarcRomDesc[] = {
-	{ "Wonder Boy - Arcade Port v2.1 (2026)(ShinobiZ).bin", 2097152, 0x4699d472, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Wonder Boy - Arcade Conversion v2.3 (2026)(ShinobiZ).bin", 2097152, 0x138ba164, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_wboyarc)
@@ -44863,7 +45116,7 @@ STD_ROM_FN(md_wboyarc)
 
 struct BurnDriver BurnDrvmd_wboyarc = {
 	"md_wboyarc", NULL, NULL, NULL, "2026",
-	"Wonder Boy - Arcade Port (HB, v2.1)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	"Wonder Boy - Arcade Conversion (HB, v2.3)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
 	MegadriveGetZipName, md_wboyarcRomInfo, md_wboyarcRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -45700,17 +45953,17 @@ struct BurnDriver BurnDrvmd_alien3h = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Altered Beast - ReToned (Hack, v1.16)
+// Altered Beast - ReToned (Hack, v2.53g)
 static struct BurnRomInfo md_altbeastrtRomDesc[] = {
-	{ "Altered Beast - ReToned v1.16 (2025)(Byros).bin", 524288, 0x40173c07, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Altered Beast - ReToned v2.53g (2026)(Byros).bin", 4194304, 0x114c2b26, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_altbeastrt)
 STD_ROM_FN(md_altbeastrt)
 
 struct BurnDriver BurnDrvmd_altbeastrt = {
-	"md_altbeastrt", "md_altbeast", NULL, NULL, "2025",
-	"Altered Beast - ReToned (Hack, v1.16)\0", NULL, "Byros", "Genesis / Mega Drive",
+	"md_altbeastrt", "md_altbeast", NULL, NULL, "2026",
+	"Altered Beast - ReToned (Hack, v2.53g)\0", NULL, "Byros", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_altbeastrtRomInfo, md_altbeastrtRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -47649,6 +47902,24 @@ struct BurnDriver BurnDrvmd_suphydlrr = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Super Monaco GP 2019 - HE Returns (30th Anniversary Edition) (Hack)
+static struct BurnRomInfo md_smgp2019RomDesc[] = {
+	{ "Super_Monaco GP 2019 - HE Returns (2029)(TA_Marcos_Translations).bin", 0x080000, 0x12BCABB6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_smgp2019)
+STD_ROM_FN(md_smgp2019)
+
+struct BurnDriver BurnDrvmd_smgp2019 = {
+	"md_smgp2019", "md_smgp", NULL, NULL, "2019",
+	"Super Monaco GP 2019 - HE Returns (Hack)\0", "30th Anniversary Edition", "TA_Marcos_Translations", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
+	MegadriveGetZipName, md_smgp2019RomInfo, md_smgp2019RomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Super Monaco GP - Enhanced Colors (Hack, v1.32)
 // https://romhackplaza.org/romhacks/super-monaco-gp-enhanced-colors-genesis/
 static struct BurnRomInfo md_smgpecRomDesc[] = {
@@ -47668,20 +47939,21 @@ struct BurnDriver BurnDrvmd_smgpec = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Super Monaco GP 2019 - HE Returns (30th Anniversary Edition) (Hack, Improvement)
-static struct BurnRomInfo md_smgp2019RomDesc[] = {
-	{ "Super_Monaco GP 2019 - HE Returns (2029)(TA_Marcos_Translations).bin", 0x080000, 0x12BCABB6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+// Super Monaco GP - ReToned (Hack, v2.58)
+// https://romhackplaza.org/news/super-monaco-gp-retoned-enhanced-colors-music-remixed
+static struct BurnRomInfo md_smgprtRomDesc[] = {
+	{ "Super Monaco GP - ReToned v2.58 (2026)(Byros).bin", 4194304, 0xdaa49ea9, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
-STD_ROM_PICK(md_smgp2019)
-STD_ROM_FN(md_smgp2019)
+STD_ROM_PICK(md_smgprt)
+STD_ROM_FN(md_smgprt)
 
-struct BurnDriver BurnDrvmd_smgp2019 = {
-	"md_smgp2019", "md_smgp", NULL, NULL, "2019",
-	"Super Monaco GP 2019 - HE Returns (Hack, Improvement)\0", NULL, "TA_Marcos_Translations", "Genesis / Mega Drive",
+struct BurnDriver BurnDrvmd_smgprt = {
+	"md_smgprt", "md_smgp", NULL, NULL, "2026",
+	"Super Monaco GP - ReToned (Hack, v2.58)\0", NULL, "Byros", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
-	MegadriveGetZipName, md_smgp2019RomInfo, md_smgp2019RomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveGetZipName, md_smgprtRomInfo, md_smgprtRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -55902,7 +56174,7 @@ STD_HDD_FN(md_psolar)
 
 struct BurnDriver BurnDrvmd_psolar = {
 	"md_psolar", NULL, "md_segacd", NULL, "2010",
-	"Pier Solar and the Great Architects (World, Rev. C) (HB)\0", "64 Mbit (8MB) cartridge, Enhanced Soundtrack Disc with the Mega CD", "WaterMelon", "Genesis / Mega Drive",
+	"Pier Solar and the Great Architects (World, Rev. C) (HB)\0", "64 Mbit (8MB) ROM, Enhanced Soundtrack Disc with the Mega CD", "WaterMelon", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_RPG, 0,
 	MegadriveGetZipName, md_psolarcdRomInfo, md_psolarRomName, md_psolarHDDInfo, md_psolarHDDName, NULL, NULL, MegadriveInputInfo, PsolarDIPInfo,

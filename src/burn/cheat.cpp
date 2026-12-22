@@ -422,7 +422,7 @@ static INT32 ScriptCpuIsBigEndian(cpu_core_config* pConfig)
 {
 	static const char* pszBigEndian[] = {
 		"68k", "SH-2", "e132xs", "M6809", "HD6309", "M6800", "HD63701", "M6803", "M6801", "NSC8015",
-		"konami", "m6805", "z8002", "H8/3002", "F8", "s2650", NULL
+		"konami", "m6805", "z8002", "H8/3002", "F8", "s2650", "sh3", NULL
 	};
 
 	if (pConfig->nAddressFlags & MB_CHEAT_ENDI_SWAP) return 0;

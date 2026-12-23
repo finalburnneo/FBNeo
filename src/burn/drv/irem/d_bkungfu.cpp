@@ -593,9 +593,14 @@ static tilemap_callback( bg )
 {
 	UINT8 code = DrvVidRAM[offs * 2 + 0];
 	UINT8 attr = DrvVidRAM[offs * 2 + 1];
-
+#if 0
 	// the hud and the last 6 colors are in front of the sprites
 	INT32 group = ((offs / 256) < 6 || (attr & 0x1f) >= 0x1a) ? 1 : 0;
+#endif
+	// testfix:
+	// the hud and the last 4 colors are in front of the sprites. color 0x1a has to be behind,
+	// it's used for the fire on the title screen, where the player shows up
+	INT32 group = ((offs / 256) < 6 || (attr & 0x1f) >= 0x1c) ? 1 : 0;
 
 	TILE_SET_INFO(0, code | ((attr & 0xe0) << 3) | (tile_bank << 11), attr & 0x1f, TILE_GROUP(group));
 }

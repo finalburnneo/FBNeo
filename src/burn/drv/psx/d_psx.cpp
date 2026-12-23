@@ -2,9 +2,9 @@
 //
 // The console, with its disc from the CD image library (.cue/.bin or .chd): the
 // PSX core (CPU, GTE, GPU, MDEC, SPU, DMA, timers) plus the CD-ROM drive
-// (psx_cdrom.cpp: data, XA-ADPCM and CD-DA), two pads (digital or DualShock) and
-// two memory cards (kept as the game's NVRAM, shared by the discs of a
-// multi-disc game).
+// (psx_cdrom.cpp: data, XA-ADPCM and CD-DA), two pads (digital or DualShock), or
+// four with a multitap (DIP), and two memory cards (kept as the game's NVRAM,
+// shared by the discs of a multi-disc game).
 //
 // BIOS (DIP): SCPH-1001 (v2.2, USA) or the PSP's PlayStation BIOS (v4.5, Japan).
 // The drive reports every disc as one of the BIOS's own region, so discs of
@@ -28,12 +28,14 @@ static INT32 nBiosInUse;
 
 static UINT8 DrvJoy1[16];
 static UINT8 DrvJoy2[16];
-static UINT8 DrvAnalogBtn[2];	// DualShock "ANALOG" mode buttons
-static UINT8 DrvAnalogBtnPrev[2];
+static UINT8 DrvJoy3[16];
+static UINT8 DrvJoy4[16];
+static UINT8 DrvAnalogBtn[4];	// DualShock "ANALOG" mode buttons
+static UINT8 DrvAnalogBtnPrev[4];
 static UINT8 DrvDips[2];
 static UINT8 DrvReset;
-static INT16 DrvAnalog[8];		// P1 LX LY RX RY, P2 LX LY RX RY
-static UINT16 DrvButtons[2];	// active low, pad bit order
+static INT16 DrvAnalog[16];		// LX LY RX RY for each player
+static UINT16 DrvButtons[4];	// active low, pad bit order
 
 #define CARD_SIZE		0x20000
 
@@ -77,6 +79,20 @@ static struct BurnInputInfo PsxInputList[] = {
 	A("P2 Right Stick Y",	BIT_ANALOG_REL,	&DrvAnalog[7],	"p2 ry-axis"	),
 	{"P2 Analog Mode",		BIT_DIGITAL,	DrvAnalogBtn + 1,	"p2 fire 11"	},
 
+	PAD(3, DrvJoy3)
+	A("P3 Left Stick X",	BIT_ANALOG_REL,	&DrvAnalog[8],	"p3 x-axis"		),
+	A("P3 Left Stick Y",	BIT_ANALOG_REL,	&DrvAnalog[9],	"p3 y-axis"		),
+	A("P3 Right Stick X",	BIT_ANALOG_REL,	&DrvAnalog[10],	"p3 rx-axis"	),
+	A("P3 Right Stick Y",	BIT_ANALOG_REL,	&DrvAnalog[11],	"p3 ry-axis"	),
+	{"P3 Analog Mode",		BIT_DIGITAL,	DrvAnalogBtn + 2,	"p3 fire 11"	},
+
+	PAD(4, DrvJoy4)
+	A("P4 Left Stick X",	BIT_ANALOG_REL,	&DrvAnalog[12],	"p4 x-axis"		),
+	A("P4 Left Stick Y",	BIT_ANALOG_REL,	&DrvAnalog[13],	"p4 y-axis"		),
+	A("P4 Right Stick X",	BIT_ANALOG_REL,	&DrvAnalog[14],	"p4 rx-axis"	),
+	A("P4 Right Stick Y",	BIT_ANALOG_REL,	&DrvAnalog[15],	"p4 ry-axis"	),
+	{"P4 Analog Mode",		BIT_DIGITAL,	DrvAnalogBtn + 3,	"p4 fire 11"	},
+
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Dip A",			BIT_DIPSWITCH,	DrvDips + 0,	"dip"		},
 	{"Dip B",			BIT_DIPSWITCH,	DrvDips + 1,	"dip"		},
@@ -88,15 +104,16 @@ STDINPUTINFO(Psx)
 #define DIP_BIOS_PSP		0x01
 #define DIP_FASTBOOT		0x02
 #define DIP_CPU_FAST		0x04
-#define DIP_PAD1_ANALOG		0x10
-#define DIP_PAD2_ANALOG		0x20
+#define DIP_PAD1_ANALOG		0x10	// P2 0x20, P3 0x40, P4 0x80
 #define DIP_CARD2_OUT		0x01	// Dip B
+#define DIP_MULTITAP1		0x02	// Dip B
+#define DIP_MULTITAP2		0x04	// Dip B
 
 static struct BurnDIPInfo PsxDIPList[] =
 {
-	DIP_OFFSET(0x2b)
-	{0x00, 0xff, 0xff, 0x30, NULL						},	// both ports: DualShock
-	{0x01, 0xff, 0xff, 0x00, NULL						},
+	DIP_OFFSET(0x55)
+	{0x00, 0xff, 0xff, 0xf0, NULL						},	// all pads: DualShock
+	{0x01, 0xff, 0xff, 0x01, NULL						},
 
 	{0   , 0xfe, 0   ,    2, "BIOS"						},
 	{0x00, 0x01, 0x01, 0x00, "SCPH-1001 (v2.2, USA)"	},
@@ -110,13 +127,26 @@ static struct BurnDIPInfo PsxDIPList[] =
 	{0x00, 0x01, 0x04, 0x00, "Normal"					},
 	{0x00, 0x01, 0x04, 0x04, "Fast"						},
 
-	{0   , 0xfe, 0   ,    2, "Port 1 controller"		},
-	{0x00, 0x01, 0x10, 0x00, "Digital pad"				},
-	{0x00, 0x01, 0x10, 0x10, "DualShock (rumble, analog)"		},
+	{0   , 0xfe, 0   ,    3, "Multitap (4 players)"		},
+	{0x01, 0x01, 0x06, 0x00, "Off"						},
+	{0x01, 0x01, 0x06, 0x02, "Port 1 (most games)"		},
+	{0x01, 0x01, 0x06, 0x04, "Port 2 (P1 on port 1)"	},
 
-	{0   , 0xfe, 0   ,    2, "Port 2 controller"		},
+	{0   , 0xfe, 0   ,    2, "Player 1 controller"		},
+	{0x00, 0x01, 0x10, 0x00, "Digital pad"				},
+	{0x00, 0x01, 0x10, 0x10, "DualShock (rumble, analog)"},
+
+	{0   , 0xfe, 0   ,    2, "Player 2 controller"		},
 	{0x00, 0x01, 0x20, 0x00, "Digital pad"				},
-	{0x00, 0x01, 0x20, 0x20, "DualShock (rumble, analog)"		},
+	{0x00, 0x01, 0x20, 0x20, "DualShock (rumble, analog)"},
+
+	{0   , 0xfe, 0   ,    2, "Player 3 controller"		},
+	{0x00, 0x01, 0x40, 0x00, "Digital pad"				},
+	{0x00, 0x01, 0x40, 0x40, "DualShock (rumble, analog)"},
+
+	{0   , 0xfe, 0   ,    2, "Player 4 controller"		},
+	{0x00, 0x01, 0x80, 0x00, "Digital pad"				},
+	{0x00, 0x01, 0x80, 0x80, "DualShock (rumble, analog)"},
 
 	{0   , 0xfe, 0   ,    2, "Memory card 2"			},
 	{0x01, 0x01, 0x01, 0x00, "Inserted"					},
@@ -126,11 +156,22 @@ static struct BurnDIPInfo PsxDIPList[] =
 STDDIPINFO(Psx)
 
 // ---------------------------------------------------------------------------
-// Pads (digital / DualShock) and memory cards on SIO0
+// Pads (digital / DualShock), multitap and memory cards on SIO0
+
+struct port_state {
+	UINT8 device;		// 0 none yet, 1 pad, 2 card, 3 multitap (all pads), 0xff ignoring until deselected
+	UINT8 step;			// bytes exchanged since select
+	UINT8 player;		// device 1: whose pad
+	UINT8 tap_all;		// the next read returns all four pads
+	UINT8 tap_error;	// the read of all pads was refused
+	UINT8 tap_done;		// the last access was a complete read of all pads
+	UINT8 tap_tx[4][8];	// what the next read of all pads sends to each of them
+	UINT8 tap_rx[4][8];	// what they returned
+};
 
 struct pad_state {
-	UINT8 device;		// 0 none yet, 1 pad, 2 card, 0xff ignoring until deselected
-	UINT8 step;			// bytes exchanged since select
+	UINT8 unused;		// (keeps the savestate layout)
+	UINT8 step;			// bytes exchanged with this pad
 	UINT8 cmd;
 	UINT8 analog;		// DualShock in analog mode
 	UINT8 config;		// DualShock in configuration mode
@@ -151,26 +192,42 @@ struct card_state {
 	UINT8 data[128];
 };
 
-static pad_state pad[2];
+static port_state sio[2];
+static pad_state pad[4];	// by player
 static card_state card[2];
 
-static INT32 pad_is_dualshock(INT32 port) { return DrvDips[0] & (port ? DIP_PAD2_ANALOG : DIP_PAD1_ANALOG); }
-
-static UINT8 pad_id(INT32 port)
+// the player whose pad is in a slot (0-3 = A-D, a pad straight on a port counts as slot A), -1 = empty
+static INT32 slot_player(INT32 port, INT32 slot)
 {
-	if (pad[port].config) return 0xf3;
-	return pad[port].analog ? 0x73 : 0x41;
+	if (DrvDips[1] & DIP_MULTITAP1) {			// P1-P4 on port 1
+		return (port == 0) ? slot : -1;
+	}
+	if (DrvDips[1] & DIP_MULTITAP2) {			// P1 on port 1, P2-P4 on port 2
+		if (port == 0) return (slot == 0) ? 0 : -1;
+		return (slot < 3) ? (slot + 1) : -1;
+	}
+	return (slot == 0) ? port : -1;
 }
 
-static UINT8 stick(INT32 port, INT32 n)
+static INT32 port_has_multitap(INT32 port) { return DrvDips[1] & (port ? DIP_MULTITAP2 : DIP_MULTITAP1); }
+static INT32 player_connected(INT32 player) { return player < 2 || (DrvDips[1] & (DIP_MULTITAP1 | DIP_MULTITAP2)); }
+static INT32 pad_is_dualshock(INT32 player) { return DrvDips[0] & (DIP_PAD1_ANALOG << player); }
+
+static UINT8 pad_id(INT32 player)
 {
-	return ProcessAnalog(DrvAnalog[port * 4 + n], 0, INPUT_DEADZONE, 0x00, 0xff);
+	if (pad[player].config) return 0xf3;
+	return pad[player].analog ? 0x73 : 0x41;
+}
+
+static UINT8 stick(INT32 player, INT32 n)
+{
+	return ProcessAnalog(DrvAnalog[player * 4 + n], 0, INPUT_DEADZONE, 0x00, 0xff);
 }
 
 // reply for byte 'step' (0-based, step >= 2) of a pad exchange
-static UINT8 pad_reply(INT32 port, INT32 step, INT32 *last)
+static UINT8 pad_reply(INT32 player, INT32 step, INT32 *last)
 {
-	pad_state *p = &pad[port];
+	pad_state *p = &pad[player];
 	const INT32 words = (p->config || p->analog) ? 3 : 1;	// halfwords after 0x5a
 	const INT32 total = 3 + words * 2;					// bytes in the exchange
 
@@ -179,7 +236,7 @@ static UINT8 pad_reply(INT32 port, INT32 step, INT32 *last)
 	if (step == 2) return 0x5a;
 
 	const INT32 i = step - 3;	// data byte index
-	const UINT16 b = DrvButtons[port];
+	const UINT16 b = DrvButtons[player];
 
 	switch (p->cmd) {
 		case 0x42:
@@ -187,10 +244,10 @@ static UINT8 pad_reply(INT32 port, INT32 step, INT32 *last)
 			if (p->cmd == 0x43 && p->config) return 0x00;
 			if (i == 0) return b & 0xff;
 			if (i == 1) return b >> 8;
-			if (i == 2) return stick(port, 2);	// right X
-			if (i == 3) return stick(port, 3);	// right Y
-			if (i == 4) return stick(port, 0);	// left X
-			if (i == 5) return stick(port, 1);	// left Y
+			if (i == 2) return stick(player, 2);	// right X
+			if (i == 3) return stick(player, 3);	// right Y
+			if (i == 4) return stick(player, 0);	// left X
+			if (i == 5) return stick(player, 1);	// left Y
 			return 0xff;
 
 		case 0x45: {
@@ -223,9 +280,9 @@ static UINT8 pad_reply(INT32 port, INT32 step, INT32 *last)
 	}
 }
 
-static void pad_command_done(INT32 port)
+static void pad_command_done(INT32 player)
 {
-	pad_state *p = &pad[port];
+	pad_state *p = &pad[player];
 
 	switch (p->cmd) {
 		case 0x43:
@@ -246,19 +303,19 @@ static void pad_command_done(INT32 port)
 	}
 }
 
-static INT32 pad_rumble_mapped(INT32 port)
+static INT32 pad_rumble_mapped(INT32 player)
 {
 	for (INT32 i = 0; i < 6; i++) {
-		if (pad[port].rumble_map[i] != 0xff) return 1;
+		if (pad[player].rumble_map[i] != 0xff) return 1;
 	}
 	return 0;
 }
 
-static void pad_motor_byte(INT32 port, INT32 i, UINT8 data)
+static void pad_motor_byte(INT32 player, INT32 i, UINT8 data)
 {
-	pad_state *p = &pad[port];
+	pad_state *p = &pad[player];
 
-	if (pad_rumble_mapped(port)) {
+	if (pad_rumble_mapped(player)) {
 		// DualShock: mapped by command 0x4d
 		switch (p->rumble_map[i]) {
 			case 0x00: p->motor_small = data & 0x01; break;
@@ -279,49 +336,112 @@ static void pad_motor_byte(INT32 port, INT32 i, UINT8 data)
 	}
 }
 
-static UINT8 pad_xfer(INT32 port, UINT8 data, INT32 *ack)
+static INT32 pad_accepts(INT32 player, UINT8 cmd)
 {
-	pad_state *p = &pad[port];
+	// a digital pad only knows the read command
+	if (!pad_is_dualshock(player)) return cmd == 0x42;
+
+	// configuration commands need configuration mode (0x42 / 0x43 always work)
+	return cmd == 0x42 || cmd == 0x43 || pad[player].config;
+}
+
+// *ack = 0: the exchange is over (or refused)
+static UINT8 pad_xfer(INT32 player, UINT8 data, INT32 *ack)
+{
+	pad_state *p = &pad[player];
 	const INT32 step = p->step++;
 
 	if (step == 1) {
 		p->cmd = data;
 		memset(p->param, 0, sizeof(p->param));
 
-		// a digital pad only knows the read command
-		if (!pad_is_dualshock(port) && data != 0x42) {
-			p->device = 0xff;
-			*ack = 0;
-			return 0xff;
-		}
-		// configuration commands need configuration mode (0x42 / 0x43 always work)
-		if (data != 0x42 && data != 0x43 && !p->config) {
-			p->device = 0xff;
+		if (!pad_accepts(player, data)) {
 			*ack = 0;
 			return 0xff;
 		}
 		*ack = 1;
-		return pad_id(port);
+		return pad_id(player);
 	}
 
 	if (step >= 3 && step - 3 < 8) p->param[step - 3] = data;
 
 	// motors: the bytes sent along with a read
-	if (p->cmd == 0x42 && step >= 3 && step - 3 < 6 && pad_is_dualshock(port)) {
-		pad_motor_byte(port, step - 3, data);
+	if (p->cmd == 0x42 && step >= 3 && step - 3 < 6 && pad_is_dualshock(player)) {
+		pad_motor_byte(player, step - 3, data);
 	}
 
 	INT32 last = 0;
-	UINT8 r = pad_reply(port, step, &last);
-	if (last) pad_command_done(port);
+	UINT8 r = pad_reply(player, step, &last);
+	if (last) pad_command_done(player);
 	*ack = !last;
 	return r;
+}
+
+// Multitap, read of all four pads. A pad read with bit 0 of its third byte set
+// makes the next read return, after the multitap's ID (0x80 0x5a), 8 bytes for
+// each slot: ID, buttons and sticks, 0xff where there is nothing. The bytes sent
+// meanwhile are the commands (read, configuration, motors) the pads get in the
+// next read of this kind, if it follows directly; otherwise they get plain
+// reads. When a pad refuses its command the exchange ends after 4 bytes (this
+// is what happens every other time when a game asks for all pads on every read
+// and sends only zeros).
+static UINT8 tap_xfer(INT32 port, UINT8 data, INT32 *ack)
+{
+	port_state *s = &sio[port];
+	const INT32 step = s->step++;
+
+	*ack = 1;
+
+	if (step == 1) {
+		s->tap_error = (data != 0x42);
+		return 0x80;
+	}
+	if (step == 2) {
+		s->tap_all = data & 0x01;
+		return 0x5a;
+	}
+
+	const INT32 i = step - 3;
+
+	if (i == 0) {
+		memset(s->tap_rx, 0xff, sizeof(s->tap_rx));
+
+		for (INT32 slot = 0; slot < 4; slot++) {
+			const INT32 player = slot_player(port, slot);
+			if (player >= 0 && !pad_accepts(player, s->tap_tx[slot][0])) s->tap_error = 1;
+		}
+
+		if (s->tap_error) {
+			*ack = 0;
+			return pad_id(slot_player(port, 0));
+		}
+
+		for (INT32 slot = 0; slot < 4; slot++) {
+			const INT32 player = slot_player(port, slot);
+			if (player < 0) continue;
+
+			INT32 more = 1;
+			pad[player].step = 1;
+			for (INT32 j = 0; j < 8 && more; j++) {
+				s->tap_rx[slot][j] = pad_xfer(player, s->tap_tx[slot][j], &more);
+			}
+		}
+	}
+
+	s->tap_tx[i >> 3][i & 7] = data;
+
+	if (i == 31) {
+		s->tap_done = 1;
+		*ack = 0;
+	}
+
+	return s->tap_rx[i >> 3][i & 7];
 }
 
 static UINT8 card_xfer(INT32 port, UINT8 data, INT32 *ack)
 {
 	card_state *c = &card[port];
-	const INT32 step = pad[port].step++;
+	const INT32 step = sio[port].step++;
 	UINT8 *mem = DrvCard[port];
 
 	*ack = 1;
@@ -329,7 +449,7 @@ static UINT8 card_xfer(INT32 port, UINT8 data, INT32 *ack)
 	if (step == 1) {
 		c->cmd = data;
 		if (data != 0x52 && data != 0x57 && data != 0x53) {
-			pad[port].device = 0xff;
+			sio[port].device = 0xff;
 			*ack = 0;
 			return 0xff;
 		}
@@ -397,38 +517,69 @@ static UINT8 card_xfer(INT32 port, UINT8 data, INT32 *ack)
 
 static UINT8 sio_xfer(INT32 port, UINT8 data, INT32 *ack)
 {
-	pad_state *p = &pad[port];
+	port_state *s = &sio[port];
+	UINT8 r = 0xff;
 
 	*ack = 0;
 
-	if (p->step == 0) {
-		if (data == 0x01) {
-			p->device = 1;
-			p->step = 1;
-			*ack = 1;
-			return 0xff;
+	if (s->step == 0) {
+		s->device = 0xff;
+
+		if (data >= 0x01 && data <= 0x04) {
+			// 0x02-0x04: slots B-D of a multitap
+			const INT32 player = slot_player(port, data - 1);
+
+			if (port_has_multitap(port) && s->tap_all) {
+				s->device = 3;		// whatever the slot
+			} else if (player >= 0) {
+				s->device = 1;
+				s->player = player;
+				pad[player].step = 1;
+			}
+		} else if (data == 0x81 && !(port == 1 && (DrvDips[1] & DIP_CARD2_OUT))) {
+			s->device = 2;			// (in slot A of a multitap)
 		}
-		if (data == 0x81 && !(port == 1 && (DrvDips[1] & DIP_CARD2_OUT))) {
-			p->device = 2;
-			p->step = 1;
-			*ack = 1;
-			return 0xff;
-		}
-		p->device = 0xff;
+
+		s->step = 1;
+		*ack = (s->device != 0xff);
 		return 0xff;
 	}
 
-	switch (p->device) {
-		case 1: return pad_xfer(port, data, ack);
-		case 2: return card_xfer(port, data, ack);
+	switch (s->device) {
+		case 1:
+			// the third byte of a read, seen by the multitap
+			if (s->step == 2 && port_has_multitap(port)) s->tap_all = data & 0x01;
+			s->step++;
+			r = pad_xfer(s->player, data, ack);
+		break;
+
+		case 2:
+			return card_xfer(port, data, ack);
+
+		case 3:
+			r = tap_xfer(port, data, ack);
+		break;
 	}
-	return 0xff;
+
+	if (!*ack) s->device = 0xff;	// nothing more to send
+
+	return r;
 }
 
 static void sio_select(INT32 port, INT32 selected)
 {
-	pad[port].device = 0;
-	pad[port].step = 0;
+	port_state *s = &sio[port];
+
+	s->device = 0;
+	s->step = 0;
+
+	if (selected) {
+		if (!s->tap_done) {
+			memset(s->tap_tx, 0, sizeof(s->tap_tx));
+			for (INT32 i = 0; i < 4; i++) s->tap_tx[i][0] = 0x42;
+		}
+		s->tap_done = 0;
+	}
 }
 
 // a formatted, empty card
@@ -515,10 +666,13 @@ static INT32 DrvDoReset()
 	PsxReset();
 	PsxCdromReset();
 
+	memset(sio, 0, sizeof(sio));
 	memset(pad, 0, sizeof(pad));
-	for (INT32 i = 0; i < 2; i++) {
+	for (INT32 i = 0; i < 4; i++) {
 		memset(pad[i].rumble_map, 0xff, 6);
 		pad[i].analog = 0;		// a DualShock starts in digital mode
+	}
+	for (INT32 i = 0; i < 2; i++) {
 		card[i].flag = 0x08;
 	}
 
@@ -627,8 +781,10 @@ static INT32 PsxDrvFrame()
 	PsxCdromFrame();
 
 	{
-		for (INT32 p = 0; p < 2; p++) {
-			UINT8 *joy = p ? DrvJoy2 : DrvJoy1;
+		UINT8 *joys[4] = { DrvJoy1, DrvJoy2, DrvJoy3, DrvJoy4 };
+
+		for (INT32 p = 0; p < 4; p++) {
+			UINT8 *joy = joys[p];
 			UINT16 b = 0xffff;
 			for (INT32 i = 0; i < 16; i++) b ^= (joy[i] & 1) << i;
 			if (!pad_is_dualshock(p)) b |= 0x0006;	// no L3 / R3 on a digital pad
@@ -639,6 +795,8 @@ static INT32 PsxDrvFrame()
 				pad[p].analog ^= 1;
 			}
 			DrvAnalogBtnPrev[p] = DrvAnalogBtn[p];
+
+			if (!player_connected(p)) continue;	// (could share a joystick with P1 / P2, leave its motors alone)
 
 			// rumble, refreshed every frame: large motor = strong, small motor = weak
 			if (pad_is_dualshock(p)) {
@@ -679,9 +837,8 @@ static INT32 PsxDrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_NVRAM) {
-		for (INT32 i = 0; i < 2; i++) {
-			ScanVar(DrvCard[i], CARD_SIZE, (char*)(i ? "Memory Card 2" : "Memory Card 1"));
-		}
+		ScanVar(DrvCard[0], CARD_SIZE, "Memory Card 1");
+		if (!(DrvDips[1] & DIP_CARD2_OUT)) ScanVar(DrvCard[1], CARD_SIZE, "Memory Card 2");
 	}
 
 	if (nAction & ACB_DRIVER_DATA) {
@@ -692,6 +849,7 @@ static INT32 PsxDrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(card);
 		SCAN_VAR(nBiosInUse);
 		SCAN_VAR(DrvAnalogBtnPrev);
+		SCAN_VAR(sio);
 	}
 
 	if (nAction & ACB_WRITE) {
@@ -719,7 +877,7 @@ struct BurnDriver BurnDrvPsx = {
 	"psx", NULL, NULL, NULL, "1994",
 	"Sony PlayStation\0", "System - media selected separately", "Sony", "PlayStation",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_BOARDROM, 2, HARDWARE_SONY_PSX_CONSOLE, GBF_BIOS, 0,
+	BDF_GAME_WORKING | BDF_BOARDROM, 4, HARDWARE_SONY_PSX_CONSOLE, GBF_BIOS, 0,
 	NULL, psxRomInfo, psxRomName, NULL, NULL, NULL, NULL, PsxInputInfo, PsxDIPInfo,
 	PsxDrvInit, PsxDrvExit, PsxDrvFrame, PsxDrvDraw, PsxDrvScan, &DrvRecalc, 0x8000,
 	640, 480, 4, 3

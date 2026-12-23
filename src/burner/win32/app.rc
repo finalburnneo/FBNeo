@@ -70,8 +70,7 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     DEFPUSHBUTTON   "OK",IDCANCEL,228,225,50,14
     GROUPBOX        "", IDC_STATIC, 3, 0, 277, 220
-    CTEXT           "Double-click an input to change its mapping, Check the macro to auto-fire",IDC_STATIC,7,7,201,15,SS_CENTERIMAGE
-    PUSHBUTTON      "Input macros...",IDC_INPD_MACROS,212,7,62,14
+    CTEXT           "Double-click an input to change its mapping, Check the macro to auto-fire",IDC_STATIC,7,7,265,15,SS_CENTERIMAGE
     CONTROL         "List1",IDC_INPD_LIST,"SysListView32",LVS_REPORT | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP, 9, 24, 265, 128
 
     CONTROL         "", IDC_STATIC, "Static", SS_SUNKEN, 9, 156, 265, 58
@@ -79,7 +78,6 @@ BEGIN
     COMBOBOX        IDC_INPD_GI,15,177,81,33,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     COMBOBOX        IDC_INPD_PCI,101,177,81,33,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     COMBOBOX        IDC_INPD_ANALOG,187,177,81,33,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-//  PUSHBUTTON      "Macro...",IDC_INPD_NEWMACRO,15,194,52,14
     PUSHBUTTON      "Save preset",IDC_INPD_SAVE_AS_PRESET,15,194,81,14
     PUSHBUTTON      "Make default",IDC_INPD_DEFAULT,101,194,81,14
     PUSHBUTTON      "Use preset",IDC_INPD_USE,187,194,81,14

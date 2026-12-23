@@ -95,6 +95,7 @@ void   PsxGpuDrawDirect(UINT8 *pDest, INT32 nPitch, INT32 nBpp, INT32 nWidth, IN
 void   PsxGpuSetThreaded(INT32 enable);
 INT32  PsxGpuGetThreaded();
 INT32  PsxGpuDisplayEnabled();
+INT32  PsxGpuIsPal();					// the video standard the GPU is set to (GP1 08h bit 3): 1 = PAL
 // PsxGpuSetSnapLeft(1): show the picture from the left edge of the output,
 // ignoring where the horizontal display range (GP1 06h) would put it (a game
 // that starts its lines a little late then has no black border on the left).

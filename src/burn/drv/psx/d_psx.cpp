@@ -6,9 +6,11 @@
 // four with a multitap (DIP), and two memory cards (kept as the game's NVRAM,
 // shared by the discs of a multi-disc game).
 //
-// BIOS (DIP): SCPH-1001 (v2.2, USA) or the PSP's PlayStation BIOS (v4.5, Japan).
-// The drive reports every disc as one of the BIOS's own region, so discs of
-// any region boot.
+// BIOS (DIP): SCPH-1001 (v2.2, USA), SCPH-5502 (v3.0, Europe / Oceania) or the
+// PSP's PlayStation BIOS (v4.5, Japan). The drive reports every disc as one of
+// the BIOS's own region, so discs of any region boot. The video timing follows
+// the standard the GPU is set to, as on the real console: 50Hz when the BIOS
+// or the game picks PAL, 60Hz for NTSC.
 
 #include "tiles_generic.h"
 #include "psx_intf.h"
@@ -18,13 +20,15 @@
 static UINT8 *AllMem;
 static UINT8 *MemEnd;
 static UINT8 *DrvBios;			// the BIOS in use (the CPU core reads it in place)
-static UINT8 *DrvBiosSlot[2];	// as loaded: SCPH-1001, PSP
+static UINT8 *DrvBiosSlot[3];	// as loaded: SCPH-1001, PSP, SCPH-5502
 static UINT8 *DrvCard[2];		// memory cards, 128KB each
 static UINT32 *DrvPalette;
 
 static UINT8 DrvRecalc;
-static INT32 bBiosLoaded[2];
+static INT32 bBiosLoaded[3];
 static INT32 nBiosInUse;
+static const INT32 nBiosRegion[3] = { 'A', 'I', 'E' };	// what the drive reports with each BIOS
+static INT32 nPalTiming;		// frames timed for PAL (50Hz, 314 lines)
 
 static UINT8 DrvJoy1[16];
 static UINT8 DrvJoy2[16];
@@ -101,7 +105,9 @@ static struct BurnInputInfo PsxInputList[] = {
 
 STDINPUTINFO(Psx)
 
+#define DIP_BIOS_MASK		0x09
 #define DIP_BIOS_PSP		0x01
+#define DIP_BIOS_EUROPE		0x08
 #define DIP_FASTBOOT		0x02
 #define DIP_CPU_FAST		0x04
 #define DIP_PAD1_ANALOG		0x10	// P2 0x20, P3 0x40, P4 0x80
@@ -115,9 +121,10 @@ static struct BurnDIPInfo PsxDIPList[] =
 	{0x00, 0xff, 0xff, 0xf0, NULL						},	// all pads: DualShock
 	{0x01, 0xff, 0xff, 0x01, NULL						},
 
-	{0   , 0xfe, 0   ,    2, "BIOS"						},
-	{0x00, 0x01, 0x01, 0x00, "SCPH-1001 (v2.2, USA)"	},
-	{0x00, 0x01, 0x01, 0x01, "PSP (v4.5, Japan, enhanced)"},
+	{0   , 0xfe, 0   ,    3, "BIOS"						},
+	{0x00, 0x01, 0x09, 0x00, "SCPH-1001 (v2.2, USA)"	},
+	{0x00, 0x01, 0x09, 0x08, "SCPH-5502 (v3.0, Europe / Oceania)"},
+	{0x00, 0x01, 0x09, 0x01, "PSP (v4.5, Japan, enhanced)"},
 
 	{0   , 0xfe, 0   ,    2, "Skip the BIOS intro"		},
 	{0x00, 0x01, 0x02, 0x00, "Off"						},
@@ -616,6 +623,7 @@ static INT32 MemIndex()
 	DrvBios			= Next; Next += 0x080000;
 	DrvBiosSlot[0]	= Next; Next += 0x080000;
 	DrvBiosSlot[1]	= Next; Next += 0x080000;
+	DrvBiosSlot[2]	= Next; Next += 0x080000;
 	DrvCard[0]		= Next; Next += CARD_SIZE;
 	DrvCard[1]		= Next; Next += CARD_SIZE;
 	DrvPalette		= (UINT32*)Next; Next += 96 * sizeof(UINT32);
@@ -627,8 +635,13 @@ static INT32 MemIndex()
 
 static void select_bios()
 {
-	INT32 want = (DrvDips[0] & DIP_BIOS_PSP) ? 1 : 0;
-	if (!bBiosLoaded[want]) want ^= 1;
+	INT32 want = 0;
+	switch (DrvDips[0] & DIP_BIOS_MASK) {
+		case DIP_BIOS_PSP:		want = 1; break;
+		case DIP_BIOS_EUROPE:	want = 2; break;
+	}
+	// not in the romset: the first one that is
+	for (INT32 i = 0; i < 3 && !bBiosLoaded[want]; i++) want = i;
 
 	nBiosInUse = want;
 	memcpy(DrvBios, DrvBiosSlot[want], 0x80000);
@@ -644,7 +657,7 @@ static void select_bios()
 		}
 	}
 
-	PsxCdromSetRegion(nBiosInUse ? 'I' : 'A');
+	PsxCdromSetRegion(nBiosRegion[nBiosInUse]);
 }
 
 static INT32 cpu_hz()
@@ -685,7 +698,8 @@ static INT32 PsxDrvInit()
 
 	bBiosLoaded[0] = BurnLoadRom(DrvBiosSlot[0], 0, 1) == 0;
 	bBiosLoaded[1] = BurnLoadRom(DrvBiosSlot[1], 1, 1) == 0;
-	if (!bBiosLoaded[0] && !bBiosLoaded[1]) return 1;
+	bBiosLoaded[2] = BurnLoadRom(DrvBiosSlot[2], 2, 1) == 0;
+	if (!bBiosLoaded[0] && !bBiosLoaded[1] && !bBiosLoaded[2]) return 1;
 
 	card_format(DrvCard[0]);
 	card_format(DrvCard[1]);
@@ -699,6 +713,7 @@ static INT32 PsxDrvInit()
 
 	GenericTilesInit();
 
+	nPalTiming = 0;
 	BurnSetRefreshRate(59.826);
 
 	DrvDoReset();
@@ -807,18 +822,33 @@ static INT32 PsxDrvFrame()
 		}
 	}
 
-	const double fps = 59.826;
-	INT32 nInterleave = 263;
+	// the video standard the GPU was set to (by the BIOS or the game) times the frame.
+	// Reinitialise() rebuilds the frontend's video at once, so the frame buffer we
+	// were given is gone: nothing is drawn into it this frame. Its sound follows
+	// later, and until then pBurnSoundOut only holds a frame of the old length:
+	// nBurnSoundLen keeps that length, the frontend sets the new one.
+	INT32 bSkipDraw = 0;
+	if (nPalTiming != PsxGpuIsPal()) {
+		nPalTiming = PsxGpuIsPal();
+		const INT32 nSoundLen = nBurnSoundLen;
+		BurnSetRefreshRate(nPalTiming ? 49.761 : 59.826);
+		nBurnSoundLen = nSoundLen;
+		Reinitialise();
+		bSkipDraw = 1;
+	}
+
+	const double fps = nPalTiming ? 49.761 : 59.826;
+	INT32 nInterleave = nPalTiming ? 314 : 263;
 	INT32 nCyclesTotal[1] = { (INT32)(nCpuHzInUse / fps) };
 	INT32 nCyclesDone[1] = { 0 };
-	INT32 vblank_line = 240;
+	INT32 vblank_line = nPalTiming ? 288 : 240;
 
 	PsxSetFrameTiming(nCyclesTotal[0], nInterleave);
 
 	for (INT32 i = 0; i < nInterleave; i++)
 	{
 		if (i == vblank_line) {
-			if (pBurnDraw) PsxDrvDraw();
+			if (pBurnDraw && !bSkipDraw) PsxDrvDraw();
 			PsxVblank();
 		}
 
@@ -857,7 +887,7 @@ static INT32 PsxDrvScan(INT32 nAction, INT32 *pnMin)
 		if (bBiosLoaded[nBiosInUse]) {
 			memcpy(DrvBios, DrvBiosSlot[nBiosInUse], 0x80000);
 		}
-		PsxCdromSetRegion(nBiosInUse ? 'I' : 'A');
+		PsxCdromSetRegion(nBiosRegion[nBiosInUse]);
 	}
 
 	return 0;
@@ -868,6 +898,7 @@ static INT32 PsxDrvScan(INT32 nAction, INT32 *pnMin)
 static struct BurnRomInfo psxRomDesc[] = {
 	{ "scph1001.bin",		0x080000, 0x37157331, BRF_BIOS | BRF_PRG | BRF_OPT },	// SCPH-1001, v2.2 12/04/95 A
 	{ "psxonpsp660.bin",	0x080000, 0x5660f34f, BRF_BIOS | BRF_PRG | BRF_OPT },	// PSP firmware 6.60, v4.5 05/25/00 J
+	{ "scph5502.bin",		0x080000, 0xd786f0b9, BRF_BIOS | BRF_PRG | BRF_OPT },	// SCPH-5502, v3.0 01/06/97 E
 };
 
 STD_ROM_PICK(psx)

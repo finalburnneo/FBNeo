@@ -688,7 +688,9 @@ static UINT32 gpu_packet_cost(const UINT32 *ram32, UINT32 addr, INT32 size)
 			else if (sz == 2) w = h = 8;
 			else if (sz == 3) w = h = 16;
 			if (w && h) {
-				const INT32 x = gpu_sx(PW(1)), y = gpu_sy(PW(1));
+				// (its position wraps to 11 bits with the offset added, unlike a polygon's)
+				const INT32 x = gpu_sx(gpu_sx(PW(1)) + cpu.dma2_ofs[0]) - cpu.dma2_ofs[0];
+				const INT32 y = gpu_sx(gpu_sy(PW(1)) + cpu.dma2_ofs[1]) - cpu.dma2_ofs[1];
 				const INT32 semi = (c >> 1) & 1;
 				px = (gpu_clipped_area(x, y, x + w - 1, y + h - 1) * (gpu_console_fill ? (tex ? 4 : (semi ? 3 : 2)) : (2 + tex + semi))) >> 2;
 			}

@@ -1004,6 +1004,11 @@ INT32 PsxGpuDisplayEnabled()
 	return (gpu.status & (1 << 23)) ? 0 : 1;
 }
 
+INT32 PsxGpuIsPal()
+{
+	return (gpu.status >> 20) & 1;
+}
+
 // visible area placement for the current display mode, shared by both outputs
 struct disp_layout {
 	INT32 top, lines, sy, left, cols, sx, rgb24, enabled;

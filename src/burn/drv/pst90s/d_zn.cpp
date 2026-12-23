@@ -9071,8 +9071,8 @@ ZN_DIPINFO(Znt2pGnZnt2p00, Znt2p, GnZnt2p00)
 ZN_DIPINFO(Znt2pGnZnt2p11, Znt2p, GnZnt2p11)
 ZN_DIPINFO(GobyrcGnZnt2p00, Gobyrc, GnZnt2p00)
 ZN_DIPINFO(RaystormGnAerofgts31, Raystorm, GnAerofgts31)
-ZN_DIPINFO(Znt2pGnZnt2p31, Znt2p, GnZnt2p31)
-ZN_DIPINFO(RaystormGnZnt2p31, Raystorm, GnZnt2p31)
+//ZN_DIPINFO(Znt2pGnZnt2p31, Znt2p, GnZnt2p31)
+//ZN_DIPINFO(RaystormGnZnt2p31, Raystorm, GnZnt2p31)
 
 // Chaos Heat (V2.09O 1998/10/02 17:00)
 

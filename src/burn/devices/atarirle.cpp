@@ -308,7 +308,7 @@ int atarirle_init(int map, const struct atarirle_desc *desc, UINT8 *rombase, INT
 
 	mo->rombase       = base;
 	mo->romlength     = romsize;
-	mo->objectcount   = count_objects(base, mo->romlength);
+	mo->objectcount   = count_objects(base, mo->romlength / 2);
 
 	mo->cliprect.nMinx = 0;
 	mo->cliprect.nMaxx = nScreenWidth;
@@ -318,7 +318,7 @@ int atarirle_init(int map, const struct atarirle_desc *desc, UINT8 *rombase, INT
 	if (desc->rightclip)
 	{
 		mo->cliprect.nMinx = desc->leftclip;
-		mo->cliprect.nMaxx = desc->rightclip;
+		mo->cliprect.nMaxx = desc->rightclip + 1; // rightclip is inclusive, clip_struct isn't
 	}
 
 	/* compute the checksums */
@@ -447,8 +447,8 @@ void atarirle_control_w(int map, UINT8 bits, INT32 scanline)
 		/* compute the top and bottom of the rect */
 		if (mo->partial_scanline + 1 > cliprect.nMiny)
 			cliprect.nMiny = mo->partial_scanline + 1;
-		if (scanline < cliprect.nMaxy)
-			cliprect.nMaxy = scanline;
+		if (scanline + 1 < cliprect.nMaxy)
+			cliprect.nMaxy = scanline + 1;
 
 		//bprintf(0, _T("  partial erase %d-%d (frame %d)\n"), cliprect.nMiny, cliprect.nMaxy, (oldbits & ATARIRLE_CONTROL_FRAME) >> 2);
 
@@ -701,7 +701,7 @@ static void prescan_rle(const struct atarirle_data *mo, int which)
 	rledata->data = base = (UINT16 *)&mo->rombase[offset];
 
 	/* make sure it's valid */
-	if (offset < which * 4 || offset >= mo->romlength)
+	if (offset < which * 4 || offset >= mo->romlength / 2)
 	{
 		memset(rledata, 0, sizeof(atarirle_info));
 		return;
@@ -1057,7 +1057,7 @@ void draw_rle_zoom(UINT16 *bitmap, const struct atarirle_info *gfx,
 
 	/* right edge clip */
 	if (ex >= clip->nMaxx)
-		ex = clip->nMaxx, xclipped = 1;
+		ex = clip->nMaxx - 1, xclipped = 1;
 	else if (ex < clip->nMinx)
 		return;
 
@@ -1072,7 +1072,7 @@ void draw_rle_zoom(UINT16 *bitmap, const struct atarirle_info *gfx,
 
 	/* bottom edge clip */
 	if (ey >= clip->nMaxy)
-		ey = clip->nMaxy;
+		ey = clip->nMaxy - 1;
 	else if (ey < clip->nMiny)
 		return;
 
@@ -1246,7 +1246,7 @@ void draw_rle_zoom_hflip(UINT16 *bitmap, const struct atarirle_info *gfx,
 
 	/* right edge clip */
 	if (ex >= clip->nMaxx)
-		pixels_to_skip = ex - clip->nMaxx, xclipped = 1;
+		pixels_to_skip = ex - (clip->nMaxx - 1), xclipped = 1;
 	else if (ex < clip->nMinx)
 		return;
 
@@ -1261,7 +1261,7 @@ void draw_rle_zoom_hflip(UINT16 *bitmap, const struct atarirle_info *gfx,
 
 	/* bottom edge clip */
 	if (ey >= clip->nMaxy)
-		ey = clip->nMaxy;
+		ey = clip->nMaxy - 1;
 	else if (ey < clip->nMiny)
 		return;
 

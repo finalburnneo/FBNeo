@@ -7,7 +7,7 @@ alldir	= 	burn burn/devices burn/snd burn/drv burn/drv/atari burn/drv/capcom bur
 			cpu/drc/core cpu/drc/backend cpu/drc/backend/irinterp cpu/drc/backend/x64 cpu/drc/runtime cpu/drc/test cpu/drc/frontends/mips3 \
 			dep/libs/dr_libs dep/libs/stb_vorbis dep/libs/r8brain dep/libs/r8brain/fft dep/libs/libchdr dep/libs/libchdr/include dep/libs/lzma dep/libs/lzma/include dep/libs/zstd dep/libs/plutosvg
 
-drvsrc	= 	d_akkaarrh.o d_arcadecl.o d_atari2600.o d_atarig1.o d_atarisy1.o d_atarisy2.o d_badlands.o d_batman.o d_blstroid.o d_eprom.o d_gauntlet.o d_klax.o d_liberatr.o d_marblmd2.o d_missile.o d_offtwall.o d_rampart.o \
+drvsrc	= 	d_akkaarrh.o d_arcadecl.o d_atari2600.o d_atarig1.o d_atarigt.o d_atarisy1.o d_atarisy2.o d_badlands.o d_batman.o d_blstroid.o d_eprom.o d_gauntlet.o d_klax.o d_liberatr.o d_marblmd2.o d_missile.o d_offtwall.o d_rampart.o \
 			d_relief.o d_shuuz.o d_skullxbo.o d_thunderj.o d_toobin.o d_tunhunt.o d_vindictr.o d_xybots.o \
 			\
 			d_cv1k.o d_dodonpachi.o d_donpachi.o d_esprade.o d_feversos.o d_gaia.o d_guwange.o d_hotdogst.o d_korokoro.o d_mazinger.o d_metmqstr.o d_pwrinst2.o \
@@ -116,7 +116,7 @@ depobj	= 	burn.o burn_artwork.o plutosvg_all.o burn_bitmap.o burn_gun.o burn_led
 			tms9928a.o watchdog.o x2212.o \
 			\
 			asteroids.o astrocde_snd.o ay8910.o beep.o burn_y8950.o burn_ym2151.o burn_ym2203.o burn_ym2413.o burn_ym2608.o burn_ym2610.o burn_ym2612.o burn_md2612.o \
-			burn_ymfm.o burn_ym3526.o burn_ym3812.o burn_ymf262.o burn_ymf271.o burn_ymf278b.o bzone.o c6280.o cem3394.o dac.o digitalk.o es5506.o es8712.o exidy440_snd.o flower.o flt_rc.o fm.o fmopl.o ym2612.o gaelco.o hc55516.o \
+			burn_ymfm.o burn_ym3526.o burn_ym3812.o burn_ymf262.o burn_ymf271.o burn_ymf278b.o bzone.o c6280.o cage.o cem3394.o dac.o digitalk.o es5506.o es8712.o exidy440_snd.o flower.o flt_rc.o fm.o fmopl.o ym2612.o gaelco.o hc55516.o \
 			i5000.o ics2115.o iremga20.o k005289.o k007232.o k051649.o k053260.o k054539.o llander.o mpeg_audio.o msm5205.o msm5232.o msm6295.o multipcm.o namco_snd.o c140.o c352.o nes_apu.o taito_zoom.o \
 			t6w28.o tiamc1_snd.o timeplt_snd.o tms5110.o tms5220.o tms36xx.o phoenixsound.o pleiadssound.o pokey.o rax.o redbaron.o rf5c68.o s14001a.o saa1099.o samples.o burn_ost.o scsp.o segapcm.o sn76477.o sn76496.o \
 			upd7759.o vlm5030.o votrax.o wiping.o x1010.o ym2151.o ym2413.o ymdeltat.o ymf262.o ymf271.o ymf278b.o ymz280b.o ymz770.o zsg2.o rpp324.o snk6502_sound.o sp0250.o sp0256.o \

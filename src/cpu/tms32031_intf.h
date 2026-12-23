@@ -8,11 +8,20 @@
 #define TMS32031_IRQ2		2
 #define TMS32031_IRQ3		3
 
+// on-chip peripheral interrupts, for drivers that emulate the peripherals
+#define TMS32031_XINT0		4
+#define TMS32031_RINT0		5
+#define TMS32031_TINT0		8
+#define TMS32031_TINT1		9
+#define TMS32031_DINT0		10
+
 void tms32031Init();
 void tms32031Exit();
 void tms32031Reset();
 
 // microcomputer/boot loader mode (the boot loader is run when the core comes out of reset)
+// the boot table is read from 0x001000 (IRQ0 or no irq), 0x400000 (IRQ1) or 0xfff000 (IRQ2),
+// depending on the irq line that is asserted at that time
 void tms32031SetMCBL(INT32 nMode);
 
 // reset line: a core held in reset only burns cycles, it is reset when released
@@ -35,6 +44,17 @@ void tms32031SetIRQLine(INT32 nLine, INT32 nState);
 void tms32031MapMemory(UINT32 *pMemory, UINT32 nStart, UINT32 nEnd, INT32 nType);
 void tms32031SetReadHandler(UINT32 (*pHandler)(UINT32));
 void tms32031SetWriteHandler(void (*pHandler)(UINT32, UINT32));
+
+// on-chip peripheral registers (DMA, timers, serial port: 0x808000-0x8080ff, except for
+// the bus control register at 0x808064, which is always handled by the core)
+void tms32031SetPeripheralHandlers(UINT32 (*pRead)(UINT32), void (*pWrite)(UINT32, UINT32));
+
+// IOF register (XF0/XF1 pins)
+UINT32 tms32031GetIOF();
+void tms32031SetIOF(UINT32 nData);
+
+// burn cycles off the current timeslice, for idle loop speedups
+void tms32031EatCycles(INT32 nCycles);
 
 void tms32031SetIackCallback(void (*pCallback)(UINT32 nAddress, INT32 nState));
 void tms32031SetXFCallback(void (*pCallback)(INT32 nPin, INT32 nState));

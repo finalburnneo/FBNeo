@@ -132,6 +132,8 @@ static UINT16 (*cpu_read_word)(UINT32);
 static UINT8 (*cpu_read_byte)(UINT32);
 #endif
 
+static INT32 cupsoc_mode = 0; // Seibu Cup Soccer variant (COP-D1), see seibu_cop_set_cupsoc()
+
 static INT32 host_endian = 0;
 static INT32 byte_endian_val = 0;
 static INT32 word_endian_val = 0;
@@ -227,10 +229,20 @@ static UINT8 cop_read_byte(UINT32 offset)
 	return cpu_read_byte(offset ^ byte_endian_val);
 }
 
-static void execute_0205(INT32 offset, UINT16 )
+// 16.16 multiply by the constant in the COP ROM address registers (0x446/0x448)
+static UINT32 cop_fixmul1616(UINT32 a)
 {
-	INT32 ppos =        cpu_read_long(cop_regs[0] + 0x04 + offset * 4);
-	INT32 npos = ppos + cpu_read_long(cop_regs[0] + 0x10 + offset * 4);
+	INT32 b = (INT32)((cop_rom_addr_hi << 16) | cop_rom_addr_lo);
+
+	return (UINT32)(((INT64)(INT32)a * (INT64)b) >> 16);
+}
+
+static void execute_0205(INT32 offset, UINT16 data)
+{
+	INT32 ppos = cpu_read_long(cop_regs[0] + 0x04 + offset * 4);
+	INT32 vel  = cpu_read_long(cop_regs[0] + 0x10 + offset * 4);
+	// bit 0 of the trigger is the sign (as 0904/0905), cupsoc uses 0204 to undo a step
+	INT32 npos = (!cupsoc_mode || (data & 1)) ? (ppos + vel) : (ppos - vel);
 	INT32 delta = (npos >> 16) - (ppos >> 16);
 
 	cpu_write_long(cop_regs[0] + 4 + offset * 4, npos);
@@ -263,12 +275,19 @@ static void LEGACY_execute_130e_cupsoc(INT32 , UINT16 data)
 			cop_angle += 0x80;
 
 		cop_angle &= 0xff;
+
+		// the flag is based on the integer (pixel) part of the delta
+		if (cupsoc_mode && !(dx >> 16))
+			cop_status |= 0x8000;
 	}
 
 	LEGACY_r0 = dy;
 	LEGACY_r1 = dx;
 
-	if (data & 0x80)
+	// trigger bits 7-9 are the sequence length - 1. 118e only loads dx/dy, 130e calculates the angle, 138e also stores it
+	INT32 store_angle = (cupsoc_mode) ? (((data >> 7) & 7) == 7) : (data & 0x80);
+
+	if (store_angle)
 		cop_write_byte(cop_regs[0] + (0x34), cop_angle);
 }
 
@@ -349,6 +368,18 @@ static void execute_3b30(INT32 , UINT16 data)
 		cop_write_word(cop_regs[0] + (data & 0x200 ? 0x3a : 0x38), cop_dist);
 }
 
+// same as above, but uses the dx/dy latched by the last angle command
+static void execute_3b30_cupsoc(INT32 , UINT16 data)
+{
+	INT32 dy = LEGACY_r0 >> 16;
+	INT32 dx = LEGACY_r1 >> 16;
+
+	cop_dist = (UINT16)sqrt((double)dx*dx + (double)dy*dy);
+
+	if (data & 0x0080)
+		cop_write_word(cop_regs[0] + (data & 0x200 ? 0x3a : 0x38), cop_dist);
+}
+
 static void execute_42c2(INT32 , UINT16 )
 {
 	INT32 div = cop_read_word(cop_regs[0] + (0x36));
@@ -377,6 +408,16 @@ static void execute_4aa0(INT32 , UINT16 )
 	cop_status = 7;
 
 	cpu_write_word(cop_regs[0] + (0x36), (cop_dist << (5 - cop_scale)) / div);
+}
+
+static void execute_5105_cupsoc(INT32 offset, UINT16 )
+{
+	cpu_write_long(cop_regs[0] + 0x04 + offset * 4, cop_fixmul1616(cpu_read_long(cop_regs[0] + offset * 4)));
+}
+
+static void execute_5905_cupsoc(INT32 offset, UINT16 )
+{
+	cpu_write_long(cop_regs[1] + 0x04 + offset * 4, cop_fixmul1616(cpu_read_long(cop_regs[2] + 0x10 + offset * 4)));
 }
 
 static void execute_5205(INT32 , UINT16 )
@@ -464,7 +505,7 @@ static void LEGACY_execute_6200(INT32 , UINT16 ) // this is for cupsoc, differen
 
 	cop_write_word(cop_regs[primary_reg], flags);
 
-	if (!host_endian)
+	if (!host_endian || cupsoc_mode) // cupsoc keeps the facing direction in the adjacent byte
 		cop_write_byte(cop_regs[primary_reg] + primary_offset, angle);
 	else // angle is a byte, but grainbow (cave mid-boss) is only happy with write-word, could be more endian weirdness, or it always writes a word?
 		cop_write_word(cop_regs[primary_reg] + primary_offset, angle);
@@ -690,6 +731,51 @@ static void LEGACY_execute_e30e(INT32 , UINT16 data)
 		cop_write_byte(cop_regs[0] + 0x34, cop_angle);
 }
 
+static void execute_e30e_cupsoc(INT32 , UINT16 data)
+{
+	INT32 dy = cpu_read_long(cop_regs[2] + 4) - cpu_read_long(cop_regs[0] + 4);
+	INT32 dx = cpu_read_long(cop_regs[2] + 8) - cpu_read_long(cop_regs[0] + 8);
+
+	cop_status = 7;
+
+	if (!dx) {
+		cop_status |= 0x8000;
+		cop_angle = 0;
+	}
+	else
+	{
+		cop_angle = (int)(atan(double(dy) / double(dx)) * 128.0 / M_PI);
+		if (dx < 0)
+			cop_angle += 0x80;
+
+		cop_angle &= 0xff;
+	}
+
+	LEGACY_r0 = dy;
+	LEGACY_r1 = dx;
+
+	// e18e only loads dx/dy, e30e calculates the angle, e38e also stores it
+	if (((data >> 7) & 7) == 7)
+		cop_write_byte(cop_regs[0] + 0x34, cop_angle);
+}
+
+// player's target position, relative to the ball
+static void execute_d104_cupsoc(INT32 offset, UINT16 )
+{
+	UINT32 org = cpu_read_long(cop_regs[3] + offset * 4);
+	UINT32 src = cpu_read_long(cop_regs[2] + 0x04 + offset * 4);
+
+	cpu_write_long(cop_regs[1] + 0x04 + offset * 4, cop_fixmul1616(src - org));
+}
+
+// scale the velocity in place
+static void execute_f105_cupsoc(INT32 offset, UINT16 )
+{
+	UINT32 address = cop_regs[0] + 0x10 + offset * 4;
+
+	cpu_write_long(address, cop_fixmul1616(cpu_read_long(address)));
+}
+
 static void execute_f205(INT32 , UINT16 )
 {
 	cpu_write_long(cop_regs[2], cpu_read_long(cop_regs[0]+4));
@@ -792,6 +878,12 @@ static void LEGACY_cop_cmd_write(INT32 offset, UINT16 data)
 		return;
 	}
 
+	if (cupsoc_mode && check_command_matches(command, 0x984, 0xaa4, 0xd82, 0xaa2, 0x39c, 0xb9c, 0xb9c, 0xa9a, 5, 0xbf7f))
+	{
+		LEGACY_execute_130e_cupsoc(offset, data); // 330e / 338e
+		return;
+	}
+
 	if (check_command_matches(command, 0x984, 0xaa4, 0xd82, 0xaa2, 0x39b, 0xb9a, 0xb9a, 0xb9a, 5, 0xbf7f))
 	{
 		execute_130e(offset, data, true);
@@ -800,7 +892,10 @@ static void LEGACY_cop_cmd_write(INT32 offset, UINT16 data)
 
 	if (check_command_matches(command, 0xf9c, 0xb9c, 0xb9c, 0xb9c, 0xb9c, 0xb9c, 0xb9c, 0x99c, 4, 0x007f))
 	{
-		execute_3b30(offset, data);
+		if (cupsoc_mode)
+			execute_3b30_cupsoc(offset, data);
+		else
+			execute_3b30(offset, data);
 		return;
 	}
 
@@ -866,29 +961,34 @@ static void LEGACY_cop_cmd_write(INT32 offset, UINT16 data)
 
 	if (check_command_matches(command, 0x984, 0xac4, 0xd82, 0xac2, 0x39b, 0xb9a, 0xb9a, 0xa9a, 5, 0xb07f))
 	{
-		LEGACY_execute_e30e(offset, data);
+		if (cupsoc_mode)
+			execute_e30e_cupsoc(offset, data);
+		else
+			LEGACY_execute_e30e(offset, data);
 		return;
 	}
 
 	if (check_command_matches(command, 0xac2, 0x9e0, 0x0a2, 0x000, 0x000, 0x000, 0x000, 0x000, 5, 0xfffb))
 	{
-	//	LEGACY_execute_d104(offset, data);
+		if (cupsoc_mode) execute_d104_cupsoc(offset, data);
 		return;
 	}
 
 	if (check_command_matches(command, 0xa80, 0x984, 0x082, 0x000, 0x000, 0x000, 0x000, 0x000, 5, 0xfefb))
 	{
+		if (cupsoc_mode) execute_5105_cupsoc(offset, data);
 		return;
 	}
 
 	if (check_command_matches(command, 0x9c8, 0xa84, 0x0a2, 0x000, 0x000, 0x000, 0x000, 0x000, 5, 0xfffb))
 	{
+		if (cupsoc_mode) execute_5905_cupsoc(offset, data);
 		return;
 	}
 
 	if (check_command_matches(command, 0xa88, 0x994, 0x088, 0x000, 0x000, 0x000, 0x000, 0x000, 5, 0xfefb))
 	{
-	//	execute_f105(offset,data);
+		if (cupsoc_mode) execute_f105_cupsoc(offset, data);
 		return;
 	}
 }
@@ -1240,6 +1340,38 @@ static void dma_zsorting(UINT16 sort_size)
 	}
 }
 
+// stable sort. the game writes the number of entries - 1, and the sorting key is
+// the signed word at the long-aligned address.
+static void dma_zsorting_cupsoc(UINT16 data)
+{
+	INT32 count = data + 1;
+
+	for (INT32 i = 1; i < count; i++)
+	{
+		UINT16 val = cpu_read_word(cop_sort_lookup + i * 2);
+		INT16 key = cpu_read_word((cop_sort_ram_addr + val) & ~3);
+		INT32 j = i - 1;
+
+		for (; j >= 0; j--)
+		{
+			UINT16 val2 = cpu_read_word(cop_sort_lookup + j * 2);
+			INT16 key2 = cpu_read_word((cop_sort_ram_addr + val2) & ~3);
+
+			if (cop_sort_param == 2) {
+				if (key2 >= key) break;
+			} else if (cop_sort_param == 1) {
+				if (key2 <= key) break;
+			} else {
+				break;
+			}
+
+			cpu_write_word(cop_sort_lookup + (j + 1) * 2, val2);
+		}
+
+		cpu_write_word(cop_sort_lookup + (j + 1) * 2, val);
+	}
+}
+
 static void bcd_update()
 {
 	UINT32 val = cop_itoa;
@@ -1472,7 +1604,10 @@ void seibu_cop_write(UINT16 offset, UINT16 data)
 		return;
 
 		case 0x2fe:
-			dma_zsorting(data);
+			if (cupsoc_mode)
+				dma_zsorting_cupsoc(data);
+			else
+				dma_zsorting(data);
 		return;
 	}
 }
@@ -1610,6 +1745,7 @@ static UINT8 _68k_read_byte(UINT32 a) { return SekReadByte(a); }
 void seibu_cop_config(INT32 is_68k, void (*vidram_write)(INT32,UINT16,UINT16), void (*pal_write)(INT32,UINT16))
 {
 	host_endian = is_68k;
+	cupsoc_mode = 0;
 #ifdef HARDSEK
 	if (is_68k == 0) bprintf (0, _T("seibu_cop_config - cannot use any cpu type but 68k! HARDSEK defined!\n"));
 #endif
@@ -1627,6 +1763,12 @@ void seibu_cop_config(INT32 is_68k, void (*vidram_write)(INT32,UINT16,UINT16), v
 
 	cop_paletteram_cb = pal_write;
 	cop_videoram_cb = vidram_write;
+}
+
+// call after seibu_cop_config()
+void seibu_cop_set_cupsoc()
+{
+	cupsoc_mode = 1;
 }
 
 INT32 seibu_cop_scan(INT32 nAction,INT32 *)

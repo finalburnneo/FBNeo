@@ -111,7 +111,7 @@ depobj	= 	burn.o burn_artwork.o plutosvg_all.o burn_bitmap.o burn_gun.o burn_led
 			load.o burn_sha1.o tilemap_generic.o tiles_generic.o timer.o vector.o burn_hdd.o \
 			\
 			6821pia.o 6840ptm.o 74259.o i8255.o 8255ppi.o 8257dma.o alpha8201.o ad59mc07.o c169.o cxd1095.o atariic.o atarijsa.o atarimo.o atarirle.o atarivad.o avgdvg.o bsmt2000.o decobsmt.o ds2404.o dtimer.o earom.o eeprom.o epic12.o gaelco_crypt.o i2ceeprom.o i4x00.o i8155.o i8255.o intelfsh.o \
-			joyprocess.o nb1414m4.o nb1414m4_8bit.o nmk004.o nmk112.o k051316.o k053936.o k1ge.o kaneko_hit.o kaneko_tmap.o mathbox.o mb87078.o mc8123.o mermaid.o midcsd.o midsat.o midsg.o midcvsd.o midssio.o midtcs.o \
+			joyprocess.o nb1414m4.o nb1414m4_8bit.o nmk004.o nmk112.o k051316.o k053936.o k1ge.o kaneko_hit.o kaneko_tmap.o mathbox.o mb87078.o mc8123.o mc68681.o mermaid.o midcsd.o midsat.o midsg.o midcvsd.o midssio.o midtcs.o \
 			namco_c45.o namcoio.o pandora.o pic8259.o pit8253.o poly.o qs1000.o resnet.o rtc9701.o seibucop.o seibusnd.o serflash.o sknsspr.o slapstic.o st0020.o t5182.o taito_m68705.o timekpr.o tlc34076.o tms34061.o v3021.o via6522.o vdc.o \
 			tms9928a.o watchdog.o x2212.o \
 			\

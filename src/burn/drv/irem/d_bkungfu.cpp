@@ -593,23 +593,16 @@ static tilemap_callback( bg )
 {
 	UINT8 code = DrvVidRAM[offs * 2 + 0];
 	UINT8 attr = DrvVidRAM[offs * 2 + 1];
-#if 0
-	// FIRST VERSION
-	// the hud and the last 6 colors are in front of the sprites
-	INT32 group = ((offs / 256) < 6 || (attr & 0x1f) >= 0x1a) ? 1 : 0;
-#endif
-#if 0
-	// SECOND VERSION (fix titlescreen)
-	// the hud and the last 4 colors are in front of the sprites. color 0x1a has to be behind,
-	// it's used for the fire on the title screen, where the player shows up
-	INT32 group = ((offs / 256) < 6 || (attr & 0x1f) >= 0x1c) ? 1 : 0;
-#endif
-	// Third version:
-	// Fix titlescreen
-	// 0x60 over all: text layer, game over
-	INT32 group = ((offs / 256) < 6 || (attr & 0x1f) >= 0x1c || attr == 0x60) ? 1 : 0;
+	TILE_SET_INFO(0, code | ((attr & 0xe0) << 3) | (tile_bank << 11), attr & 0x1f, 0);
 
-	TILE_SET_INFO(0, code | ((attr & 0xe0) << 3) | (tile_bank << 11), attr & 0x1f, TILE_GROUP(group));
+	// 0 = behind the sprites, 1 = pens 4-7 in front, 2 = all in front
+	if ((offs / 256) < 6 || attr == 0x60) {
+		sTile->category = 2; // hud and in-game text boxes (game over, etc)
+	} else if ((attr & 0x1f) >= 0x1c) {
+		sTile->category = 1; // roofs, pillars, trapdoors. pens 0-3 are the sky, shadows and holes behind them
+	} else {
+		sTile->category = 0;
+	}
 }
 
 // The 2nd AY8910 triggers the analog drums (TR-606 style), these use samples just like in d_m62
@@ -743,6 +736,9 @@ static INT32 DrvInit()
 	GenericTilemapSetGfx(0, DrvGfxROM0, 3, 8, 8, 0x1000 * 8 * 8, 0x000, 0x1f);
 	GenericTilemapSetScrollRows(0, 32);
 	GenericTilemapSetOffsets(0, -128, 0);
+	GenericTilemapSetTransSplit(0, 0, 0x0000, 0x00ff);
+	GenericTilemapSetTransSplit(0, 1, 0x0000, 0x000f);
+	GenericTilemapSetTransSplit(0, 2, 0x0000, 0x0000);
 
 	DrvDoReset();
 
@@ -826,9 +822,9 @@ static INT32 DrvDraw()
 
 	BurnTransferClear();
 
-	if (nBurnLayer & 1) GenericTilemapDraw(0, pTransDraw, TMAP_SET_GROUP(0));
+	if (nBurnLayer & 1) GenericTilemapDraw(0, pTransDraw, TMAP_DRAWLAYER0);
 	if (nSpriteEnable & 1) draw_sprites();
-	if (nBurnLayer & 2) GenericTilemapDraw(0, pTransDraw, TMAP_SET_GROUP(1));
+	if (nBurnLayer & 2) GenericTilemapDraw(0, pTransDraw, TMAP_DRAWLAYER1);
 
 	BurnTransferCopy(DrvPalette);
 

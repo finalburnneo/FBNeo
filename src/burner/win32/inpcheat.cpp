@@ -9,6 +9,120 @@ static bool bOK;
 static int nCurrentCheat;
 static int* nPrevCheatSettings = NULL;
 
+// balloon with the selected cheat's comment (MAME xml cheats)
+static HWND hInpCheatTip = NULL;
+static int nInpCheatTipItem = -1;
+static TCHAR szInpCheatTip[2048];
+
+static CheatInfo* InpCheatGet(int nItem)
+{
+	CheatInfo* pCheat = pCheatInfo;
+	for (int i = 0; pCheat && i < nItem; i++) pCheat = pCheat->pNext;
+	return (nItem >= 0) ? pCheat : NULL;
+}
+
+// the cheat's comment with \r\n line breaks for the tooltips, false when there's none
+static bool InpCheatComment(int nItem, TCHAR* pszOut, int nOutLen)
+{
+	CheatInfo* pCheat = InpCheatGet(nItem);
+	if (pCheat == NULL || pCheat->pszComment == NULL || pCheat->pszComment[0] == 0 || nOutLen < 4) return false;
+
+	int n = 0;
+	for (const TCHAR* p = pCheat->pszComment; *p && n < nOutLen - 2; p++) {
+		if (*p == _T('\n')) pszOut[n++] = _T('\r');
+		pszOut[n++] = *p;
+	}
+	pszOut[n] = 0;
+
+	return true;
+}
+
+static void InpCheatTipHide()
+{
+	if (hInpCheatTip == NULL) return;
+
+	TOOLINFO ti;
+	memset(&ti, 0, sizeof(ti));
+	ti.cbSize = TTTOOLINFO_V1_SIZE;
+	ti.hwnd = hInpCheatDlg;
+	ti.uId = 1;
+	SendMessage(hInpCheatTip, TTM_TRACKACTIVATE, FALSE, (LPARAM)&ti);
+
+	nInpCheatTipItem = -1;
+}
+
+// show the comment of the list item in a balloon pointing at it
+static void InpCheatTipShow(int nItem)
+{
+	if (hInpCheatTip == NULL) return;
+
+	if (!InpCheatComment(nItem, szInpCheatTip, sizeof(szInpCheatTip) / sizeof(TCHAR))) {
+		InpCheatTipHide();
+		return;
+	}
+
+	RECT rcItem, rcList;
+	if (!ListView_GetItemRect(hInpCheatList, nItem, &rcItem, LVIR_LABEL)) {
+		InpCheatTipHide();
+		return;
+	}
+
+	// only while the item is in view
+	GetClientRect(hInpCheatList, &rcList);
+	if (rcItem.bottom <= rcList.top || rcItem.top >= rcList.bottom) {
+		InpCheatTipHide();
+		return;
+	}
+
+	TOOLINFO ti;
+	memset(&ti, 0, sizeof(ti));
+	ti.cbSize = TTTOOLINFO_V1_SIZE;
+	ti.hwnd = hInpCheatDlg;
+	ti.uId = 1;
+	ti.lpszText = szInpCheatTip;
+	SendMessage(hInpCheatTip, TTM_UPDATETIPTEXT, 0, (LPARAM)&ti);
+
+	// cheat name as the title (titles are limited to 100 characters)
+	CheatInfo* pCheat = InpCheatGet(nItem);
+	TCHAR szTitle[100];
+	_tcsncpy(szTitle, pCheat->szCheatName, 99);
+	szTitle[99] = 0;
+	SendMessage(hInpCheatTip, TTM_SETTITLE, TTI_INFO, (LPARAM)szTitle);
+
+	POINT pt = { rcItem.left + 24, rcItem.bottom - 2 };
+	ClientToScreen(hInpCheatList, &pt);
+	SendMessage(hInpCheatTip, TTM_TRACKPOSITION, 0, MAKELPARAM(pt.x, pt.y));
+	SendMessage(hInpCheatTip, TTM_TRACKACTIVATE, TRUE, (LPARAM)&ti);
+
+	nInpCheatTipItem = nItem;
+}
+
+static void InpCheatTipCreate()
+{
+	hInpCheatTip = CreateWindowEx(WS_EX_TOPMOST, TOOLTIPS_CLASS, NULL, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP | TTS_BALLOON,
+		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, hInpCheatDlg, NULL, hAppInst, NULL);
+	if (hInpCheatTip == NULL) return;
+
+	TOOLINFO ti;
+	memset(&ti, 0, sizeof(ti));
+	ti.cbSize = TTTOOLINFO_V1_SIZE;
+	ti.uFlags = TTF_TRACK | TTF_ABSOLUTE;
+	ti.hwnd = hInpCheatDlg;
+	ti.uId = 1;
+	ti.lpszText = (TCHAR*)_T("");
+	SendMessage(hInpCheatTip, TTM_ADDTOOL, 0, (LPARAM)&ti);
+	SendMessage(hInpCheatTip, TTM_SETMAXTIPWIDTH, 0, 360);
+
+	// the list's own hover tips (LVN_GETINFOTIP): wrap long comments and keep them up
+	HWND hListTip = ListView_GetToolTips(hInpCheatList);
+	if (hListTip) {
+		SendMessage(hListTip, TTM_SETMAXTIPWIDTH, 0, 360);
+		SendMessage(hListTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 30000);
+	}
+
+	nInpCheatTipItem = -1;
+}
+
 static int InpCheatListBegin()
 {
 	LVCOLUMN LvCol;
@@ -16,8 +130,8 @@ static int InpCheatListBegin()
 		return 1;
 	}
 
-	// Full row select style:
-	SendMessage(hInpCheatList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_FULLROWSELECT);
+	// Full row select style, hover tips with the cheats' comments (LVN_GETINFOTIP):
+	SendMessage(hInpCheatList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0, LVS_EX_FULLROWSELECT | LVS_EX_INFOTIP);
 	// Make column headers
 	memset(&LvCol, 0, sizeof(LvCol));
 	LvCol.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
@@ -75,6 +189,9 @@ static int InpCheatListMake()
 	ListView_EnsureVisible(hInpCheatList, topIndex, FALSE);
 	ListView_EnsureVisible(hInpCheatList, bottomIndex, FALSE);
 
+	// the list was rebuilt, put the comment balloon back on its item
+	if (nInpCheatTipItem >= 0) InpCheatTipShow(nInpCheatTipItem);
+
 	return 0;
 }
 
@@ -82,6 +199,7 @@ static int InpCheatInit()
 {
 	hInpCheatList = GetDlgItem(hInpCheatDlg, IDC_INPCHEAT_LIST);
 	InpCheatListBegin();
+	InpCheatTipCreate();
 	InpCheatListMake();
 
 	// Save old cheat settings
@@ -107,6 +225,12 @@ static int InpCheatInit()
 
 static int InpCheatExit()
 {
+	if (hInpCheatTip) {
+		DestroyWindow(hInpCheatTip);
+		hInpCheatTip = NULL;
+	}
+	nInpCheatTipItem = -1;
+
 	if (nPrevCheatSettings) {
 		free(nPrevCheatSettings);
 		nPrevCheatSettings = NULL;
@@ -161,6 +285,8 @@ static void InpCheatSelect()
 
 		SendMessage(GetDlgItem(hInpCheatDlg, IDC_INPCX1_VALUE), CB_SETCURSEL, (WPARAM)pCurrentCheat->nCurrent, 0);
 	}
+
+	InpCheatTipShow(nSel);
 }
 
 static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lParam)
@@ -179,6 +305,11 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		SetFocus(hDlg);											// Enable Esc=close
 
 		return TRUE;
+	}
+
+	if (Msg == WM_MOVE || (Msg == WM_ACTIVATE && LOWORD(wParam) == WA_INACTIVE)) {
+		InpCheatTipHide();										// the balloon doesn't follow the dialog
+		return 0;
 	}
 
     if (Msg == WM_CLOSE) {
@@ -204,6 +335,11 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		}
 		if (Id == IDCANCEL && Notify == BN_CLICKED) {		// cancel = close
 			SendMessage(hDlg, WM_CLOSE, 0, 0);
+			return 0;
+		}
+
+		if (Id == IDC_INPCX1_VALUE && Notify == CBN_DROPDOWN) {
+			InpCheatTipHide();									// keep the option list clear
 			return 0;
 		}
 
@@ -281,6 +417,22 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		if (Id == IDC_INPCHEAT_LIST && pnm->code == LVN_ITEMCHANGED) {
 			if (((NM_LISTVIEW*)lParam)->uNewState & LVIS_SELECTED) {
 				InpCheatSelect();
+			} else if ((((NM_LISTVIEW*)lParam)->uOldState & LVIS_SELECTED) && ((NM_LISTVIEW*)lParam)->iItem == nInpCheatTipItem) {
+				InpCheatTipHide();
+			}
+			return 0;
+		}
+
+		if (Id == IDC_INPCHEAT_LIST && pnm->code == LVN_BEGINSCROLL) {
+			InpCheatTipHide();
+			return 0;
+		}
+
+		if (Id == IDC_INPCHEAT_LIST && pnm->code == LVN_GETINFOTIP) {
+			// hover tip with the cheat's comment, not on the item which has the balloon already
+			LPNMLVGETINFOTIP pTip = (LPNMLVGETINFOTIP)lParam;
+			if (pTip->pszText && pTip->cchTextMax > 0 && pTip->iItem != nInpCheatTipItem) {
+				InpCheatComment(pTip->iItem, pTip->pszText, pTip->cchTextMax);
 			}
 			return 0;
 		}

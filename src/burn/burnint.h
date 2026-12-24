@@ -177,6 +177,12 @@ struct cheat_core {
 	cpu_core_config *cpuconfig;
 
 	INT32 nCPU;			// which cpu
+
+	// optional views for xml cheat engine, NULL = cpuconfig->read / write (see CpuCheatSetLogical / CpuCheatSetPhysical)
+	UINT8 (*read_logical)(UINT32);
+	void (*write_logical)(UINT32, UINT8);
+	UINT8 (*read_physical)(UINT32);
+	void (*write_physical)(UINT32, UINT8);
 };
 
 // cpu_core_config -> nAddressFlags
@@ -186,6 +192,11 @@ struct cheat_core {
 void CpuCheatRegister(INT32 type, cpu_core_config *config);
 
 cheat_core *GetCpuCheatRegister(INT32 nCPU);
+
+// Optional Logical/Physical address space accessors
+#define CHEAT_CPU_LAST		-1
+void CpuCheatSetLogical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
+void CpuCheatSetPhysical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
 cpu_core_config *GetCpuCoreConfig(INT32 nCPU);
 
 // Setup callbacks for systems which internalize the cheat system, ie: nes & snes GameGenie codes

@@ -1426,8 +1426,9 @@ static INT64 CheatXmlInt(const char* s, INT64 nDefault, INT32* pbHex)
 
 // utf-8 -> TCHAR, leading and trailing spaces trimmed. With 8-bit TCHAR (linux, libretro...)
 // the utf-8 is copied as it is, a character which doesn't fit is left out whole so the
-// result stays valid utf-8, invalid bytes become '?'.
-static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
+// result stays valid utf-8, invalid bytes become '?'. Line breaks become spaces unless
+// bMultiline is set ('\n' is kept then).
+static void CheatUtf8ToTCharEx(const char* s, TCHAR* pszOut, INT32 nOutLen, INT32 bMultiline)
 {
 	INT32 n = 0;
 
@@ -1451,7 +1452,7 @@ static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
 				}
 			}
 
-			if (c == '\r' || c == '\n' || c == '\t') c = ' ';
+			if (c == '\r' || c == '\t' || (c == '\n' && !bMultiline)) c = ' ';
 
 #if defined(UNICODE)
 			if (nLen > 1) {
@@ -1482,6 +1483,74 @@ static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
 
 	while (n > 0 && pszOut[n - 1] == _T(' ')) n--;
 	pszOut[n] = 0;
+}
+
+static void CheatUtf8ToTChar(const char* s, TCHAR* pszOut, INT32 nOutLen)
+{
+	CheatUtf8ToTCharEx(s, pszOut, nOutLen, 0);
+}
+
+// The cheat's <comment> elements (usually one) as one string: each line trimmed, runs of
+// spaces made one, empty lines at the ends dropped, lines split by '\n'. NULL when empty.
+static TCHAR* CheatXmlComment(CheatXmlNode* pCheat)
+{
+	INT32 nSize = 1;
+	for (CheatXmlNode* pNode = pCheat->pChild; pNode; pNode = pNode->pNext) {
+		if (pNode->pszName && strcmp(pNode->pszName, "comment") == 0 && pNode->pszText) nSize += strlen(pNode->pszText) + 1;
+	}
+	if (nSize == 1) return NULL;
+
+	char* pszText = (char*)malloc(nSize);
+	if (pszText == NULL) return NULL;
+
+	INT32 n = 0;
+	INT32 nBlank = 0;	// empty lines waiting to be written (only between lines of text)
+
+	for (CheatXmlNode* pNode = pCheat->pChild; pNode; pNode = pNode->pNext) {
+		if (pNode->pszName == NULL || strcmp(pNode->pszName, "comment") != 0 || pNode->pszText == NULL) continue;
+
+		const char* p = pNode->pszText;
+		while (*p) {
+			const char* pEnd = p;
+			while (*pEnd && *pEnd != '\n') pEnd++;
+
+			// one line, trimmed, inner runs of spaces / tabs / \r made one space
+			INT32 nLineStart = n;
+			INT32 bSpace = 0;
+			for (const char* q = p; q < pEnd; q++) {
+				if (*q == ' ' || *q == '\t' || *q == '\r') {
+					bSpace = 1;
+					continue;
+				}
+				if (n == nLineStart) {
+					// first character of the line: separate it from the text before
+					if (n > 0) {
+						pszText[n++] = '\n';
+						if (nBlank) pszText[n++] = '\n';
+						nLineStart = n;
+					}
+					nBlank = 0;
+				} else if (bSpace) {
+					pszText[n++] = ' ';
+				}
+				bSpace = 0;
+				pszText[n++] = *q;
+			}
+			if (n == nLineStart && n > 0) nBlank = 1;
+
+			p = *pEnd ? pEnd + 1 : pEnd;
+		}
+	}
+	pszText[n] = 0;
+
+	TCHAR* pszComment = NULL;
+	if (n > 0) {
+		pszComment = (TCHAR*)malloc((n + 1) * sizeof(TCHAR));
+		if (pszComment) CheatUtf8ToTCharEx(pszText, pszComment, n + 1, 1);
+	}
+
+	free(pszText);
+	return pszComment;
 }
 
 static CheatOption* CheatXmlNewOption(INT32 nOption, const TCHAR* pszName)
@@ -1608,6 +1677,7 @@ static INT32 ConfigParseMAMEXmlBuffer(char* pszText, const TCHAR* pszHeading)
 #endif
 
 		CheatLinkNewNode(szName);
+		pCurrentCheat->pszComment = CheatXmlComment(pCheat);
 
 #ifdef __LIBRETRO__
 		_tcsncpy(pCurrentCheat->szCheatFilename, pszHeading, sizeof(pCurrentCheat->szCheatFilename) / sizeof(TCHAR) - 1);

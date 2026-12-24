@@ -60,6 +60,8 @@ void mips3_invalidate(UINT32 nStart, UINT32 nEnd);
 UINT8 mips3_read_phys8(UINT32 pa);
 UINT8 mips3_cheat_read8(UINT32 a);
 void mips3_cheat_write8(UINT32 a, UINT8 d);
+UINT8 mips3_cheat_read8_physical(UINT32 a);
+void mips3_cheat_write8_physical(UINT32 a, UINT8 d);
 
 // main RAM the recompiler's mirror can show (Mips3AllocRam)
 UINT8 *mips3_alloc_ram(UINT32 nBytes);

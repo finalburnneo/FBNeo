@@ -469,6 +469,12 @@ void h6280_timer_w(unsigned int offset, unsigned char data)
 	}
 }
 
+// logical (cpu) address -> physical through the mpr registers, for cheats ("lpb@")
+UINT32 h6280_logical_to_physical(UINT32 addr)
+{
+	return TRANSLATED(addr & 0xffff);
+}
+
 #if 0
 static int h6280_translate(int space, int intention, offs_t *addr)
 {

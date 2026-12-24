@@ -4007,9 +4007,8 @@ UINT8 mips3_cheat_read8(UINT32 a)
 	return RdPhys8(CheatAddress(a));
 }
 
-void mips3_cheat_write8(UINT32 a, UINT8 d)
+static void CheatWritePhysical(UINT32 pa, UINT8 d)
 {
-	const UINT32 pa = CheatAddress(a);
 	Mips3PhysPage *p = &Mips3Phys[pa >> 12];
 
 	// RAM and handlers take the write as the cpu's own (write tracking, the driver's handlers); ROM is patched
@@ -4019,6 +4018,22 @@ void mips3_cheat_write8(UINT32 a, UINT8 d)
 		p->read[pa & 0xfff] = d;
 	}
 	mips3_invalidate(pa, pa);
+}
+
+void mips3_cheat_write8(UINT32 a, UINT8 d)
+{
+	CheatWritePhysical(CheatAddress(a), d);
+}
+
+// physical address, no tlb / kseg translation, for cheats ("ppb@")
+UINT8 mips3_cheat_read8_physical(UINT32 a)
+{
+	return RdPhys8(a & PHYS_MASK);
+}
+
+void mips3_cheat_write8_physical(UINT32 a, UINT8 d)
+{
+	CheatWritePhysical(a & PHYS_MASK, d);
 }
 
 INT32 mips3_init(INT32 type)

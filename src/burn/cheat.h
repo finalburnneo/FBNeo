@@ -63,6 +63,7 @@ struct CheatInfo {
 	struct CheatOption* pOption[CHEAT_MAX_OPTIONS];
 
 	struct CheatScript* pScript;				// xml cheat (MAME-style), follows a different/more-advanced path.  NULL for all other formats
+	TCHAR* pszComment;							// the xml cheat's <comment> (malloc'd, lines split by \n), NULL when there's none
 };
 
 extern CheatInfo* pCheatInfo;

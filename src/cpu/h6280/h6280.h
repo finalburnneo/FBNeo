@@ -57,6 +57,7 @@ typedef struct
 }   h6280_Regs;
 
 void h6280_set_context(void *ptr);
+UINT32 h6280_logical_to_physical(UINT32 addr);
 void h6280_get_context(void *ptr);
 
 void h6280_set_callback(int (*cb)(int));

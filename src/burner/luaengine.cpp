@@ -4014,10 +4014,10 @@ int FBA_LoadLuaCode(const char *filename) {
 		slash = backslash;
 	if (slash) {
 		slash[1] = '\0';    // keep slash itself for some reasons
-#if defined(BUILD_QT)
-		if (!QtLuaConsoleIsOpen()) {
-#else
+#ifdef WIN32
 		if (!LuaConsoleHWnd) {
+#elif defined(BUILD_QT)
+		if (!QtLuaConsoleIsOpen()) {
 #endif
 			luafile+= strlen (dir);
 		}

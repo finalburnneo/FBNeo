@@ -103,6 +103,66 @@ UINT8 BurnGearH[8*8] = {
 	  a a c c a a c c
 	  a a a a a a a a };
 #endif
+// neutral & numbered gears, same shadow font
+static UINT8 BurnGearNum[7][8*8] = {
+	{ a a a a a a a a
+	  a b b a a b b a
+	  a b b b a b b c
+	  a b b b b b b c
+	  a b b c b b b c
+	  a b b c a b b c
+	  a a c c a a c c
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a a a b b a a a
+	  a a b b b c a a
+	  a a a b b c a a
+	  a a a b b c a a
+	  a a b b b b a a
+	  a a a c c c c a
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a a b b b b a a
+	  a b b c c b b a
+	  a a c c b b c c
+	  a a a b b c c a
+	  a b b b b b b a
+	  a a c c c c c c
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a b b b b b a a
+	  a a c c c b b a
+	  a a b b b b c c
+	  a a a c c b b a
+	  a b b b b b c c
+	  a a c c c c c a
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a b b a a b b a
+	  a b b c a b b c
+	  a b b b b b b c
+	  a a c c c b b c
+	  a a a a a b b c
+	  a a a a a a c c
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a b b b b b b a
+	  a b b c c c c c
+	  a b b b b b a a
+	  a a c c c b b a
+	  a b b b b b c c
+	  a a c c c c c a
+	  a a a a a a a a },
+	{ a a a a a a a a
+	  a a b b b b a a
+	  a b b c c c c a
+	  a b b b b b a a
+	  a b b c c b b a
+	  a a b b b b c c
+	  a a a c c c c a
+	  a a a a a a a a },
+};
+
 #undef b
 #undef a
 #undef c
@@ -278,16 +338,8 @@ INT32 BurnShiftInputCheckToggle(UINT8 shiftinput)
 	return bBurnShiftStatus;
 }
 
-void BurnShiftSetStatus(UINT32 status)
+static void set_gear_glyph(UINT8 *source)
 {
-#if defined FBNEO_DEBUG
-	if (!Debug_BurnShiftInitted) bprintf(PRINT_ERROR, _T("BurnShiftSetStatus called without init\n"));
-#endif
-
-	bBurnShiftStatus = status ? 1 : 0;
-
-	UINT8 *source = (status) ? &BurnGearH[0] : &BurnGearL[0];
-
 	for (UINT8 y = 0; y < 8; y++)
 		for (UINT8 x = 0; x < 8; x++)
 		{
@@ -313,6 +365,31 @@ void BurnShiftSetStatus(UINT32 status)
 			}
 		}
     lhtimer = (nBurnFPS < 4500) ? 10 : 19; // for color effects
+}
+
+void BurnShiftSetStatus(UINT32 status)
+{
+#if defined FBNEO_DEBUG
+	if (!Debug_BurnShiftInitted) bprintf(PRINT_ERROR, _T("BurnShiftSetStatus called without init\n"));
+#endif
+
+	bBurnShiftStatus = status ? 1 : 0;
+
+	set_gear_glyph((status) ? &BurnGearH[0] : &BurnGearL[0]);
+}
+
+// for games with more than 2 gears, 0 = neutral, 1 - 6 = gear
+void BurnShiftSetGear(INT32 gear, INT32 flash)
+{
+#if defined FBNEO_DEBUG
+	if (!Debug_BurnShiftInitted) bprintf(PRINT_ERROR, _T("BurnShiftSetGear called without init\n"));
+#endif
+
+	if (gear < 0 || gear > 6) gear = 0;
+
+	set_gear_glyph(&BurnGearNum[gear][0]);
+
+	if (flash == 0) lhtimer = 0;
 }
 
 void BurnShiftExit()

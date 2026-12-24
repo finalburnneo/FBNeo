@@ -18,6 +18,13 @@ using std::max;
 #include <sys/wait.h>
 #endif
 
+#if defined(BUILD_QT)
+#define _getcwd getcwd
+#define _chdir chdir
+#define _MAX_PATH MAX_PATH
+typedef int BOOL;
+#endif
+
 extern "C" {
 	#include "lua.h"
 	#include "lauxlib.h"
@@ -724,6 +731,8 @@ void HandleCallbackError(lua_State* L)
 		// Error?
 #ifdef WIN32
 		MessageBoxA(hScrnWnd, lua_tostring(L,-1), "Lua run error", MB_OK | MB_ICONSTOP);
+#elif defined(BUILD_QT)
+		QtLuaMessage(lua_tostring(L,-1), "Lua run error");
 #else
 		fprintf(stderr, "Lua thread bombed out: %s\n", lua_tostring(L,-1));
 #endif
@@ -1483,7 +1492,7 @@ static int joypad_set(lua_State *L) {
 }
 
 
-#ifdef WIN32
+#if defined(WIN32) || defined(BUILD_QT)
 char szSavestateFilename[MAX_PATH];
 
 char *GetSavestateFilename(int nSlot) {
@@ -3131,6 +3140,10 @@ static int doPopup(lua_State *L, const char* deftype, const char* deficon) {
 		lua_pushstring(L, answer);
 		return 1;
 	}
+#elif defined(BUILD_QT)
+	answer = QtLuaPopup(str, titles[iicon], itype, iicon);
+	lua_pushstring(L, answer);
+	return 1;
 #else
 
 	char *t;
@@ -3324,7 +3337,7 @@ static int input_popup(lua_State *L)
 	return doPopup(L, "yesno", "question");
 }
 
-#ifdef WIN32
+#if defined(WIN32) || defined(BUILD_QT)
 
 const char* s_keyToName[256] =
 {
@@ -3426,6 +3439,7 @@ const char* s_keyToName[256] =
 	"quote",
 };
 
+#ifdef WIN32
 extern int ScrnGetMouseX();
 extern int ScrnGetMouseY();
 
@@ -3436,6 +3450,17 @@ void GetMouseData(UINT32 *md)
 	md[0] = (UINT32)(ScrnGetMouseX() / ((float)t.right / iScreenWidth));
 	md[1] = (UINT32)(ScrnGetMouseY() / ((float)t.bottom / iScreenHeight));
 }
+#else
+void GetMouseData(UINT32 *md)
+{
+	INT32 x = 0, y = 0, w = 1, h = 1;
+	QtLuaMouse(&x, &y, &w, &h);
+	if (w < 1) w = 1;
+	if (h < 1) h = 1;
+	md[0] = (UINT32)(x / ((float)w / iScreenWidth));
+	md[1] = (UINT32)(y / ((float)h / iScreenHeight));
+}
+#endif
 
 #endif
 
@@ -3449,7 +3474,7 @@ void GetMouseData(UINT32 *md)
 static int input_getcurrentinputstatus(lua_State *L) {
 	lua_newtable(L);
 
-#ifdef WIN32
+#if defined(WIN32) || defined(BUILD_QT)
 	// keyboard and mouse button status
 	{
 		int i;
@@ -3457,10 +3482,14 @@ static int input_getcurrentinputstatus(lua_State *L) {
 			const char* name = s_keyToName[i];
 			if(name) {
 				int active;
+#ifdef WIN32
 				if(i == VK_CAPITAL || i == VK_NUMLOCK || i == VK_SCROLL)
 					active = GetKeyState(i) & 0x01;
 				else
 					active = GetAsyncKeyState(i) & 0x8000;
+#else
+				active = QtLuaKeyDown(i);
+#endif
 				if(active) {
 					lua_pushboolean(L, TRUE);
 					lua_setfield(L, -2, name);
@@ -3707,6 +3736,8 @@ static void FBA_LuaHookFunction(lua_State *L, lua_Debug *dbg) {
 			kill = 1;
 		}
 
+#elif defined(BUILD_QT)
+		kill = QtLuaAskKill() ? 1 : 0;
 #else
 		fprintf(stderr, "The Lua script running has been running a long time.\nIt may have gone crazy. Kill it? (I won't ask again if you say No)\n");
 		char buffer[64];
@@ -3933,6 +3964,8 @@ void FBA_LuaFrameBoundary() {
 		// Error?
 #ifdef WIN32
 		MessageBoxA( hScrnWnd, lua_tostring(thread,-1), "Lua run error", MB_OK | MB_ICONSTOP);
+#elif defined(BUILD_QT)
+		QtLuaMessage(lua_tostring(thread,-1), "Lua run error");
 #else
 		fprintf(stderr, "Lua thread bombed out: %s\n", lua_tostring(thread,-1));
 #endif
@@ -3981,7 +4014,11 @@ int FBA_LoadLuaCode(const char *filename) {
 		slash = backslash;
 	if (slash) {
 		slash[1] = '\0';    // keep slash itself for some reasons
+#ifdef WIN32
 		if (!LuaConsoleHWnd) {
+#else
+		if (!QtLuaConsoleIsOpen()) {
+#endif
 			luafile+= strlen (dir);
 		}
 		_chdir(dir);
@@ -4039,6 +4076,8 @@ int FBA_LoadLuaCode(const char *filename) {
 #ifdef WIN32
 		// Doing this here caused nasty problems; reverting to MessageBox-from-dialog behavior.
 		MessageBoxA(NULL, lua_tostring(LUA,-1), "Lua load error", MB_OK | MB_ICONSTOP);
+#elif defined(BUILD_QT)
+		QtLuaMessage(lua_tostring(LUA,-1), "Lua load error");
 #else
 		fprintf(stderr, "Failed to compile file: %s\n", lua_tostring(LUA,-1));
 #endif
@@ -4071,6 +4110,11 @@ int FBA_LoadLuaCode(const char *filename) {
 	//if(!LuaConsoleHWnd)
 	//	LuaConsoleHWnd = CreateDialog(hAppInst, MAKEINTRESOURCE(IDD_LUA), NULL, (DLGPROC) DlgLuaScriptDialog);
 	info_uid = (INT64)LuaConsoleHWnd;
+#elif defined(BUILD_QT)
+	info_print = QtLuaConsolePrint;
+	info_onstart = QtLuaOnStart;
+	info_onstop = QtLuaOnStop;
+	info_uid = 0;
 #else
 	info_print = NULL;
 	info_onstart = NULL;
@@ -4252,6 +4296,8 @@ void FBA_LuaGui(unsigned char *s, int width, int height, int bpp, int pitch) {
 		if (ret != 0) {
 #ifdef WIN32
 			MessageBoxA(hScrnWnd, lua_tostring(LUA, -1), "Lua Error in GUI function", MB_OK);
+#elif defined(BUILD_QT)
+			QtLuaMessage(lua_tostring(LUA, -1), "Lua Error in GUI function");
 #else
 			fprintf(stderr, "Lua error in gui.register function: %s\n", lua_tostring(LUA, -1));
 #endif

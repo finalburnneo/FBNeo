@@ -1527,7 +1527,7 @@ static INT32 ScriptCheatIsBusy(CheatInfo* pCheat)
 	return (pCheat->nCurrent > 0 && (s->nMode == CHEAT_SCRIPT_MODE_ONOFF || s->nMode == CHEAT_SCRIPT_MODE_PARAM));
 }
 
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 extern INT32 VidSNewTinyMsg(const TCHAR* pText, INT32 nRGB = 0, INT32 nDuration = 0, INT32 nPriority = 5);
 #endif
 
@@ -1865,6 +1865,11 @@ INT32 CheatApply()
 					pAddressInfo->nOriginalValue = cheat_subptr->read(pAddressInfo->nAddress);
 					wchar_t framestring[32];
 					swprintf(framestring, L"%X", pAddressInfo->nOriginalValue);
+					VidSNewTinyMsg(framestring, 0, 5, 5);
+#elif defined (BUILD_QT)
+					pAddressInfo->nOriginalValue = cheat_subptr->read(pAddressInfo->nAddress);
+					char framestring[32];
+					snprintf(framestring, sizeof(framestring), "%X", pAddressInfo->nOriginalValue);
 					VidSNewTinyMsg(framestring, 0, 5, 5);
 #endif
 				} else {

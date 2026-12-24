@@ -6,6 +6,10 @@
 #include <QFileInfo>
 #include <QStringList>
 #include <QStandardPaths>
+#include <QIcon>
+#include <QSaveFile>
+#include <QBuffer>
+#include <QPixmap>
 
 #include "burner.h"
 #include "inp_qt.h"
@@ -15,6 +19,58 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <time.h>
+
+static void WriteIfChanged(const QString& szPath, const QByteArray& Data)
+{
+	QFile Old(szPath);
+	if (Old.open(QIODevice::ReadOnly) && Old.readAll() == Data) {
+		return;
+	}
+	Old.close();
+	QDir().mkpath(QFileInfo(szPath).absolutePath());
+	QSaveFile File(szPath);
+	if (File.open(QIODevice::WriteOnly)) {
+		File.write(Data);
+		File.commit();
+	}
+}
+
+static void InstallDesktopEntry()
+{
+	const QString szData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+	if (szData.isEmpty()) {
+		return;
+	}
+
+	const QString szIcon = szData + QStringLiteral("/icons/hicolor/128x128/apps/fbneo.png");
+	const QIcon Icon = QtAppIcon();
+	if (!Icon.isNull()) {
+		QByteArray Png;
+		QBuffer Buffer(&Png);
+		Buffer.open(QIODevice::WriteOnly);
+		Icon.pixmap(128, 128).save(&Buffer, "PNG");
+		WriteIfChanged(szIcon, Png);
+	}
+
+	QString szExec = QCoreApplication::applicationFilePath();
+	szExec.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\"")).replace(QLatin1Char('$'), QStringLiteral("\\$")).replace(QLatin1Char('`'), QStringLiteral("\\`")).replace(QLatin1Char('%'), QStringLiteral("%%"));
+	const QString szEntry = QStringLiteral(
+		"[Desktop Entry]\n"
+		"Type=Application\n"
+		"Name=FinalBurn Neo\n"
+		"Comment=Arcade and console emulator\n"
+		"Exec=\"%1\" %f\n"
+		"Icon=%2\n"
+		"Terminal=false\n"
+		"Categories=Game;Emulator;\n"
+		"StartupWMClass=fbneo\n").arg(szExec, szIcon);
+	WriteIfChanged(szData + QStringLiteral("/applications/fbneo.desktop"), szEntry.toUtf8());
+}
+
+static void CheatScriptOutput(const char* pszText)
+{
+	VidSNewTinyMsg(pszText, 0, 5, 5);
+}
 
 INT32 nAppVirtualFps = 6000;
 TCHAR szAppBurnVer[16] = _T("");
@@ -51,7 +107,7 @@ static const TCHAR* AppFixFormat(const TCHAR* pszFormat, TCHAR* pszOut, size_t n
 	return pszOut;
 }
 
-bool bDisableDebugConsole = false;
+bool bDisableDebugConsole = true;
 static FILE* DebugLog = NULL;
 static bool bEchoLog = true;
 static INT32 nPrevConsoleStatus = -1;
@@ -106,12 +162,28 @@ static void tcharstrreplace(TCHAR* pszSRBuffer, const TCHAR* pszFind, const TCHA
 	}
 }
 
-static void AppDebugConsole(const TCHAR* pszFormat, va_list vaFormat)
+static INT32 AppDebugConsoleColour(INT32 nStatus)
+{
+	switch (nStatus) {
+		case PRINT_UI:
+			return DEBUGCONSOLE_UI;
+		case PRINT_IMPORTANT:
+		case PRINT_LEVEL1: case PRINT_LEVEL2: case PRINT_LEVEL3: case PRINT_LEVEL4: case PRINT_LEVEL5:
+		case PRINT_LEVEL6: case PRINT_LEVEL7: case PRINT_LEVEL8: case PRINT_LEVEL9: case PRINT_LEVEL10:
+			return DEBUGCONSOLE_BRIGHT;
+		case PRINT_ERROR:
+			return DEBUGCONSOLE_ERROR;
+		default:
+			return DEBUGCONSOLE_NORMAL;
+	}
+}
+
+static void AppDebugConsole(INT32 nStatus, const TCHAR* pszFormat, va_list vaFormat)
 {
 	TCHAR szConsoleBuffer[1024];
 	vsnprintf(szConsoleBuffer, sizeof(szConsoleBuffer), pszFormat, vaFormat);
 	tcharstrreplace(szConsoleBuffer, _T(SEPERATOR_1), _T(" * "));
-	fputs(szConsoleBuffer, stderr);
+	QtDebugConsoleWrite(AppDebugConsoleColour(nStatus), szConsoleBuffer);
 }
 
 static INT32 __cdecl AppDebugPrintf(INT32 nStatus, TCHAR* pszFormat, ...)
@@ -130,7 +202,7 @@ static INT32 __cdecl AppDebugPrintf(INT32 nStatus, TCHAR* pszFormat, ...)
 		va_end(vaLog);
 	}
 	if (!bDisableDebugConsole && (!DebugLog || bEchoLog)) {
-		AppDebugConsole(pszFixed, vaFormat);
+		AppDebugConsole(nStatus, pszFixed, vaFormat);
 	}
 	nPrevConsoleStatus = nStatus;
 	va_end(vaFormat);
@@ -157,7 +229,7 @@ INT32 AppDprintf(const TCHAR* pszFormat, ...)
 	}
 	nPrevConsoleStatus = PRINT_UI;
 	if (!bDisableDebugConsole) {
-		AppDebugConsole(pszFixed, vaFormat);
+		AppDebugConsole(PRINT_UI, pszFixed, vaFormat);
 	}
 	va_end(vaFormat);
 #else
@@ -173,6 +245,9 @@ static void CloseDebugLog()
 		fprintf(DebugLog, "</pre></body></html>");
 		fclose(DebugLog);
 		DebugLog = NULL;
+	}
+	if (!bDisableDebugConsole) {
+		QtDebugConsoleClose();
 	}
 #endif
 }
@@ -310,16 +385,19 @@ static void OpenDebugLog()
 	}
 
 	if (!bDisableDebugConsole) {
-		fprintf(stderr, "Welcome to the " APP_TITLE " debug console.\n");
+		QtDebugConsoleOpen();
+		QtDebugConsoleWrite(DEBUGCONSOLE_BRIGHT, "Welcome to the " APP_TITLE " debug console.\n");
+		QByteArray szText;
 		if (DebugLog) {
-			fprintf(stderr, "Debug messages are logged in %s/zzBurnDebug.html", AppBaseDirectory().toUtf8().constData());
+			szText = "Debug messages are logged in " + AppBaseDirectory().toUtf8() + "/zzBurnDebug.html";
 			if (!DebugLog || bEchoLog) {
-				fprintf(stderr, ", and echod to this console");
+				szText += ", and echod to this console";
 			}
-			fprintf(stderr, ".\n\n");
+			szText += ".\n\n";
 		} else {
-			fprintf(stderr, "Debug messages are echod to this console.\n\n");
+			szText = "Debug messages are echod to this console.\n\n";
 		}
+		QtDebugConsoleWrite(DEBUGCONSOLE_TEXT, szText.constData());
 	}
 
 	nPrevConsoleStatus = -1;
@@ -347,6 +425,7 @@ static INT32 AppInit()
 	BurnerDoGameListLocalisation();
 
 	bCheatsAllowed = true;
+	pCheatScriptOutputCallback = CheatScriptOutput;
 
 	ComputeGammaLUT();
 
@@ -545,6 +624,9 @@ static INT32 ProcessCmdLine(const char* szName, const char* szOpt2, INT32 nOptX,
 		}
 		POST_INITIALISE_MESSAGE;
 		return 0;
+	} else if (nNameLen > 4 && _tcscmp(&szName[nNameLen - 4], _T(".lua")) == 0) {
+		FBA_LoadLuaCode(szName);
+		return 0;
 	}
 
 	TCHAR szCDName[MAX_PATH];
@@ -658,6 +740,9 @@ int main(int argc, char** argv)
 	QObject::connect(&QuitWatch, &QTimer::timeout, [] { QtInputQuitWatch(); });
 	QuitWatch.start(200);
 	QApplication::setApplicationName(QStringLiteral("fbneo"));
+	QGuiApplication::setDesktopFileName(QStringLiteral("fbneo"));
+	QApplication::setWindowIcon(QtAppIcon());
+	InstallDesktopEntry();
 
 	QStringList RomPaths;
 	QByteArray szGame, szOpt2, szIps, szRomdata;
@@ -691,7 +776,7 @@ int main(int argc, char** argv)
 			}
 		} else if (szGame.isEmpty()) {
 			szGame = Args[a].toUtf8();
-			if ((szGame.endsWith(".fs") || szGame.endsWith(".fr")) && QFileInfo::exists(Args[a])) {
+			if ((szGame.endsWith(".fs") || szGame.endsWith(".fr") || szGame.endsWith(".lua")) && QFileInfo::exists(Args[a])) {
 				szGame = QFileInfo(Args[a]).absoluteFilePath().toUtf8();
 			}
 		}

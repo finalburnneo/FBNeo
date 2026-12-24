@@ -500,6 +500,9 @@ public:
 	bool bBuilding = false;
 	bool bFilterSync = false;
 	QPixmap PreviewPix, TitlePix;
+	QTimer PreviewTimer;
+	INT32 nPreviewIndex = 1;
+	bool bPreviewTryParent = false;
 
 	SelectDialog() : QDialog(NULL)
 	{
@@ -647,6 +650,8 @@ public:
 		SearchTimer.setSingleShot(true);
 		SearchTimer.setInterval(500);
 		connect(&SearchTimer, &QTimer::timeout, this, [this] { RebuildEverything(); });
+		PreviewTimer.setInterval(2500);
+		connect(&PreviewTimer, &QTimer::timeout, this, [this] { UpdatePreview(false); });
 		RebuildTimer.setSingleShot(true);
 		RebuildTimer.setInterval(0);
 		connect(&RebuildTimer, &QTimer::timeout, this, [this] { RebuildEverything(); });
@@ -750,6 +755,7 @@ public:
 
 	void RefreshPanel()
 	{
+		PreviewTimer.stop();
 		PreviewPix = QPixmap();
 		TitlePix = QPixmap();
 		pPreview->clear();
@@ -1235,19 +1241,75 @@ public:
 		}
 	}
 
-	static QPixmap LoadImage(const TCHAR* szPath, const char* szPrefix)
+	QString OpenPreview(INT32 nIndex, const TCHAR* szPath)
 	{
 		const QString szBase = QString::fromUtf8(szPath);
-		for (const char* szName : { BurnDrvGetTextA(DRV_NAME), BurnDrvGetTextA(DRV_PARENT) }) {
-			if (szName == NULL) continue;
-			for (const QString& szFile : { szBase + FromA(szName) + QStringLiteral(".png"), szBase + FromA(szName) + QStringLiteral(" [01].png") }) {
-				QPixmap Pix;
-				if (QFileInfo::exists(szFile) && Pix.load(szFile)) {
-					return Pix;
-				}
+		auto Find = [&](const char* szName) -> QString {
+			const QString szGame = szBase + FromA(szName);
+			if (nIndex <= 1 && QFileInfo::exists(szGame + QStringLiteral(".png"))) {
+				return szGame + QStringLiteral(".png");
 			}
+			const QString szFile = szGame + QString::asprintf(" [%02i].png", nIndex);
+			return QFileInfo::exists(szFile) ? szFile : QString();
+		};
+		QString szFile = Find(BurnDrvGetTextA(DRV_NAME));
+		if (nIndex <= 1) {
+			bPreviewTryParent = szFile.isEmpty();
+		}
+		if (szFile.isEmpty() && BurnDrvGetTextA(DRV_PARENT) && bPreviewTryParent) {
+			szFile = Find(BurnDrvGetTextA(DRV_PARENT));
+		}
+		return szFile;
+	}
+
+	QPixmap LoadImage(INT32 nIndex, const TCHAR* szPath, const char* szPrefix)
+	{
+		const QString szFile = OpenPreview(nIndex, szPath);
+		QPixmap Pix;
+		if (!szFile.isEmpty() && Pix.load(szFile)) {
+			return Pix;
 		}
 		return QtLoadSupportImage(szPath, szPrefix);
+	}
+
+	void UpdatePreview(bool bReset)
+	{
+		const INT32 nOldIndex = bReset ? -1 : nPreviewIndex;
+		nPreviewIndex = bReset ? 1 : nPreviewIndex + 1;
+		if (bReset) {
+			PreviewTimer.stop();
+		}
+		if (nDialogSelect < 0) {
+			return;
+		}
+		nBurnDrvActive = nDialogSelect;
+		if (nPreviewIndex == nOldIndex) {
+			return;
+		}
+
+		QString szFile = OpenPreview(nPreviewIndex, szAppPreviewsPath);
+		if (szFile.isEmpty() && nPreviewIndex > 1) {
+			if (nPreviewIndex == 2) {
+				PreviewTimer.stop();
+				return;
+			}
+			nPreviewIndex = 1;
+			szFile = OpenPreview(nPreviewIndex, szAppPreviewsPath);
+		}
+
+		QPixmap Pix;
+		if (szFile.isEmpty() || !Pix.load(szFile)) {
+			Pix = QtLoadSupportImage(szAppPreviewsPath, "previews");
+		}
+		if (Pix.isNull()) {
+			PreviewTimer.stop();
+			PreviewPix = QPixmap();
+			ShowImage(pPreview, PreviewPix);
+			return;
+		}
+		PreviewPix = Pix;
+		ShowImage(pPreview, PreviewPix);
+		PreviewTimer.start();
 	}
 
 	void ShowImage(QLabel* pLabel, const QPixmap& Pix)
@@ -1281,9 +1343,8 @@ public:
 			pApplyIps->setEnabled(false);
 		}
 
-		PreviewPix = LoadImage(szAppPreviewsPath, "previews");
-		TitlePix = LoadImage(szAppTitlesPath, "titles");
-		ShowImage(pPreview, PreviewPix);
+		UpdatePreview(true);
+		TitlePix = LoadImage(0, szAppTitlesPath, "titles");
 		ShowImage(pTitle, TitlePix);
 
 		const INT32 nGetTextFlags = (nLoadMenuShowY & ASCIIONLY) ? DRV_ASCIIONLY : 0;

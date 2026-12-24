@@ -64,7 +64,11 @@ typedef char TCHAR;
 #define _stscanf        sscanf
 #define _ftscanf        fscanf
 
-#define _tfopen         fopen
+#ifdef __cplusplus
+extern "C"
+#endif
+FILE* QtTextFopen(const char* pszFileName, const char* pszMode);
+#define _tfopen         QtTextFopen
 #define _fgetts         fgets
 #define _fputts         fputs
 #define _tremove        remove

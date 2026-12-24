@@ -10,6 +10,7 @@ drivers = {
     'd_akkaarrh.cpp': ['earom', 'm6502', 'pokey', 'watchdog'],
     'd_arcadecl.cpp': ['atariic', 'atarimo', 'm68000', 'msm6295', 'slapstic', 't11', 'watchdog'],
     'd_atarig1.cpp': ['atariic', 'atarijsa', 'atarirle', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],
+    'd_atarigt.cpp': ['atarirle', 'cage', 'm68000', 'tms32031'],
     'd_atarisy1.cpp': ['atariic', 'atarijsa', 'atarimo', 'dtimer', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],
     'd_badlands.cpp': ['atariic', 'atarijsa', 'atarimo', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],
     'd_batman.cpp': ['atariic', 'atarijsa', 'atarimo', 'atarivad', 'm6502', 'm68000', 'msm6295', 'pokey', 'slapstic', 't11', 'tms5220', 'watchdog', 'ym2151'],

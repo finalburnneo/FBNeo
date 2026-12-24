@@ -4,7 +4,7 @@
 #include "m68000_intf.h"
 #include "m68000_debug.h"
 
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 	enum LuaMemHookType
 	{
 		LUAMEMHOOK_WRITE,
@@ -264,7 +264,7 @@ inline static UINT8 ReadByte(UINT32 a)
 	a &= nSekAddressMaskActive;
 
 //	bprintf(PRINT_NORMAL, _T("read8 0x%08X\n"), a);
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 1, 0, LUAMEMHOOK_READ);
 	#endif
 	pr = FIND_R(a);
@@ -296,7 +296,7 @@ inline static void WriteByte(UINT32 a, UINT8 d)
 	UINT8* pr;
 
 	a &= nSekAddressMaskActive;
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 1, d, LUAMEMHOOK_WRITE);
 	#endif
 //	bprintf(PRINT_NORMAL, _T("write8 0x%08X\n"), a);
@@ -315,7 +315,7 @@ inline static void WriteByteROM(UINT32 a, UINT8 d)
 	UINT8* pr;
 
 	a &= nSekAddressMaskActive;
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 1, d, LUAMEMHOOK_WRITE);
 	#endif
 	// changed from FIND_R to allow for encrypted games (fd1094 etc) to work -dink apr. 23, 2021
@@ -336,7 +336,7 @@ inline static UINT16 ReadWord(UINT32 a)
 	a &= nSekAddressMaskActive;
 
 //	bprintf(PRINT_NORMAL, _T("read16 0x%08X\n"), a);
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 2, 0, LUAMEMHOOK_READ);
 	#endif
 	pr = FIND_R(a);
@@ -385,7 +385,7 @@ inline static void WriteWord(UINT32 a, UINT16 d)
 	a &= nSekAddressMaskActive;
 
 //	bprintf(PRINT_NORMAL, _T("write16 0x%08X\n"), a);
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 2, d, LUAMEMHOOK_WRITE);
 	#endif
 	pr = FIND_W(a);
@@ -415,7 +415,7 @@ inline static void WriteWordROM(UINT32 a, UINT16 d)
 	UINT8* pr;
 
 	a &= nSekAddressMaskActive;
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 2, d, LUAMEMHOOK_WRITE);
 	#endif
 	pr = FIND_R(a);
@@ -437,7 +437,7 @@ inline static UINT32 ReadLong(UINT32 a)
 	a &= nSekAddressMaskActive;
 
 //	bprintf(PRINT_NORMAL, _T("read32 0x%08X\n"), a);
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 4, 0, LUAMEMHOOK_READ);
 	#endif
 	pr = FIND_R(a);
@@ -507,7 +507,7 @@ inline static void WriteLong(UINT32 a, UINT32 d)
 	a &= nSekAddressMaskActive;
 
 //	bprintf(PRINT_NORMAL, _T("write32 0x%08X\n"), a);
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 4, d, LUAMEMHOOK_WRITE);
 	#endif
 	pr = FIND_W(a);
@@ -540,7 +540,7 @@ inline static void WriteLongROM(UINT32 a, UINT32 d)
 	UINT8* pr;
 
 	a &= nSekAddressMaskActive;
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		CallRegisteredLuaMemHook(a, 4, d, LUAMEMHOOK_WRITE);
 	#endif
 	pr = FIND_R(a);
@@ -1085,7 +1085,7 @@ UINT8 SekCheatRead(UINT32 a)
 	return SekReadByte(a);
 }
 
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 static void CallLuaExec(unsigned int newPC)
 {
 	CallRegisteredLuaMemHook(newPC, 1, 0, LUAMEMHOOK_EXEC);
@@ -1222,7 +1222,7 @@ INT32 SekInit(INT32 nCount, INT32 nCPUType)
 			SekExit();
 			return 1;
 		}
-		#if defined (BUILD_WIN32)
+		#if defined (BUILD_WIN32) || defined (BUILD_QT)
 			m68k_set_pc_changed_callback(CallLuaExec);
 		#endif
 #endif
@@ -1292,7 +1292,7 @@ void SekExit()
 
 #ifdef EMU_M68K
 		SekCPUExitM68K(i);
-		#if defined (BUILD_WIN32)
+		#if defined (BUILD_WIN32) || defined (BUILD_QT)
 			m68k_set_pc_changed_callback(NULL);
 		#endif
 #endif

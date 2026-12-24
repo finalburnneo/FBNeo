@@ -236,6 +236,7 @@ INT32 ConfigAppLoad()
 		VAR(bShowFrameTime);
 		VAR(bAutoLoadGameList);
 		VAR(bModelessMenu);
+		VAR(bAdaptivepopup);
 #if defined (FBNEO_DEBUG)
 		VAR(bDisableDebugConsole);
 #endif
@@ -561,6 +562,8 @@ INT32 ConfigAppSave()
 	VAR(bAutoLoadGameList);
 	_ftprintf(h, _T("\n// Make the menu modeless\n"));
 	VAR(bModelessMenu);
+	_ftprintf(h, _T("\n// Automatically determines the direction of the popup menu\n"));
+	VAR(bAdaptivepopup);
 #if defined (FBNEO_DEBUG)
 	_ftprintf(h, _T("\n// Disable the text-debug console (hint: needed for debugging with gdb!)\n"));
 	VAR(bDisableDebugConsole);

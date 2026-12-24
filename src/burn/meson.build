@@ -21,7 +21,7 @@ burn_sources = [
 
 # devices / burner / active-frontend headers are reached via the global
 # include set, so this library only needs its own directory.
-burn_inc = ['.']
+burn_inc = ['.', '../dep/libs/zip']
 
 # driver_files_abs is the explicit list of enabled d_*.cpp files collected by
 # the root meson.build (respecting driver_list + driver_disable). gamelist.pl
@@ -46,6 +46,7 @@ driverlist_h = custom_target(
         '-l', meson.current_build_dir() / 'gamelist.txt',
         '-f', driverlist_manifest,
     ],
+    depend_files: driver_files_abs,
 )
 
 burn_sources += driverlist_h

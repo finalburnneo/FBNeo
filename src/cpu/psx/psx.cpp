@@ -545,11 +545,13 @@ static void dma_finished(INT32 ch)
 #ifndef DMA_GPU_CYCLES_PER_WORD
 #define DMA_GPU_CYCLES_PER_WORD	1
 #endif
+#define DMA_GPU_NODE_CYCLES		10	// reading a packet's header
 // At least as long as MAME's 500 ticks of 33.8688MHz after the end of the list.
 // ptblank3's intro movie needs the completion interrupt (and with it libgpu's
 // DrawSync callback) to come only after the code following its DrawOTag() has
 // run: else it clears the "drawn" flag the callback just set, only swaps
 // buffers every other frame, and always shows the buffer that isn't drawn.
+// (the arcade boards only, see the end of dma_gpu_paced_run() for the console)
 #define DMA_GPU_MIN_CYCLES		((UINT64)500 * psx_cpu_hz / 33868800)
 
 static INT32 dma_gpu_linked_list(UINT32 addr)
@@ -750,6 +752,7 @@ static void dma_gpu_paced_run()
 
 	if (cpu.dma2_gpu_time < now) cpu.dma2_gpu_time = now;
 	UINT64 last_sent = cpu.dma2_gpu_time;	// when the last packet went to the GPU
+	INT32 last_size = 0;
 
 	while (!(cpu.dma2_list & 0x800000) && cpu.dma2_gpu_time <= now) {
 		const UINT32 addr = cpu.dma2_list & psx_ram_mask & ~3;
@@ -757,6 +760,7 @@ static void dma_gpu_paced_run()
 		const UINT32 header = ram32[addr >> 2];
 		const INT32 size = header >> 24;
 		UINT32 next = header & 0xffffff;
+		last_size = size;
 
 		if (size) {
 			if (gpu_packet_cb) gpu_packet_cb(ram32, addr + 4, size);
@@ -778,7 +782,13 @@ static void dma_gpu_paced_run()
 		// stack (its packet is gone when the queue gets to it).
 		cpu.dma_madr[2] = 0x00ffffff;
 		cpu.dma2_list = 0xffffff;
-		cpu.dma2_event = last_sent + DMA_GPU_MIN_CYCLES;
+
+		// On the console it's no longer than it takes to get there: CTR (Europe)
+		// calls DrawOTag() with a list on the stack right after clearing the vram
+		// (3 words). With the channel still busy it was queued, and by its turn
+		// the stack had other things: garbage commands, one of them an upload over
+		// the whole vram.
+		cpu.dma2_event = last_sent + (gpu_console_fill ? (UINT64)(DMA_GPU_NODE_CYCLES + last_size * DMA_GPU_CYCLES_PER_WORD) : DMA_GPU_MIN_CYCLES);
 	} else {
 		cpu.dma_madr[2] = cpu.dma2_list;
 		cpu.dma2_event = cpu.dma2_gpu_time;

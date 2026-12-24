@@ -8,6 +8,7 @@
 //
 // Behaviour and timings follow the "Nocash PSX specifications" (psx-spx).
 
+#include <ctype.h>
 #include "burnint.h"
 #include "psx_intf.h"
 #include "cd_interface.h"
@@ -172,6 +173,159 @@ static void lba_to_msf(INT32 lba, UINT8 *m, UINT8 *s, UINT8 *f)	// lba: absolute
 	*f = tobcd(lba % 75);
 }
 
+// The sectors whose Q subchannel (position data) is damaged on purpose. Many European
+// games check for them (LibCrypt) and hang or misbehave when they aren't there, and
+// disc images don't have the subchannels: Crash Bash (Europe) stays at "loading" in
+// adventure mode. An .sbi file lists them, in the first of these that has one:
+//   <image>.sbi, next to the image
+//   sbi.zip (or .7z), next to the image or in support/hdd, with either
+//     ByName/<image>.sbi	(tells apart the discs that share a serial, like Spyro 3's)
+//     <serial>.sbi			(SCES-02834.sbi)
+#define MAX_BADQ		256
+static INT32 nBadQ[MAX_BADQ];
+static INT32 nBadQCount = 0;
+static TCHAR szBadQImage[MAX_PATH];		// the image they are for (read once: states load every frame with run-ahead)
+
+INT32 __cdecl ZipLoadOneFile(char* arcName, const char* fileName, void** Dest, INT32* pnWrote);
+char* TCHARToANSI(const TCHAR* pszInString, char* pszOutString, INT32 nOutSize);
+#define _TtoA(a)	TCHARToANSI(a, NULL, 0)
+
+static INT32 sbi_parse(const UINT8 *d, INT32 len)
+{
+	if (len < 4 || memcmp(d, "SBI", 4)) return 0;
+
+	// each: minute, second, frame (bcd), then the kind and its data
+	for (INT32 p = 4; p + 4 <= len && nBadQCount < MAX_BADQ; p += 4 + ((d[p + 3] == 1) ? 10 : 3)) {
+		nBadQ[nBadQCount++] = (frombcd(d[p]) * 60 + frombcd(d[p + 1])) * 75 + frombcd(d[p + 2]) - 150;
+	}
+	return nBadQCount;
+}
+
+static INT32 sbi_from_zip(const char *szZip, const char *szFile)
+{
+	void *data = NULL;
+	INT32 len = 0, ret = 0;
+
+	if (strlen(szZip) + 5 > MAX_PATH) return 0;
+
+	if (ZipLoadOneFile((char*)szZip, szFile, &data, &len) == 0 && data) {
+		ret = sbi_parse((UINT8*)data, len);
+	}
+	free(data);
+
+	if (ret) bprintf(0, _T("PSX CD-ROM: %d sectors with a damaged subchannel (sbi.zip, %S)\n"), ret, szFile);
+	return ret;
+}
+
+// the user data of a data track's sector, NULL when it can't be read
+static const UINT8 *read_data_sector(INT32 lba, UINT8 *raw)
+{
+	if (CDEmuReadRawSector(lba, raw)) return NULL;
+	return raw + ((raw[15] == 2) ? 24 : 16);
+}
+
+// "SCES-02834", from the name of the boot file in SYSTEM.CNF (cdrom:\SCES_028.34;1)
+static INT32 disc_serial(char *szSerial)
+{
+	UINT8 raw[2352];
+	const UINT8 *d = read_data_sector(16, raw);
+	if (d == NULL || memcmp(d + 1, "CD001", 5)) return 0;
+
+	const INT32 dir = d[158] | (d[159] << 8) | (d[160] << 16);
+	const INT32 dir_sectors = (d[166] | (d[167] << 8) | (d[168] << 16)) / 2048;
+	INT32 cnf = 0;
+
+	for (INT32 i = 0; i < dir_sectors && i < 16 && cnf == 0; i++) {
+		if ((d = read_data_sector(dir + i, raw)) == NULL) return 0;
+		for (INT32 p = 0; p + 33 + 10 <= 2048 && d[p]; p += d[p]) {
+			if (d[p + 32] >= 10 && memcmp(d + p + 33, "SYSTEM.CNF", 10) == 0) {
+				cnf = d[p + 2] | (d[p + 3] << 8) | (d[p + 4] << 16);
+				break;
+			}
+		}
+	}
+	if (cnf == 0 || (d = read_data_sector(cnf, raw)) == NULL) return 0;
+
+	// four letters, a separator, three digits, a dot and two digits
+	for (INT32 p = 0; p + 11 <= 2048 && d[p]; p++) {
+		INT32 n = 0;
+		for (INT32 i = 0; i < 11; i++) {
+			const UINT8 c = d[p + i];
+			if (i < 4) {
+				if (!isalpha(c)) break;
+				szSerial[n++] = toupper(c);
+			} else if (i == 4) {
+				if (c != '_' && c != '-') break;
+				szSerial[n++] = '-';
+			} else if (i == 8) {
+				if (c != '.') break;
+			} else {
+				if (!isdigit(c)) break;
+				szSerial[n++] = c;
+			}
+		}
+		if (n == 10) {
+			szSerial[n] = 0;
+			return 1;
+		}
+	}
+	return 0;
+}
+
+static void read_sbi()
+{
+	if (_tcsncmp(szBadQImage, CDEmuImage, MAX_PATH) == 0) return;
+	_tcsncpy(szBadQImage, CDEmuImage, MAX_PATH);
+
+	nBadQCount = 0;
+
+	// the image's path and name, without the extension
+	TCHAR szImage[MAX_PATH + 8];
+	_tcsncpy(szImage, CDEmuImage, MAX_PATH);
+	szImage[MAX_PATH - 1] = 0;
+
+	TCHAR *pName = szImage;
+	for (TCHAR *p = szImage; *p; p++) {
+		if (*p == _T('/') || *p == _T('\\')) pName = p + 1;
+	}
+	TCHAR *pExt = _tcsrchr(pName, _T('.'));
+	if (pExt == NULL) pExt = pName + _tcslen(pName);
+
+	_tcscpy(pExt, _T(".sbi"));
+	FILE *fp = _tfopen(szImage, _T("rb"));
+	if (fp) {
+		UINT8 d[4 + MAX_BADQ * 14];
+		const INT32 ret = sbi_parse(d, fread(d, 1, sizeof(d), fp));
+		fclose(fp);
+		if (ret) {
+			bprintf(0, _T("PSX CD-ROM: %d sectors with a damaged subchannel (%s)\n"), ret, szImage);
+			return;
+		}
+	}
+
+	char szByName[MAX_PATH * 2 + 16];
+	char szSerial[16 + 4] = "";
+	snprintf(szByName, sizeof(szByName), "ByName/%s", _TtoA(pName));
+	if (disc_serial(szSerial)) strcat(szSerial, ".sbi");
+
+	*pName = 0;
+	for (INT32 i = 0; i < 2; i++) {
+		char szZip[MAX_PATH * 2 + 16];
+		snprintf(szZip, sizeof(szZip), "%ssbi", _TtoA(i ? szAppHDDPath : szImage));
+
+		if (sbi_from_zip(szZip, szByName)) return;
+		if (szSerial[0] && sbi_from_zip(szZip, szSerial)) return;
+	}
+}
+
+static INT32 is_bad_q(INT32 lba)
+{
+	for (INT32 i = 0; i < nBadQCount; i++) {
+		if (nBadQ[i] == lba) return 1;
+	}
+	return 0;
+}
+
 static void read_toc()
 {
 	nTrackCount = 0;
@@ -190,6 +344,8 @@ static void read_toc()
 	nTrackStart[nTrackCount] = CDEmuGetSectorCount();
 
 	bDiscPresent = (nTrackCount > 0);
+
+	if (bDiscPresent) read_sbi();
 }
 
 static INT32 track_of(INT32 lba)	// 1-based
@@ -849,6 +1005,8 @@ static void execute_command()
 		case 0x11: {	// GetlocP
 			if (!param_check(0, 0)) break;
 			INT32 lba = cd.lba > 0 ? cd.lba - 1 : 0;
+			// a damaged position is ignored: the last good one stays
+			while (lba > 0 && is_bad_q(lba)) lba--;
 			INT32 t = track_of(lba);
 			INT32 rel = lba - nTrackStart[t - 1];
 			UINT8 d[8];
@@ -1251,6 +1409,7 @@ void PsxCdromSetRegion(INT32 nRegion)
 
 void PsxCdromReset()
 {
+	szBadQImage[0] = 0;		// (look for the .sbi file again)
 	memset(&cd, 0, sizeof(cd));
 
 	cd.t_cmd = cd.t_second = cd.t_drive = cd.t_queue = NEVER;

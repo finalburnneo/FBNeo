@@ -87,6 +87,7 @@ struct mix_pix
 	UINT16 dst_pal;
 	UINT8 src_blend;
 	UINT8 dst_blend;
+	UINT16 unused;			// 8 bytes: quicker to index
 };
 
 struct pri_mode
@@ -94,6 +95,7 @@ struct pri_mode
 	UINT8 src_prio;
 	UINT8 dst_prio;
 	UINT8 src_blendmode;
+	UINT8 unused;			// 4 bytes, as above
 };
 
 enum { LAYER_PIVOT = 0, LAYER_SPRITE, LAYER_PF };
@@ -811,8 +813,80 @@ static inline bool layer_enable(const f3_layer_inf &l)
 	return (l.mix_value & 0x2000) && l.blend_mask() != 3;
 }
 
-template<INT32 KIND>
-static void mix_line(const f3_layer_inf *gfx, mix_pix *z, pri_mode *pri, const f3_line_inf &line, const clip_plane_inf &range)
+// what mix_pixel needs to know of a layer on the current line
+struct mix_blend
+{
+	UINT8 prio;
+	UINT16 pal_add;
+	UINT8 sel_v;
+	bool on[2];			// submitted as source: not when its blend values are 0
+	UINT8 src[2];
+	UINT8 dst[2];
+	UINT8 under[2][2];	// submitted as destination: [source is a normal blend][select]
+};
+
+// Layers come in order of priority, highest first, so a pixel that has a destination is finished for every lower
+// priority. MODE: the layer's blend mode (1: normal blend, 2: reverse blend, 0 and 3: opaque)
+template<INT32 KIND, INT32 MODE>
+static inline void mix_pixel(mix_pix &z, pri_mode &pri, UINT16 pal, UINT8 flag, const mix_blend &b)
+{
+	if (b.prio < pri.dst_prio || pri.src_blendmode == MODE)
+		return; // finished, or the same blend mode: layers cannot blend against it
+	if (KIND != LAYER_SPRITE && !(flag & 0xf0))
+		return;
+	if (KIND == LAYER_PF)
+		pal = (UINT16)(pal + b.pal_add);
+	if (!pal)
+		return;
+
+	const UINT32 sel = (KIND == LAYER_PF) ? (flag & 1) : b.sel_v;
+
+	if (b.prio > pri.src_prio) {
+		if (!b.on[sel])
+			return;
+		z.src_pal = pal;
+		z.src_blend = b.src[sel];
+		pri.src_blendmode = MODE;
+		pri.src_prio = b.prio;
+		if (MODE != 1 && MODE != 2) {
+			z.dst_pal = pal;
+			z.dst_blend = b.dst[sel];
+			pri.dst_prio = b.prio;
+		}
+		return;
+	}
+
+	// submit destination pixel. Same priority twice: a conflict (dariusg, bubblem)
+	z.dst_pal = (b.prio != pri.dst_prio) ? pal : 0;
+	z.dst_blend = b.under[pri.src_blendmode == 1][sel];
+	pri.dst_prio = b.prio;
+}
+
+// a stretch of the line drawn 1:1. Empty pixels are skipped 4 at a time
+template<INT32 KIND, INT32 MODE>
+static void mix_run(mix_pix *z, pri_mode *pri, const UINT16 *src, const UINT8 *flags, INT32 n, const mix_blend &b)
+{
+	INT32 i = 0;
+	for (; i + 4 <= n; i += 4) {
+		UINT32 any[2];
+		if (KIND == LAYER_SPRITE) {
+			memcpy(any, src + i, 8);
+			if (!(any[0] | any[1]))
+				continue;
+		} else {
+			memcpy(any, flags + i, 4);
+			if (!(any[0] & 0xf0f0f0f0))
+				continue;
+		}
+		for (INT32 k = i; k < i + 4; k++)
+			mix_pixel<KIND, MODE>(z[k], pri[k], src[k], (KIND != LAYER_SPRITE) ? flags[k] : 0, b);
+	}
+	for (; i < n; i++)
+		mix_pixel<KIND, MODE>(z[i], pri[i], src[i], (KIND != LAYER_SPRITE) ? flags[i] : 0, b);
+}
+
+template<INT32 KIND, INT32 MODE>
+static void mix_line_mode(const f3_layer_inf *gfx, mix_pix *z, pri_mode *pri, const f3_line_inf &line, const clip_plane_inf &range)
 {
 	INT32 y;
 	if (KIND == LAYER_PF)
@@ -825,85 +899,57 @@ static void mix_line(const f3_layer_inf *gfx, mix_pix *z, pri_mode *pri, const f
 	const UINT16 *src = gfx->src_bitmap + y * gfx->src_pitch;
 	const UINT8 *flags = (KIND != LAYER_SPRITE) ? (gfx->flags_bitmap + y * gfx->src_pitch) : NULL;
 
-	const UINT8 blend_mask = gfx->blend_mask();
-	const UINT8 prio = gfx->prio;
+	mix_blend b;
+	b.prio = gfx->prio;
+	b.pal_add = gfx->pal_add;
+	b.sel_v = gfx->blend_select_v;
+	for (INT32 sel = 0; sel < 2; sel++) {
+		const UINT8 d = line.blend[sel], s = line.blend[2 + sel];
+		b.on[sel]  = (MODE == 1) ? (s != 0) : (MODE == 2) ? (d != 0) : (s != 0 || d != 0);
+		b.src[sel] = (MODE == 2) ? d : s;
+		b.dst[sel] = d;
+		b.under[0][sel] = s;
+		b.under[1][sel] = d;
+	}
 
-	// locals: the compiler can't tell that writing z and pri leaves gfx and line alone
 	const bool sampled = gfx->x_sample_enable != 0;
-	const UINT8 x_sample = line.x_sample;
-	const fixed8 fx_x = gfx->reg_fx_x;
-	const fixed8 x_scale = gfx->x_scale;
-	const UINT16 width_mask = gfx->width_mask;
-	const UINT16 pal_add = gfx->pal_add;
-	const UINT16 pv_sx = gfx->pv_sx;
-	const UINT8 blend_select_v = gfx->blend_select_v;
-	const UINT8 blend[4] = { line.blend[0], line.blend[1], line.blend[2], line.blend[3] };
+
+	if (!sampled && (KIND != LAYER_PF || gfx->x_scale == 0x100)) {
+		const INT32 mask = (KIND == LAYER_PF) ? gfx->width_mask : 0x1ff;
+		INT32 x = range.l;
+		while (x < range.r) {
+			INT32 gfx_x = x;
+			if (KIND == LAYER_PF)
+				gfx_x = ((gfx->reg_fx_x >> 8) + x) & mask;
+			else if (KIND == LAYER_PIVOT)
+				gfx_x = (x + gfx->pv_sx) & mask;
+			INT32 n = range.r - x;
+			if (n > mask + 1 - gfx_x) n = mask + 1 - gfx_x;
+			mix_run<KIND, MODE>(z + x, pri + x, src + gfx_x, flags + ((KIND != LAYER_SPRITE) ? gfx_x : 0), n, b);
+			x += n;
+		}
+		return;
+	}
 
 	for (INT32 x = range.l; x < range.r; x++) {
-		if (blend_mask == pri[x].src_blendmode)
-			continue; // layers cannot blend against the same blend mode
-
-		const INT32 real_x = sampled ? mosaic(x, x_sample) : x;
-
-		INT32 gfx_x;
+		const INT32 real_x = sampled ? mosaic(x, line.x_sample) : x;
+		INT32 gfx_x = real_x;
 		if (KIND == LAYER_PF)
-			gfx_x = (((fx_x + (real_x - H_START) * x_scale) >> 8) + H_START) & width_mask;
+			gfx_x = (((gfx->reg_fx_x + (real_x - H_START) * gfx->x_scale) >> 8) + H_START) & gfx->width_mask;
 		else if (KIND == LAYER_PIVOT)
-			gfx_x = (real_x + pv_sx) & 0x1ff;
-		else
-			gfx_x = real_x;
+			gfx_x = (real_x + gfx->pv_sx) & 0x1ff;
+		mix_pixel<KIND, MODE>(z[x], pri[x], src[gfx_x], (KIND != LAYER_SPRITE) ? flags[gfx_x] : 0, b);
+	}
+}
 
-		if (KIND != LAYER_SPRITE && !(flags[gfx_x] & 0xf0))
-			continue;
-
-		UINT16 pal = src[gfx_x];
-		if (KIND == LAYER_PF)
-			pal = (UINT16)(pal + pal_add);
-		if (!pal)
-			continue;
-
-		const UINT8 blend_sel = (KIND == LAYER_PF) ? (flags[gfx_x] & 1) : blend_select_v;
-
-		if (prio > pri[x].src_prio) {
-			// submit source pixel
-			UINT8 sel = blend_sel;
-
-			switch (blend_mask) {
-				case 1: // normal blend
-					sel = 2 + sel;
-					// fall through
-				case 2: // reverse blend
-					if (blend[sel] == 0)
-						continue;
-					z[x].src_blend = blend[sel];
-					break;
-				default: // opaque layer
-					if (blend[sel] + blend[2 + sel] == 0)
-						continue;
-					z[x].src_blend = blend[2 + sel];
-					z[x].dst_blend = blend[sel];
-					pri[x].dst_prio = prio;
-					z[x].dst_pal = pal;
-					break;
-			}
-
-			// lock in source color for blending and update the prio test buffer
-			z[x].src_pal = pal;
-			pri[x].src_blendmode = blend_mask;
-			pri[x].src_prio = prio;
-		} else if (prio >= pri[x].dst_prio) {
-			// submit destination pixel
-			if (prio != pri[x].dst_prio)
-				z[x].dst_pal = pal;
-			else // prio conflict (dariusg, bubblem)
-				z[x].dst_pal = 0;
-			pri[x].dst_prio = prio;
-
-			if (pri[x].src_blendmode == 1)
-				z[x].dst_blend = blend[blend_sel];
-			else
-				z[x].dst_blend = blend[2 + blend_sel];
-		}
+template<INT32 KIND>
+static void mix_line(const f3_layer_inf *gfx, mix_pix *z, pri_mode *pri, const f3_line_inf &line, const clip_plane_inf &range)
+{
+	switch (gfx->blend_mask()) {
+		case 1:  mix_line_mode<KIND, 1>(gfx, z, pri, line, range); break;
+		case 2:  mix_line_mode<KIND, 2>(gfx, z, pri, line, range); break;
+		case 3:  mix_line_mode<KIND, 3>(gfx, z, pri, line, range); break;
+		default: mix_line_mode<KIND, 0>(gfx, z, pri, line, range); break;
 	}
 }
 

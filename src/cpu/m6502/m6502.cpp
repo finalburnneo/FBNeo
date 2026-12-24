@@ -378,6 +378,16 @@ int m6502_execute(int cycles)
 	return cycles;
 }
 
+// Second layer: an opcode of the form xx1x0011 (0x23, 0x33, 0x73, 0xe3 in the
+// dumps) is executed as BIT zp (0x24). Every column-3 opcode is undocumented
+// on a 6502 and the cpu7 bitswap can't produce one from a documented opcode,
+// so this never touches legitimate code. Treasure Island has four such bytes
+// and Zoar one, all at places where only BIT makes sense. (from MAME)
+static inline UINT8 decocpu7_second_stage(UINT8 op)
+{
+	return ((op & 0x2f) == 0x23) ? 0x24 : op;
+}
+
 int decocpu7_execute(int cycles)
 {
 	m6502.segmentcycles = cycles;
@@ -406,6 +416,8 @@ int decocpu7_execute(int cycles)
 			}
 			m6502.cpu7written = 0;
 		}
+
+		op = decocpu7_second_stage(op);
 
 		//(*m6502.insn[op])();
 		(*insnActive[op])();

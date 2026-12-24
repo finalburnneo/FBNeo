@@ -33,7 +33,7 @@
 
 INT32 __cdecl ZipLoadOneFile(char* arcName, const char* fileName, void** Dest, INT32* pnWrote);
 
-#if defined(BUILD_WIN32)
+#if defined(BUILD_WIN32) || defined(BUILD_QT)
 #include "zip.h"		// src/dep/libs/zip: reads the zips inside artwork.zip from memory
 #define ART_NESTED_ZIP
 #endif

@@ -271,6 +271,8 @@ INT32 DrvInit(INT32 nDrvNum, bool bRestore)
 
 	bDrvOkay = 1;
 
+	MacroRecInit();
+
 	if (BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL) {
 		nScreenSize = nScreenSizeVer;
 		bVidArcaderes = bVidArcaderesVer;
@@ -293,6 +295,7 @@ INT32 DrvInit(INT32 nDrvNum, bool bRestore)
 
 	VidExit();
 	POST_INITIALISE_MESSAGE;
+	CallRegisteredLuaFunctions(LUACALL_ONSTART);
 
 	return 0;
 }
@@ -305,6 +308,7 @@ INT32 DrvInitCallback()
 INT32 DrvExit()
 {
 	if (bDrvOkay) {
+		ScrnExitLua();
 		NeoCDZRateChangeback();
 		StopReplay();
 		VidExit();
@@ -328,6 +332,7 @@ INT32 DrvExit()
 				bSaveRAM = false;
 			}
 
+			MacroRecExit();
 			ConfigGameSave(bSaveInputs);
 			GameInpExit();
 			BurnDrvExit();

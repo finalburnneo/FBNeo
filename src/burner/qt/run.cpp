@@ -75,36 +75,6 @@ static void AppSleepNs(INT64 nNs)
 }
 
 
-static void FpsLog()
-{
-	static INT32 bFpsLog = -1;
-	static INT64 nLastTime = 0;
-	static UINT32 nLastEmulated = 0, nLastRendered = 0;
-
-	if (bFpsLog < 0) {
-		const char* p = getenv("FBNEO_FPSLOG");
-		bFpsLog = (p && *p && *p != '0') ? 1 : 0;
-	}
-	if (!bFpsLog) return;
-
-	INT64 nNow = AppTimeNs();
-	if (nLastTime == 0) {
-		nLastTime = nNow;
-		nLastEmulated = nFramesEmulated;
-		nLastRendered = nFramesRendered;
-		return;
-	}
-	if (nNow - nLastTime >= 5000000000LL) {
-		double fSecs = (nNow - nLastTime) / 1e9;
-		fprintf(stderr, "FPS: emulated %.2f, rendered %.2f (driver %i.%02i Hz, audio %s)\n",
-			(nFramesEmulated - nLastEmulated) / fSecs, (nFramesRendered - nLastRendered) / fSecs,
-			nBurnFPS / 100, nBurnFPS % 100, bAudPlaying ? "on" : "off");
-		nLastTime = nNow;
-		nLastEmulated = nFramesEmulated;
-		nLastRendered = nFramesRendered;
-	}
-}
-
 #define FPS_NS						1000000000LL
 static INT64 nFpsLast = 0;
 static UINT32 nFramesPresented = 0;
@@ -339,6 +309,25 @@ extern UINT8 macroSystemSlowMo[5];
 static INT32 prevPause = 0, prevFFWD = 0, prevFrame = 0, prevSState = 0, prevLState = 0, prevNState = 0, prevPState = 0, prevUState = 0;
 static UINT32 prevPause_debounce = 0;
 
+struct lua_hotkey_handler {
+	UINT8* macroSystemLuaHotkey_ref;
+	UINT8 macroSystemLuaHotkey_val;
+	int prev_value;
+};
+
+static struct lua_hotkey_handler hotkey_debounces[] = {
+	{ &macroSystemLuaHotkey1, 0, 0 },
+	{ &macroSystemLuaHotkey2, 0, 0 },
+	{ &macroSystemLuaHotkey3, 0, 0 },
+	{ &macroSystemLuaHotkey4, 0, 0 },
+	{ &macroSystemLuaHotkey5, 0, 0 },
+	{ &macroSystemLuaHotkey6, 0, 0 },
+	{ &macroSystemLuaHotkey7, 0, 0 },
+	{ &macroSystemLuaHotkey8, 0, 0 },
+	{ &macroSystemLuaHotkey9, 0, 0 },
+	{ NULL, 0, 0 }
+};
+
 static void PostMenuCommand(const TCHAR* szName)
 {
 	QTimer::singleShot(0, [szName] { MenuRunCommand(szName); });
@@ -384,6 +373,17 @@ static void CheckSystemMacros()
 			}
 		}
 
+		for (int hotkey_num = 0; hotkey_debounces[hotkey_num].macroSystemLuaHotkey_ref != NULL; hotkey_num++) {
+			hotkey_debounces[hotkey_num].macroSystemLuaHotkey_val = *hotkey_debounces[hotkey_num].macroSystemLuaHotkey_ref;
+			if (
+				hotkey_debounces[hotkey_num].macroSystemLuaHotkey_val &&
+				hotkey_debounces[hotkey_num].macroSystemLuaHotkey_val != hotkey_debounces[hotkey_num].prev_value
+			) {
+				CallRegisteredLuaFunctions((LuaCallID)(LUACALL_HOTKEY_1 + hotkey_num));
+			}
+			hotkey_debounces[hotkey_num].prev_value = hotkey_debounces[hotkey_num].macroSystemLuaHotkey_val;
+		}
+
 	}
 	if (macroSystemLoadState && macroSystemLoadState != prevLState) {
 		PostMenuCommand(_T("StateLoadSlot"));
@@ -407,6 +407,8 @@ static void CheckSystemMacros()
 	prevUState = macroSystemUNDOState;
 }
 
+void (*cBurnerKeyCallback)(UINT8 code, UINT8 KeyType, UINT8 down) = NULL;
+
 static INT32 GetInput(bool bCopy)
 {
 	InputMake(bCopy);
@@ -416,6 +418,8 @@ static INT32 GetInput(bool bCopy)
 	InpdUpdate();
 
 	InpsUpdate();
+
+	MacroRecDlgUpdate();
 	return 0;
 }
 
@@ -515,6 +519,12 @@ INT32 RunFrame(INT32 bDraw, INT32 bPause)
 			}
 		} else {
 			GetInput(true);
+			MacroRecFrame();
+		}
+
+		CallRegisteredLuaFunctions(LUACALL_BEFOREEMULATION);
+		if (FBA_LuaUsingJoypad()) {
+			FBA_LuaReadJoypad();
 		}
 
 		if (nReplayStatus == 1) {
@@ -571,7 +581,8 @@ INT32 RunFrame(INT32 bDraw, INT32 bPause)
 			DisplayFPS(nFramesEmulated, true);
 		}
 
-		FpsLog();
+		FBA_LuaFrameBoundary();
+		CallRegisteredLuaFunctions(LUACALL_AFTEREMULATION);
 
 		if (nAviStatus) {
 			if (AviRecordFrame(bDraw)) {
@@ -784,6 +795,11 @@ bool RunHotkeyActionAvailable(INT32 nAction)
 		case HOTKEY_ACT_VOLUME_UP_FINE:
 		case HOTKEY_ACT_VOLUME_DOWN_FINE:
 		case HOTKEY_ACT_KEYBOARD_GRAB:
+		case HOTKEY_ACT_LUA_OPEN:
+		case HOTKEY_ACT_LUA_CLOSE:
+		case HOTKEY_ACT_LUA_RUN:
+		case HOTKEY_ACT_LUA_STOP:
+		case HOTKEY_ACT_LUA_BROWSE:
 			return true;
 	}
 	return false;
@@ -883,6 +899,12 @@ static void RunHandleHotkey(INT32 nAction)
 		case HOTKEY_ACT_VOLUME_DOWN:		RunChangeVolume(-1000);		break;
 		case HOTKEY_ACT_VOLUME_UP_FINE:		RunChangeVolume(+100);		break;
 		case HOTKEY_ACT_VOLUME_DOWN_FINE:	RunChangeVolume(-100);		break;
+
+		case HOTKEY_ACT_LUA_OPEN:			ScrnInitLua();							break;
+		case HOTKEY_ACT_LUA_CLOSE:
+		case HOTKEY_ACT_LUA_RUN:
+		case HOTKEY_ACT_LUA_STOP:
+		case HOTKEY_ACT_LUA_BROWSE:			LuaConsoleCommand(nAction);				break;
 	}
 }
 

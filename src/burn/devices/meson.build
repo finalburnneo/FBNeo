@@ -86,6 +86,7 @@ all_burn_devices = {
     'tms9928a': {'desc': 'TI TMS9928A VDP', 'sources': ['tms9928a.cpp']},
     'v3021': {'desc': 'V3021 RTC device', 'sources': ['v3021.cpp']},
     'vdc': {'desc': 'PC Engine VDC/VCE device', 'sources': ['vdc.cpp']},
+    'via6522': {'desc': 'MOS 6522 VIA', 'sources': ['via6522.cpp']},
     'watchdog': {'desc': 'Watchdog timer', 'sources': ['watchdog.cpp']},
     'x2212': {'desc': 'Xicor X2212 NVRAM', 'sources': ['x2212.cpp']},
 }

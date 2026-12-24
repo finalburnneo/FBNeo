@@ -48,6 +48,7 @@ drivers = {
     'd_capbowl.cpp': ['ay8910', 'dac', 'm6809', 'tms34061', 'ym2203'],
     'd_carjmbre.cpp': ['ay8910', 'z80'],
     'd_ccastles.cpp': ['m6502', 'pokey', 'watchdog', 'x2212'],
+    'd_cchasm.cpp': ['6840ptm', 'ay8910', 'dac', 'dtimer', 'm68000', 'watchdog', 'z80'],
     'd_cclimber.cpp': ['ay8910', 'z80'],
     'd_champbas.cpp': ['alpha8201', 'ay8910', 'dac', 'hmcs40', 'watchdog', 'z80'],
     'd_cheekyms.cpp': ['dac', 'samples', 'z80'],

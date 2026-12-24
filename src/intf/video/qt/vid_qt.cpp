@@ -88,6 +88,7 @@ static TCHAR szJoyMsg[2][3][64];
 static UINT32 nJoyMsgRGB[2] = { 0x404040, 0xFFFFFF };
 static UINT32 nJoyMsgTimer = 0;
 static bool bJoyMsgDirty = true;
+static INT32 nJoyMsgPlayers = 0;
 static GLuint nJoyTex = 0;
 static INT32 nJoyWidth = 0, nJoyHeight = 0;
 static qreal fJoyScale = 0.0;
@@ -1506,35 +1507,48 @@ static void QtGLOsdJoyDraw(QOpenGLExtraFunctions* f, const RECT& Dest, INT32 nWi
 	if (nFramesEmulated > nJoyMsgTimer) {
 		nJoyMsgTimer = 0;
 	}
-	if (nJoyMsgTimer == 0) {
+	if (nVidSDisplayStatus == 0 || nJoyMsgTimer == 0) {
 		return;
 	}
 	if (bJoyMsgDirty || nJoyTex == 0 || fScale != fJoyScale) {
 		nJoyWidth = (INT32)(300 * fScale + 0.5);
-		nJoyHeight = (INT32)(60 * fScale + 0.5);
+		nJoyHeight = (INT32)(64 * fScale + 0.5);
 		QImage Image(nJoyWidth, nJoyHeight, QImage::Format_RGBA8888_Premultiplied);
 		Image.fill(Qt::transparent);
 		{
 			QPainter Painter(&Image);
+			Painter.scale(fScale, fScale);
+			for (INT32 nPlayer = 0; nPlayer < 2; nPlayer++) {
+				if (nJoyMsgPlayers & (0x10 << nPlayer)) {
+					const QRect Box(10 + nPlayer * 120, 0, 88, 40);
+					Painter.fillRect(Box, QColor(0x08, 0x22, 0xcf, 0x6f));
+					const QColor Outline(0, 0, 0, 0xaf);
+					Painter.fillRect(Box.left(), Box.top(), Box.width(), 1, Outline);
+					Painter.fillRect(Box.left(), Box.bottom(), Box.width(), 1, Outline);
+					Painter.fillRect(Box.left(), Box.top() + 1, 1, Box.height() - 2, Outline);
+					Painter.fillRect(Box.right(), Box.top() + 1, 1, Box.height() - 2, Outline);
+				}
+			}
 			Painter.setRenderHint(QPainter::TextAntialiasing);
 			QFont Font(QStringLiteral("monospace"));
 			Font.setStyleHint(QFont::Monospace);
-			Font.setPixelSize((INT32)(11 * fScale + 0.5));
+			Font.setPixelSize(19);
+			Font.setWeight(QFont::DemiBold);
 			Painter.setFont(Font);
 			const QFontMetricsF Metrics(Font);
-			for (INT32 nLayer = 0; nLayer < 2; nLayer++) {
-				for (INT32 nLine = 0; nLine < 3; nLine++) {
+			const QPointF Outline[4] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
+			for (INT32 nLine = 0; nLine < 3; nLine++) {
+				for (INT32 nLayer = 0; nLayer < 2; nLayer++) {
 					if (szJoyMsg[nLayer][nLine][0] == 0) continue;
 					const QString szText = QString::fromUtf8(szJoyMsg[nLayer][nLine]);
-					const QPointF Pos(40 * fScale, (7 + nLine * 8) * fScale + Metrics.ascent());
+					if (szText.trimmed().isEmpty()) continue;
+					const QPointF Pos(0, 4 + nLine * 8 + Metrics.ascent());
 					Painter.setPen(Qt::black);
-					for (INT32 dy = -1; dy <= 1; dy++) {
-						for (INT32 dx = -1; dx <= 1; dx++) {
-							if (dx || dy) Painter.drawText(Pos + QPointF(dx * fScale, dy * fScale), szText);
-						}
+					for (const QPointF& Offset : Outline) {
+						Painter.drawText(Pos + Offset, szText);
 					}
-					const UINT32 nRGB = nJoyMsgRGB[nLayer];
-					Painter.setPen(QColor((nRGB >> 16) & 0xFF, (nRGB >> 8) & 0xFF, nRGB & 0xFF));
+					const UINT32 nRGB = nLayer ? nJoyMsgRGB[1] : 0x404040;
+					Painter.setPen(QColor((nRGB >> 16) & 0xFF, (nRGB >> 8) & 0xFF, nRGB & 0xFF, nLayer ? 0xff : 0x9f));
 					Painter.drawText(Pos, szText);
 				}
 			}
@@ -1543,7 +1557,10 @@ static void QtGLOsdJoyDraw(QOpenGLExtraFunctions* f, const RECT& Dest, INT32 nWi
 		fJoyScale = fScale;
 		bJoyMsgDirty = false;
 	}
+	f->glEnable(GL_SCISSOR_TEST);
+	f->glScissor(Dest.left, nWinHeight - Dest.bottom, Dest.right - Dest.left, Dest.bottom - Dest.top);
 	QtGLOsdBlit(f, nJoyTex, Dest.left, Dest.bottom - nJoyHeight, nJoyWidth, nJoyHeight, nWinHeight);
+	f->glDisable(GL_SCISSOR_TEST);
 }
 
 static INT32 QtGLPaint(INT32 )
@@ -1738,6 +1755,7 @@ INT32 VidSNewJoystickMsg(const TCHAR* pText, INT32 nRGB, INT32 nDuration, INT32 
 		return 0;
 	}
 
+	nJoyMsgPlayers = nLineNo & 0x30;
 	const INT32 nLayer = (nLineNo & 4) ? 0 : 1;
 	const INT32 nLine = nLineNo & 3;
 	if (nLine > 2) {

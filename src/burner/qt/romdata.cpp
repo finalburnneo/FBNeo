@@ -2,6 +2,8 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QString>
+#include <QFile>
+#include <QStringDecoder>
 #include <errno.h>
 #include <limits.h>
 #include <wchar.h>
@@ -818,26 +820,170 @@ static bool StrToUint(const TCHAR* str, UINT32* result) {
 }
 
 
+typedef enum {
+	ENCODING_ANSI,
+	ENCODING_UTF8,
+	ENCODING_UTF8_BOM,
+	ENCODING_UTF16_LE,
+	ENCODING_UTF16_BE,
+	ENCODING_ERROR
+} EncodingType;
+
+static EncodingType DetectEncoding(const TCHAR* pszDatFile)
+{
+	FILE* fp = _tfopen(pszDatFile, _T("rb"));
+	if (NULL == fp)
+		return ENCODING_ERROR;
+
+	EncodingType encType = ENCODING_UTF8;
+
+	UINT8 cBom[3] = { 0 };
+	const UINT32 nBomSize = fread(cBom, 1, 3, fp);
+
+	if (0 == nBomSize) {
+		fclose(fp);
+		return ENCODING_ERROR;
+	}
+	if ((nBomSize >= 3) && (0xef == cBom[0]) && (0xbb == cBom[1]) && (0xbf == cBom[2])) {
+		fclose(fp);
+		return ENCODING_UTF8_BOM;
+	}
+	if (nBomSize >= 2) {
+		if ((0xff == cBom[0]) && (0xfe == cBom[1])) {
+			fclose(fp);
+			return ENCODING_UTF16_LE;
+		}
+		if ((0xfe == cBom[0]) && (0xff == cBom[1])) {
+			fclose(fp);
+			return ENCODING_UTF16_BE;
+		}
+	}
+
+	fseek(fp, 0, SEEK_END);
+	long nLen = ftell(fp);
+	rewind(fp);
+
+	UINT8* pBuf = (UINT8*)malloc(nLen);
+	if (!pBuf) {
+		fclose(fp);
+		return ENCODING_ERROR;
+	}
+
+	UINT32 nRead = fread(pBuf, 1, nLen, fp);
+	fclose(fp);
+
+	if (nRead != (UINT32)nLen) {
+		free(pBuf);
+		return ENCODING_ERROR;
+	}
+
+	UINT32 p = 0;
+	while (p < nRead) {
+		if (pBuf[p] < 0x80) {
+			p++;
+			continue;
+		}
+
+		if (!((pBuf[p] >= 0xc2) && (pBuf[p] <= 0xf4))) {
+			free(pBuf);
+			return ENCODING_ANSI;
+		}
+
+		INT32 nBytes = 0;
+		if ((pBuf[p] >= 0xc2) && (pBuf[p] <= 0xdf))
+			nBytes = 1;
+		if ((pBuf[p] >= 0xe0) && (pBuf[p] <= 0xef))
+			nBytes = 2;
+		if ((pBuf[p] >= 0xf0) && (pBuf[p] <= 0xf4))
+			nBytes = 3;
+
+		if ((p + nBytes) >= nRead) {
+			free(pBuf);
+			return ENCODING_ANSI;
+		}
+
+		for (int i = 1; i <= nBytes; i++) {
+			if (!(0x80 == (pBuf[p + i] & 0xc0))) {
+				free(pBuf);
+				return ENCODING_ANSI;
+			}
+		}
+
+		p += (nBytes + 1);
+	}
+	free(pBuf);
+
+	return ENCODING_UTF8;
+}
+
 TCHAR* AdaptiveEncodingReads(const TCHAR* pszFileName)
 {
-	FILE* fp = _tfopen(pszFileName, _T("rb"));
+	EncodingType nType = DetectEncoding(pszFileName);
+	const TCHAR* pszReadMode = NULL;
+
+	switch (nType) {
+		case ENCODING_ANSI:
+		case ENCODING_UTF8: {
+			pszReadMode = _T("r");
+			break;
+		}
+		case ENCODING_UTF8_BOM: {
+			pszReadMode = _T("r, ccs=UTF-8");
+			break;
+		}
+		case ENCODING_UTF16_LE: {
+			pszReadMode = _T("r, ccs=UTF-16LE");
+			break;
+		}
+		case ENCODING_UTF16_BE: {
+			pszReadMode = _T("r, ccs=UTF-16BE");
+			break;
+		}
+		default:
+			return NULL;
+	}
+
+	static TCHAR szRet[MAX_PATH] = { 0 };
+
+	return _tcscpy(szRet, pszReadMode);
+}
+
+extern "C" FILE* QtTextFopen(const char* pszFileName, const char* pszMode)
+{
+	const char* pszCcs = pszMode ? strstr(pszMode, "ccs=") : NULL;
+	if (pszCcs == NULL) {
+		return fopen(pszFileName, pszMode);
+	}
+
+	QFile File(QString::fromUtf8(pszFileName));
+	if (!File.open(QIODevice::ReadOnly)) {
+		return NULL;
+	}
+	const QByteArray Data = File.readAll();
+	File.close();
+
+	QStringConverter::Encoding nEncoding = QStringConverter::Utf8;
+	if (strncmp(pszCcs + 4, "UTF-16LE", 8) == 0) {
+		nEncoding = QStringConverter::Utf16LE;
+	} else if (strncmp(pszCcs + 4, "UTF-16BE", 8) == 0) {
+		nEncoding = QStringConverter::Utf16BE;
+	}
+	QStringDecoder Decoder(nEncoding);
+	QString Text = Decoder(Data);
+	Text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+	const QByteArray Utf8 = Text.toUtf8();
+
+	FILE* fp = tmpfile();
 	if (fp == NULL) {
 		return NULL;
 	}
-
-	UINT8 bom[2] = { 0, 0 };
-	size_t nRead = fread(bom, 1, 2, fp);
-	fclose(fp);
-
-	if (nRead == 2 && ((bom[0] == 0xFF && bom[1] == 0xFE) || (bom[0] == 0xFE && bom[1] == 0xFF))) {
-		bprintf(PRINT_ERROR, _T("*** %s: UTF-16 text files aren't supported yet.\n"), pszFileName);
+	if (Utf8.size() && fwrite(Utf8.constData(), 1, Utf8.size(), fp) != (size_t)Utf8.size()) {
+		fclose(fp);
 		return NULL;
 	}
-
-	static TCHAR szRet[] = _T("r");
-	return szRet;
+	rewind(fp);
+	return fp;
 }
-
 
 #define DELIM_TOKENS_NAME	_T(" \t\r\n,%:|{}")
 

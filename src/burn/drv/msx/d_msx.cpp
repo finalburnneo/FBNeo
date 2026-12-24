@@ -13,7 +13,7 @@
 #include "k051649.h"
 #include "dac.h"
 
-#ifdef BUILD_WIN32
+#if defined(BUILD_WIN32) || defined(BUILD_QT)
 extern void (*cBurnerKeyCallback)(UINT8 code, UINT8 KeyType, UINT8 down);
 extern INT32 nReplayExternalDataCount;
 extern UINT8 *ReplayExternalData;
@@ -23,7 +23,7 @@ extern UINT8 *ReplayExternalData;
 extern void (*cBurnerKeyCallback)(UINT8 code, UINT8 KeyType, UINT8 down);
 #endif
 
-#ifndef BUILD_WIN32
+#if !defined(BUILD_WIN32) && !defined(BUILD_QT)
 INT32 nReplayExternalDataCount = 0;
 UINT8 *ReplayExternalData = NULL;
 #endif
@@ -1472,7 +1472,7 @@ static INT32 DrvInit()
 			// msxinit(ri.nLen); (in DrvDoReset()! -dink)
 		}
 	}
-#ifdef BUILD_WIN32
+#if defined(BUILD_WIN32) || defined(BUILD_QT)
 	cBurnerKeyCallback = msxKeyCallback;
 	nReplayExternalDataCount = sizeof(keyRows);
 	ReplayExternalData = &keyRows[0];
@@ -1539,7 +1539,7 @@ static INT32 DrvExit()
 	SwapSlash = 0;
 	MapCursorToJoy1 = 0;
 
-#ifdef BUILD_WIN32
+#if defined(BUILD_WIN32) || defined(BUILD_QT)
 	cBurnerKeyCallback = NULL;
 	nReplayExternalDataCount = 0;
 	ReplayExternalData = NULL;

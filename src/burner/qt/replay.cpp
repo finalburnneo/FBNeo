@@ -45,8 +45,8 @@ TCHAR szCurrentMovieFilename[MAX_PATH] = _T("");
 UINT32 nTotalFrames = 0;
 UINT32 nReplayCurrentFrame;
 
-extern INT32 nReplayExternalDataCount;
-extern UINT8 *ReplayExternalData;
+INT32 nReplayExternalDataCount = 0;
+UINT8 *ReplayExternalData = NULL;
 
 #define MOVIE_FLAG_FROM_POWERON			(1<<1)
 #define MOVIE_FLAG_WITH_NVRAM			(1<<2)

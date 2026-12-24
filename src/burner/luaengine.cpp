@@ -3450,7 +3450,7 @@ void GetMouseData(UINT32 *md)
 	md[0] = (UINT32)(ScrnGetMouseX() / ((float)t.right / iScreenWidth));
 	md[1] = (UINT32)(ScrnGetMouseY() / ((float)t.bottom / iScreenHeight));
 }
-#else
+#elif defined(BUILD_QT)
 void GetMouseData(UINT32 *md)
 {
 	INT32 x = 0, y = 0, w = 1, h = 1;
@@ -3487,7 +3487,7 @@ static int input_getcurrentinputstatus(lua_State *L) {
 					active = GetKeyState(i) & 0x01;
 				else
 					active = GetAsyncKeyState(i) & 0x8000;
-#else
+#elif defined(BUILD_QT)
 				active = QtLuaKeyDown(i);
 #endif
 				if(active) {
@@ -4016,7 +4016,7 @@ int FBA_LoadLuaCode(const char *filename) {
 		slash[1] = '\0';    // keep slash itself for some reasons
 #ifdef WIN32
 		if (!LuaConsoleHWnd) {
-#else
+#elif defined(BUILD_QT)
 		if (!QtLuaConsoleIsOpen()) {
 #endif
 			luafile+= strlen (dir);

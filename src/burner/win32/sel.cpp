@@ -2646,7 +2646,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 			}
 
 			// hack to load the preview image after a delay
-			nInitPreviewTimer = SetTimer(hSelDlg, 1, 20, InitPreviewTimerProc);
+			nInitPreviewTimer = SetTimer(hSelDlg, 2, 20, InitPreviewTimerProc);
 		}
 
 		LONG_PTR Style;

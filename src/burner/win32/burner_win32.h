@@ -570,7 +570,7 @@ int HotkeysCreate();
 
 // numdial.cpp
 int NumDialCreate(int bDial);
-void GammaDialog();
+int GammaDialog();
 void HardFXShaderSettingsDialog();
 
 // d3d11shaderparams.cpp

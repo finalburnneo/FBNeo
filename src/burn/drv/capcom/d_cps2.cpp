@@ -18632,15 +18632,17 @@ struct BurnDriver BurnDrvCpsXmvsfexj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Darkstalkers: The Night Warriors EX (Hack, USA RC2)
+// 2026-12-27
 static struct BurnRomInfo DstlkexRomDesc[] = {
-	{ "vamex.03a",      0x080000, 0x4632ccd9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamex.04b",      0x080000, 0x02ff804f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamex.03a",      0x080000, 0x24f95fc3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamex.04b",      0x080000, 0x413deabe, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.05a",      0x080000, 0x45304bd3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.06a",      0x080000, 0x23afa78b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.07a",      0x080000, 0xcc6f6d00, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.08a",      0x080000, 0x4b89f41f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.09a",      0x080000, 0x30b930f3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamex.10a",      0x080000, 0x74d3dcc8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamex.10a",      0x080000, 0xe3ff152a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vamex.13m",       0x400000, 0xa0d67452, CPS2_GFX | BRF_GRA },
 	{ "vamex.15m",       0x400000, 0x91ad50c9, CPS2_GFX | BRF_GRA },
@@ -18665,7 +18667,7 @@ STD_ROM_FN(Dstlkex)
 
 struct BurnDriver BurnDrvCpsDstlkex = {
 	"dstlkex", "dstlk", NULL, NULL, "2026",
-	"Darkstalkers: The Night Warriors EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	"Darkstalkers: The Night Warriors EX (Hack, USA RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, DstlkexRomInfo, DstlkexRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -18673,15 +18675,17 @@ struct BurnDriver BurnDrvCpsDstlkex = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Vampire: The Night Warriors EX (Hack, Japan RC2)
+// 2026-12-27
 static struct BurnRomInfo DstlkexjRomDesc[] = {
-	{ "vamexj.03a",      0x080000, 0x390fc7b4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamexj.04b",      0x080000, 0x88689ec0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamexj.03a",      0x080000, 0xa5ca9907, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamexj.04b",      0x080000, 0xcbaaf431, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.05a",      0x080000, 0x45304bd3, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.06a",      0x080000, 0x23afa78b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamex.07a",      0x080000, 0xcc6f6d00, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamj.08a",      0x080000, 0x4b89f41f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "vamexj.09a",      0x080000, 0x188d6ef0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "vamexj.10a",      0x080000, 0x69246ff0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vamexj.10a",      0x080000, 0xfe08a612, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
 	{ "vamexj.13m",       0x400000, 0x58da88f7, CPS2_GFX | BRF_GRA },
 	{ "vamexj.15m",       0x400000, 0x804baee1, CPS2_GFX | BRF_GRA },
@@ -18706,7 +18710,7 @@ STD_ROM_FN(Dstlkexj)
 
 struct BurnDriver BurnDrvCpsDstlkexj = {
 	"dstlkexj", "dstlk", NULL, NULL, "2026",
-	"Vampire: The Night Warriors EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	"Vampire: The Night Warriors EX (Hack, Japan RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
 	NULL, DstlkexjRomInfo, DstlkexjRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

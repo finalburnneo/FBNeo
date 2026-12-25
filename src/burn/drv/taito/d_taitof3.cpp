@@ -689,6 +689,48 @@ static void f3_speedhack_init(UINT32 address)
 	SekClose();
 }
 
+// gunlock's main loop only waits for the interrupts, which do all of the game's work:
+//	00063c: clr.b   $4a0000.l		(watchdog)
+//	000642: addq.l  #1, ($8004,A5)		($400004)
+//	000646: cmpi.l  #$21bd30, ($8004,A5)
+//	00064e: bcs     $63c
+// Whole rounds of it are done at once: the counter and the cycles advance exactly as if they had been run,
+// so (unlike with USE_CPU_SPEEDHACKS above) nothing the game can see changes.
+#define GUNLOCK_LOOP_CYCLES	(8 + 9 + 7 + 6)	// 68ec020
+
+static INT32 gunlock_loop = 0;
+
+static void gunlock_loop_init()
+{
+	static const UINT16 code[10] = { 0x4239, 0x004a, 0x0000, 0x52ad, 0x8004, 0x0cad, 0x0021, 0xbd30, 0x8004, 0x65ec };
+
+	gunlock_loop = 1;
+
+	SekOpen(0);
+	for (INT32 i = 0; i < 10; i++) {
+		if (SekReadWord(0x63c + i * 2) != code[i]) gunlock_loop = 0;
+	}
+	SekClose();
+}
+
+// returns the cycles skipped, always less than nCycles
+static INT32 gunlock_loop_skip(INT32 nCycles)
+{
+	UINT32 pc = SekGetPC(-1);
+
+	if (pc != 0x63c && pc != 0x642 && pc != 0x646 && pc != 0x64e) return 0;
+	if (nCycles <= GUNLOCK_LOOP_CYCLES) return 0;
+
+	INT32 rounds = (nCycles - 1) / GUNLOCK_LOOP_CYCLES;
+	UINT32 counter = SekReadLong(0x400004);
+
+	if (counter == 0 || counter + rounds + 1 >= 0x21bd30) return 0;
+
+	SekWriteLong(0x400004, counter + rounds);
+
+	return SekIdle(rounds * GUNLOCK_LOOP_CYCLES);
+}
+
 static void f3_reset_dirtybuffer()
 {
 	memset (dirty_tiles, 1, 0x8000/4);
@@ -1282,6 +1324,9 @@ static INT32 DrvInit(INT32 (*pRomLoadCB)(), void (*pPalUpdateCB)(UINT16), INT32 
 
 	f3_speedhack_init(speedhack_addr);
 
+	gunlock_loop = 0;
+	if (f3_game == GUNLOCK) gunlock_loop_init();
+
 	TaitoF3SoundInit(1);
 	TaitoF3SoundIRQConfig((TaitoDip[0] & 2) ? 0 : 1);
 	bprintf(0, _T("Music Speed: %S\n"), (TaitoDip[0] & 2) ? "Slow" : "Fast");
@@ -1449,6 +1494,10 @@ static INT32 DrvFrame()
 
 	for (INT32 i = 0; i < nInterleave; i++) {
 		SekOpen(0);
+		// not in the slices after an irq is raised (below), it has to be taken first
+		if (gunlock_loop && i != 0 && i != 8) {
+			nCyclesDone[0] += gunlock_loop_skip(((i + 1) * nCyclesTotal[0] / nInterleave) - nCyclesDone[0]);
+		}
 		CPU_RUN(0, Sek);
 		if (i == 255) SekSetIRQLine(2, CPU_IRQSTATUS_AUTO);
 		if (i == 7) SekSetIRQLine(3, CPU_IRQSTATUS_AUTO);

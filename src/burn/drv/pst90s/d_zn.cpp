@@ -48,7 +48,7 @@ struct ZnRomLoad {
 // boards
 enum {
 	ZN_CAPCOM_1M = 0, ZN_CAPCOM_2M, ZN_CAPCOM_ZN2, ZN_GLPRACR, ZN_TAITO_FX1A, ZN_TAITO_FX1B_1M, ZN_TAITO_FX1B_2M,
-	ZN_RAIZING, ZN_ACCLAIM, ZN_ATLUS, ZN_VISCO, ZN_TECMO, ZN_CBAJ, ZN_TECMO_LINK, ZN_GNET, ZN_JDREDD, ZN_TW
+	ZN_RAIZING, ZN_ACCLAIM, ZN_ATLUS, ZN_VISCO, ZN_TECMO, ZN_CBAJ, ZN_TECMO_LINK, ZN_GNET, ZN_JDREDD, ZN_TW, ZN_GNET_ZN1
 };
 
 enum { F_CAPCOM = 0, F_TAITO_A, F_TAITO_B, F_RAIZING, F_ACCLAIM, F_ATLUS, F_VISCO, F_TECMO, F_CBAJ, F_GNET, F_JDREDD, F_TW };
@@ -78,6 +78,7 @@ static const ZnBoard zn_boards[] = {
 	{ F_GNET,    1024, 1, 0 },	// ZN_GNET        COH-3002T (Taito G-NET)
 	{ F_JDREDD,  1024, 0, 0 },	// ZN_JDREDD      COH-1000A with a hard disk and light guns
 	{ F_TW,      1024, 0, 0 },	// ZN_TW          COH-1000W (Atari / Time Warner): 8MB RAM, a hard disk
+	{ F_GNET,    1024, 0, 0 },	// ZN_GNET_ZN1    COH-1002T (Taito G-NET, on a ZN-1 board)
 };
 
 static const ZnBoard *board;
@@ -150,6 +151,13 @@ struct ZnMcu {
 };
 static ZnMcu znmcu;
 static INT32 zn_rc_controller;	// Go By RC
+static INT32 zn_handles;		// Mawasunda!!
+static UINT8 ZnHandleJoy[4];
+static UINT16 zn_handle_last[2];
+static INT32 zn_handle_frac;
+static INT32 zn_handle_moved[2];	// steps this frame
+static INT32 zn_handle_speed[2];	// the same, smoothed
+static UINT8 zn_handle_weight[2];	// how hard the motors make them to turn: 0 - 31
 static INT16 ZnAnalog[2];
 static INT16 ZnGun[4];			// Judge Dredd: P1 X, Y, P2 X, Y
 static UINT8 jd_gun_mux;		// which gun the GPU latched at the last vblank
@@ -454,6 +462,21 @@ static struct BurnInputInfo GobyrcInputList[] = {
 
 STDINPUTINFO(Gobyrc)
 
+// Mawasunda!!: each player has a handle to spin
+static struct BurnInputInfo MawasundaInputList[] = {
+	ZN_P1_START,
+	{"P1 Handle",		BIT_ANALOG_REL,	(UINT8*)&ZnAnalog[0],	"p1 x-axis"	},
+	{"P1 Handle Left",	BIT_DIGITAL,	&ZnHandleJoy[0],	"p1 left"	},
+	{"P1 Handle Right",	BIT_DIGITAL,	&ZnHandleJoy[1],	"p1 right"	},
+	ZN_P2_START,
+	{"P2 Handle",		BIT_ANALOG_REL,	(UINT8*)&ZnAnalog[1],	"p2 x-axis"	},
+	{"P2 Handle Left",	BIT_DIGITAL,	&ZnHandleJoy[2],	"p2 left"	},
+	{"P2 Handle Right",	BIT_DIGITAL,	&ZnHandleJoy[3],	"p2 right"	},
+	ZN_SYSTEM
+};
+
+STDINPUTINFO(Mawasunda)
+
 #define A(a, b, c, d) {a, b, (UINT8*)(c), d}
 
 static struct BurnInputInfo JdreddInputList[] = {
@@ -685,6 +708,24 @@ static void znmcu_latch()
 	for (INT32 i = 1; i < 10; i++) znmcu.send[i] = 0;
 	if (znmcu.analog_read) {
 		for (INT32 i = 0; i < 8; i++) znmcu.send[1 + i] = ZnAnalogPort[i];
+	} else if (znmcu.trackball_read && zn_handles) {
+		// how far each one has moved since the last time, 12 bits signed (the other two aren't connected)
+		INT32 d[2];
+		for (INT32 i = 0; i < 2; i++) {
+			const UINT16 pos = BurnTrackballReadWord(0, i);
+			d[i] = (INT16)(pos - zn_handle_last[i]);
+			zn_handle_last[i] = pos;
+			zn_handle_moved[i] += abs(d[i]);
+		}
+
+		// the 2nd player's turns the other way, and has less steps (from MAME)
+		zn_handle_frac -= d[1] * 193;
+		d[1] = zn_handle_frac >> 8;
+		zn_handle_frac &= 0xff;
+
+		znmcu.send[1] = d[0];
+		znmcu.send[2] = ((d[0] >> 8) & 0x0f) | ((d[1] >> 4) & 0xf0);
+		znmcu.send[3] = d[1];
 	}
 }
 
@@ -1841,6 +1882,11 @@ static void gnet_bus_write16(UINT32 a, UINT16 d)
 
 	if (chip >= 0) gn_flash_write(&gn_flash[chip], off >> 1, d);
 	if (chip == GNB_CARD) gn_card_write_reg(off >> 1, d);
+
+	if (zn_handles && chip == GNB_NONE && gnet_bank() == 0 && (a & 0x7ffffe) == 0x600000) {
+		zn_handle_weight[0] = d & 0x1f;
+		zn_handle_weight[1] = (d >> 8) & 0x1f;
+	}
 }
 
 static void gnet_control_w(UINT8 data)
@@ -2458,6 +2504,15 @@ static INT32 DrvDoReset()
 	znsecsel = 0;
 	coin_reg = 0;
 	zn2_spu_hack = 0;
+	zn_handle_last[0] = zn_handle_last[1] = 0;
+	zn_handle_frac = 0;
+	memset(zn_handle_moved, 0, sizeof(zn_handle_moved));
+	memset(zn_handle_speed, 0, sizeof(zn_handle_speed));
+	memset(zn_handle_weight, 0, sizeof(zn_handle_weight));
+	if (zn_handles) {
+		BurnTrackballReadReset();
+		BurnWheelFeedbackReset();
+	}
 	rom_bank = 0;
 	snd_bank = 0;
 	soundlatch = 0;
@@ -3003,6 +3058,12 @@ static INT32 ZnExit()
 		ZnRegionLen[i] = 0;
 	}
 
+	if (zn_handles) {
+		BurnTrackballExit();
+		BurnWheelFeedbackExit();
+	}
+	zn_handles = 0;
+
 	zn_rc_controller = 0;
 
 	BurnFreeMemIndex();
@@ -3058,6 +3119,29 @@ static void spu_mix(double gain)
 	}
 }
 
+// Mawasunda!!: the weight is only felt while the handle turns, the faster the more
+static void handle_feedback()
+{
+	for (INT32 i = 0; i < 2; i++) {
+		INT32 speed = zn_handle_speed[i] * 7 / 8;	// (a mouse doesn't move every frame)
+		if (zn_handle_moved[i] > speed) speed = zn_handle_moved[i];
+		if (speed > 0x30) speed = 0x30;
+		zn_handle_speed[i] = speed;
+		zn_handle_moved[i] = 0;
+
+		// 2: let go, 5: the menus, 12: most games, 20: heavy
+		INT32 weight = zn_handle_weight[i] - 2;
+		if (weight < 0) weight = 0;
+		if (weight > 18) weight = 18;
+
+		const INT32 level = weight * speed * 0xffff / (18 * 0x30);
+		BurnWheelForce(i, level / 2);
+		BurnWheelVibration(i, level / 2);
+	}
+
+	BurnWheelFeedbackUpdate();
+}
+
 static INT32 ZnFrame()
 {
 	if (DrvReset || (board->nFamily == F_GNET && ++gnet_watchdog > 300)) {
@@ -3071,6 +3155,13 @@ static INT32 ZnFrame()
 		UINT8 v = 0xff;
 		for (INT32 b = 0; b < 8; b++) if (ZnJoy[p][b]) v &= ~(1 << b);
 		ZnPort[p] = v;
+	}
+
+	if (zn_handles) {
+		BurnTrackballConfig(0, AXIS_NORMAL, AXIS_NORMAL);
+		BurnTrackballFrame(0, ZnAnalog[0] * 8, ZnAnalog[1] * 8, 0x02, 0x7f);
+		BurnTrackballUDLR(0, ZnHandleJoy[2], ZnHandleJoy[3], ZnHandleJoy[0], ZnHandleJoy[1], 0x30);
+		BurnTrackballUpdate(0);
 	}
 
 	memset(ZnAnalogPort, 0xff, sizeof(ZnAnalogPort));
@@ -3198,6 +3289,8 @@ static INT32 ZnFrame()
 		BurnTimerEndFrame(snd_cycles_frame);
 		SekClose();
 	}
+
+	if (zn_handles) handle_feedback();
 
 	PsxSpuUpdate(DrvSpuBuf, nBurnSoundLen);
 
@@ -3349,6 +3442,15 @@ static INT32 ZnScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(cat702[1].state); SCAN_VAR(cat702[1].bit); SCAN_VAR(cat702[1].dataout);
 		SCAN_VAR(znmcu);
 		SCAN_VAR(znsecsel);
+		if (zn_handles) {
+			BurnTrackballScan();
+			SCAN_VAR(zn_handle_last);
+			SCAN_VAR(zn_handle_frac);
+			SCAN_VAR(zn_handle_moved);
+			SCAN_VAR(zn_handle_speed);
+			SCAN_VAR(zn_handle_weight);
+			BurnWheelFeedbackScan(nAction);
+		}
 		SCAN_VAR(coin_reg);
 		SCAN_VAR(zn2_spu_hack);
 		SCAN_VAR(rom_bank);
@@ -9007,6 +9109,26 @@ struct BurnDriver BurnDrvCoh3002t = {
 	640, 480, 4, 3
 };
 
+static struct BurnRomInfo coh1002tRomDesc[] = {
+	{ "m534002c-14.ic353",                               0x080000, 0xe3f23b6e, BRF_BIOS | BRF_ESS },
+	{ "tt01.ic652",                                      0x000008, 0xdaac13e7, BRF_BIOS | BRF_ESS },
+	{ "tt99.u17",                                        0x000008, 0x2989b6eb, BRF_BIOS | BRF_ESS },
+	{ "flash.u30",                                       0x200000, 0x9100dbf2, BRF_BIOS | BRF_ESS },
+};
+
+STD_ROM_PICK(coh1002t)
+STD_ROM_FN(coh1002t)
+
+struct BurnDriver BurnDrvCoh1002t = {
+	"coh1002t", NULL, NULL, NULL, "1999",
+	"Taito G-NET (COH-1002T)\0", "BIOS only", "Taito", "Taito G-NET",
+	NULL, NULL, NULL, NULL,
+	BDF_BOARDROM, 0, HARDWARE_SONY_PSX_ARCADE, GBF_BIOS, 0,
+	NULL, coh1002tRomInfo, coh1002tRomName, NULL, NULL, NULL, NULL, NULL, NULL,
+	NULL, NULL, NULL, NULL, NULL, NULL, 0x8000,
+	640, 480, 4, 3
+};
+
 #define GN_DIP_BIOS(def) \
 	{0x01, 0xff, 0xff, def, NULL				}, \
 	{0   , 0xfe, 0   ,    2, "BIOS Flash (JP1)"	}, \
@@ -9067,9 +9189,17 @@ static struct BurnDIPInfo GnZnt2p31DIPList[] =
 	GN_DIP_ZNT2P
 	GN_DIP_BIOS(0x31)
 };
+static struct BurnDIPInfo GnCoh1002tDIPList[] =
+{
+	DIP_OFFSET(0x00)
+	GN_DIP_ZNT2P
+	{0x01, 0xff, 0xff, 0x00, NULL				},
+	ZOOM_DIP_DSP
+};
 ZN_DIPINFO(Znt2pGnZnt2p00, Znt2p, GnZnt2p00)
 ZN_DIPINFO(Znt2pGnZnt2p11, Znt2p, GnZnt2p11)
 ZN_DIPINFO(GobyrcGnZnt2p00, Gobyrc, GnZnt2p00)
+ZN_DIPINFO(MawasundaGnCoh1002t, Mawasunda, GnCoh1002t)
 ZN_DIPINFO(RaystormGnAerofgts31, Raystorm, GnAerofgts31)
 //ZN_DIPINFO(Znt2pGnZnt2p31, Znt2p, GnZnt2p31)
 //ZN_DIPINFO(RaystormGnZnt2p31, Raystorm, GnZnt2p31)
@@ -9437,6 +9567,42 @@ struct BurnDriver BurnDrvShikigama = {
 	NULL, shikigamaRomInfo, shikigamaRomName, shikigamaHDDInfo, shikigamaHDDName, NULL, NULL, Znt2pInputInfo, Znt2pGnZnt2p00DIPInfo,
 	shikigamaInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
 	240, 320, 3, 4
+};
+
+// Mawasunda!! (V2.08J 2000/02/01 11:02:54)
+
+static struct BurnRomInfo mawasundaRomDesc[] = {
+	{ "",                                0x0000000, 0x00000000, 0 },
+};
+
+STDROMPICKEXT(mawasunda, mawasunda, coh1002t)
+STD_ROM_FN(mawasunda)
+
+static struct BurnHDDInfo mawasundaHDDDesc[] = {
+	{ "e83-01__", "ae5b14186905c93401ca65231dec43724df7957a" }
+};
+
+STD_HDD_PICK(mawasunda)
+STD_HDD_FN(mawasunda)
+
+static INT32 mawasundaInit()
+{
+	gnet_card_type = GN_CARD_TAITOCF;
+	gnet_has_zoom = 1;
+	zn_handles = 1;
+	BurnTrackballInit(2);
+	BurnWheelFeedbackInit(2);
+	return ZnInit(gnetLoad, ZN_GNET_ZN1);
+}
+
+struct BurnDriver BurnDrvMawasunda = {
+	"mawasunda", NULL, "coh1002t", NULL, "2000",
+	"Mawasunda!! (V2.08J 2000/02/01 11:02:54)\0", NULL, "Taito", "Taito G-NET",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING, 2, HARDWARE_SONY_PSX_ARCADE, GBF_MISC, 0,
+	NULL, mawasundaRomInfo, mawasundaRomName, mawasundaHDDInfo, mawasundaHDDName, NULL, NULL, MawasundaInputInfo, MawasundaGnCoh1002tDIPInfo,
+	mawasundaInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	320, 240, 4, 3
 };
 
 // Space Invaders Anniversary (V2.02J 2003/09/12 20:00)

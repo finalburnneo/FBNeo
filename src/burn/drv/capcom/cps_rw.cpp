@@ -106,8 +106,75 @@ INT32 CpsOstQsndMailbox(UINT8 nTrigger)
 	return 1;
 }
 
+#ifdef FBNEO_CPS_SOUNDTRACK
+// CPS+ 2.0 Audio 1.x: registers at 680000 and the FF0000 detector. Direct
+// opcode fetches and the word-swapped work RAM stay as they are.
+static UINT16 __fastcall CpsPlusReadWord(UINT32 a)
+{
+	if (a < 0xff0000) return a < 0x680020 ? CpsPlusPortRead(a & 0x1e, 2) : CpsReadWord(a);
+	const UINT16 v = BURN_ENDIAN_SWAP_INT16(*(UINT16 *)(CpsRamFF + (a & 0xfffe)));
+	return a == 0xff0000 ? CpsPlusProbe(0, 0, 2, v) : v;
+}
+
+static UINT8 __fastcall CpsPlusReadByte(UINT32 a)
+{
+	if (a < 0xff0000) return a < 0x680020 ? UINT8(CpsPlusPortRead(a & 0x1f, 1)) : CpsReadByte(a);
+	if (a < 0xff0002) CpsPlusProbe(0, 0, 1, 0);
+	return CpsRamFF[(a & 0xffff) ^ 1];
+}
+
+static void __fastcall CpsPlusWriteWord(UINT32 a, UINT16 v)
+{
+	if (a >= 0xff0000) {
+		*(UINT16 *)(CpsRamFF + (a & 0xfffe)) = BURN_ENDIAN_SWAP_INT16(v);
+		if (a == 0xff0000) CpsPlusProbe(1, v, 2, 0);
+	} else if (a < 0x680020) CpsPlusPortWrite(a & 0x1e, v, 2);
+	else CpsWriteWord(a, v);
+}
+
+static void __fastcall CpsPlusWriteByte(UINT32 a, UINT8 v)
+{
+	if (a >= 0xff0000) {
+		CpsRamFF[(a & 0xffff) ^ 1] = v;
+		if (a < 0xff0002) CpsPlusProbe(1, v, 1, 0);
+	} else if (a < 0x680020) CpsPlusPortWrite(a & 0x1f, v, 1);
+	else CpsWriteByte(a, v);
+}
+
+// CPS+ 2.0 packs name the sets they serve. A derived launcher installs the
+// device (D11); admitted packs also replace OST packs.
+static INT32 CpsPlusStart()
+{
+	const INT32 family = Cps == 2 ? CPSPLUS_CPS2 : Cps1Qs == 1 ? CPSPLUS_CPS15 : (Cps & 1) ? CPSPLUS_CPS1 : 0;
+	const bool sound = family == CPSPLUS_CPS2 ? !Cps2DisableQSnd : family == CPSPLUS_CPS15 ? true : !Cps1DisablePSnd;
+	if (!family || !sound) return 0;
+	if (!CpsPlusInit(BurnDrvGetTextA(DRV_NAME), family, family == CPSPLUS_CPS1 ? NULL : CpsZRamC0)) return 0;
+	if (CpsPlusActive() && family != CPSPLUS_CPS1) {
+		// The sound CPU's mailbox writes (acknowledge, counters) pass through QsndZWrite.
+		const UINT32 window = 0xc000 + CpsPlusMailboxWindow();
+		ZetOpen(0);
+		ZetUnmapMemory(window, window + 15, MAP_WRITE);
+		ZetClose();
+	}
+	if (CpsPlusHasDevice()) {
+		SekOpen(0);
+		SekMapHandler(7, 0xff0000, 0xff03ff, MAP_READ | MAP_WRITE);
+		SekMapHandler(7, 0x680000, 0x6803ff, MAP_READ | MAP_WRITE);
+		SekSetReadWordHandler(7, CpsPlusReadWord);
+		SekSetReadByteHandler(7, CpsPlusReadByte);
+		SekSetWriteWordHandler(7, CpsPlusWriteWord);
+		SekSetWriteByteHandler(7, CpsPlusWriteByte);
+		SekClose();
+	}
+	return CpsPlusActive();
+}
+#endif
+
 void CpsOstInit()
 {
+#ifdef FBNEO_CPS_SOUNDTRACK
+	if (CpsPlusStart()) return;
+#endif
 	// BurnSample is shared, so not for drivers with samples of their own (d_cps2_custom.cpp)
 	if (BurnDrvGetTextA(DRV_SAMPLENAME) != NULL) return;
 
@@ -427,6 +494,14 @@ void CpsWritePort(const UINT32 ia, UINT8 d)
 			if (ia == 0x181 || (Port6SoundWrite && (ia == 0x006 || ia == 0x007))) {
 				PsndSyncZ80((INT64)SekTotalCycles() * nCpsZ80Cycles / nCpsCycles);
 
+#ifdef FBNEO_CPS_SOUNDTRACK
+				if (CpsPlusActive()) {
+					// The sound CPU reads CpsPlusLatch() (ps_z.cpp).
+					CpsPlusLatchWrite(d, CpsPlusPos(SekTotalCycles(), nCpsCycles));
+					PsndCode = d;
+					return;
+				}
+#endif
 				if (BurnOstActive()) {
 					INT32 nOst = BurnOstCommand(d);
 					if (nOst == OST_DROP) return;

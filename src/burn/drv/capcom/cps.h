@@ -11,6 +11,7 @@
 #include "eeprom.h"
 #include "timer.h"
 #include "samples.h"
+#include "burn_cpsplus.h"
 
 // Maximum number of beam-synchronized interrupts to check
 #define MAX_RASTER 224

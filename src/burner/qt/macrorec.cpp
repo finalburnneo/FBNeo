@@ -131,8 +131,9 @@ static void InpBuild()
 		mi.bValid = (bii.pVal != NULL) && mi.szName[0] && (bii.nType == BIT_DIGITAL || IsAnalog(bii.nType));
 		mi.bAutoRec = mi.bValid && (strstr(mi.szName, "Reset") == NULL) && (strstr(mi.szName, "reset") == NULL);
 		mi.nMirror = i;
-		if (mi.szName[0] == 'P' && mi.szName[1] >= '1' && mi.szName[1] <= '8' && mi.szName[2] == ' ') {
-			mi.nPlayer = mi.szName[1] - '0';
+		INT32 nLen = 0;
+		if (mi.szName[0] == 'P' && InputNameToPlayer(mi.szName, &nLen) && mi.szName[nLen] == ' ') {
+			mi.nPlayer = InputNameToPlayer(mi.szName);
 		}
 		Inp.push_back(mi);
 	}
@@ -158,9 +159,10 @@ static INT32 InpRemapPlayer(INT32 nInput, INT32 nPlayer)
 {
 	if (nPlayer <= 0 || Inp[nInput].nPlayer == 0 || Inp[nInput].nPlayer == nPlayer) return nInput;
 
-	char szName[64];
-	strcpy(szName, Inp[nInput].szName);
-	szName[1] = '0' + nPlayer;
+	char szName[80];
+	INT32 nLen = 0;
+	InputNameToPlayer(Inp[nInput].szName, &nLen);
+	sprintf(szName, "P%d%s", nPlayer, Inp[nInput].szName + nLen);
 	INT32 j = InpFindByName(szName);
 	if (j < 0 || IsAnalog(Inp[j].nType) != IsAnalog(Inp[nInput].nType)) return nInput;
 	return j;
@@ -387,7 +389,7 @@ static INT32 MacroLoad()
 		}
 		if (strcmp(szTok, "hotkey") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nHotkey = strtol(szTok, NULL, 0); continue; }
 		if (strcmp(szTok, "mirrorkey") == 0 && NextToken(&p, szTok, sizeof(szTok))) { m.nMirrorKey = strtol(szTok, NULL, 0); continue; }
-		if (strcmp(szTok, "player") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nPlayer = strtol(szTok, NULL, 0) & 0xf; if (m.nPlayer > 8) m.nPlayer = 0; continue; }
+		if (strcmp(szTok, "player") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nPlayer = strtol(szTok, NULL, 0) & 0xf; if (m.nPlayer > MAX_INPUT_PLAYERS) m.nPlayer = 0; continue; }
 		if (strcmp(szTok, "merge") == 0 && NextToken(&p, szTok, sizeof(szTok)))     { m.bMerge = strtol(szTok, NULL, 0) ? 1 : 0; continue; }
 		if (strcmp(szTok, "trigger") == 0 && NextToken(&p, szTok, sizeof(szTok))) {
 			for (INT32 i = 0; i < TRIG_COUNT; i++) {
@@ -1665,7 +1667,7 @@ public:
 		for (INT32 i = 0; i < TRIG_COUNT; i++) pTrigger->addItem(QString::fromUtf8(szTriggerName[i]));
 
 		pPlayer->addItem(QStringLiteral("As recorded"));
-		for (INT32 i = 1; i <= 8; i++) pPlayer->addItem(QStringLiteral("Player %1").arg(i));
+		for (INT32 i = 1; i <= MAX_INPUT_PLAYERS; i++) pPlayer->addItem(QStringLiteral("Player %1").arg(i));
 
 		for (UINT32 i = 0; i < Inp.size(); i++) {
 			if (!Inp[i].bValid) continue;
@@ -1739,7 +1741,7 @@ public:
 			InpMacro* m = Current();
 			if (m == NULL) return;
 			MacroPlayStop(m);
-			m->nPlayer = (n < 0 || n > 8) ? 0 : n;
+			m->nPlayer = (n < 0 || n > MAX_INPUT_PLAYERS) ? 0 : n;
 			bMacrosDirty = true;
 		});
 		connect(pMerge, &QCheckBox::clicked, this, [this](bool bChecked) { if (InpMacro* m = Current()) { m->bMerge = bChecked ? 1 : 0; bMacrosDirty = true; } });

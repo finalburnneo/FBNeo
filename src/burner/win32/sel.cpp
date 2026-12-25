@@ -581,6 +581,7 @@ static int DoExtraFilters()
 	}
 
 	if (nShowMVSCartsOnly && ((BurnDrvGetHardwareCode() & HARDWARE_PREFIX_CARTRIDGE) != HARDWARE_PREFIX_CARTRIDGE)) return 1;
+	if (nShowMVSCartsOnly && ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) != (nShowMVSCartsOnly & HARDWARE_PUBLIC_MASK))) return 1;
 
 	if ((nLoadMenuBoardTypeFilter & BDF_BOOTLEG)			&& (BurnDrvGetFlags() & BDF_BOOTLEG))				return 1;
 	if ((nLoadMenuBoardTypeFilter & BDF_DEMO)				&& (BurnDrvGetFlags() & BDF_DEMO))					return 1;

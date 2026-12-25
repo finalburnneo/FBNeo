@@ -57,7 +57,9 @@
  #include <streams/file_stream_transforms.h>
 #endif
 
+#ifndef ARRAY_LENGTH
 #define ARRAY_LENGTH(x)		(sizeof(x) / sizeof(x[0]))
+#endif
 
 #include "7z.h"
 #include "7zCrc.h"

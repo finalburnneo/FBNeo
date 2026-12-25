@@ -64,7 +64,7 @@ static int WaveLogHeaderFillIn(FILE *Hand)
 		return 1;
 	fseek(Hand,0,SEEK_END); nLen=ftell(Hand);
 	fseek(Hand,0x04,SEEK_SET); nLen-=8;  fwrite(&nLen,1,sizeof(nLen),Hand); // RIFF value
-	fseek(Hand,0x28,SEEK_SET); nLen-=40; fwrite(&nLen,1,sizeof(nLen),Hand); // data value
+	fseek(Hand,0x28,SEEK_SET); nLen-=36; fwrite(&nLen,1,sizeof(nLen),Hand); // data value
 	fseek(Hand,0,SEEK_END);
 	return 0;
 }

@@ -345,7 +345,7 @@ INT32 VidInit()
 							break;
 						case 3:
 							pd[0] = (nColour >> 16) & 0xFF;
-							ps[1] = (nColour >>  8) & 0xFF;
+							pd[1] = (nColour >>  8) & 0xFF;
 							pd[2] = (nColour >>  0) & 0xFF;
 							pd += 3;
 							break;

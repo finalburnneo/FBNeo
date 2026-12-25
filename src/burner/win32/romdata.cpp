@@ -1571,9 +1571,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 	const TCHAR* pszReadMode = AdaptiveEncodingReads(pszDatFile);
 	if (NULL == pszReadMode) return NULL;
 
-	_tcscpy(szRomdataName, pszDatFile);
-
-	FILE* fp = _tfopen(szRomdataName, pszReadMode);
+	FILE* fp = _tfopen(pszDatFile, pszReadMode);
 	if (NULL == fp) return NULL;
 
 	DatListInfo* pDatListInfo = (DatListInfo*)malloc(sizeof(DatListInfo));

@@ -473,16 +473,18 @@ INT32 QuoteRead(TCHAR** ppszQuote, TCHAR** ppszEnd, TCHAR* pszSrc)	// Read a (qu
 		e++;
 		// Find end quote
 		FIND_QT(e);
-		_tcsncpy(szQuote, s, e - s);
+		INT32 nLen = (e - s < QUOTE_MAX - 1) ? (INT32)(e - s) : QUOTE_MAX - 1;	// longer strings are cut, not written past the buffer
+		_tcsncpy(szQuote, s, nLen);
 		// Zero-terminate
-		szQuote[e - s] = _T('\0');
+		szQuote[nLen] = _T('\0');
 		e++;
 	} else {													// Non-quoted string
 		// Find whitespace
 		FIND_WS(e);
-		_tcsncpy(szQuote, s, e - s);
+		INT32 nLen = (e - s < QUOTE_MAX - 1) ? (INT32)(e - s) : QUOTE_MAX - 1;
+		_tcsncpy(szQuote, s, nLen);
 		// Zero-terminate
-		szQuote[e - s] = _T('\0');
+		szQuote[nLen] = _T('\0');
 	}
 
 	if (ppszQuote) {

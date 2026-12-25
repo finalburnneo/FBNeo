@@ -489,7 +489,7 @@ static INT32 ConfigParseNebulaFile(TCHAR* pszFilename)
 				}
 				memset(pCurrentCheat->pOption[n], 0, sizeof(CheatOption));
 
-				_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, szLine + j, QUOTE_MAX * sizeof(TCHAR));
+				_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, szLine + j, CHEAT_MAX_NAME);
 				pCurrentCheat->pOption[n]->szOptionName[i-j] = '\0';
 
 				i++; j = i;
@@ -578,7 +578,7 @@ static INT32 ConfigParseMAMEFile_internal(FILE *fz, const TCHAR *pszFileHeading,
 		pCurrentCheat->pOption[n] = (CheatOption*)malloc(sizeof(CheatOption));		\
 	}											\
 	memset(pCurrentCheat->pOption[n], 0, sizeof(CheatOption));				\
-	_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, a, QUOTE_MAX * sizeof(TCHAR));	\
+	_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, a, CHEAT_MAX_NAME);	\
 
 #define tmpcpy(a)	\
 	_tcsncpy (tmp, szLine + c0[a] + 1, c0[a+1] - (c0[a]+1));	\
@@ -941,7 +941,7 @@ static INT32 ConfigParseVCT(TCHAR* pszFilename)
 		pCurrentCheat->pOption[n] = (CheatOption*)malloc(sizeof(CheatOption));		\
 	}											\
 	memset(pCurrentCheat->pOption[n], 0, sizeof(CheatOption));				\
-	_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, a, QUOTE_MAX * sizeof(TCHAR));	\
+	_tcsncpy (pCurrentCheat->pOption[n]->szOptionName, a, CHEAT_MAX_NAME);	\
 
 #define tmpcpy(a)	\
 	_tcsncpy (tmp, szLine + c0[a] + 1, c0[a+1] - (c0[a]+1));	\

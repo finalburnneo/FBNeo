@@ -278,7 +278,7 @@ static void InpCheatSelect()
 		}
 
 		for (int i = 0; pCurrentCheat->pOption[i]; i++) {
-			TCHAR szText[256];
+			TCHAR szText[CHEAT_MAX_NAME * 2 + 4];
 			_stprintf(szText, _T("%s: %s"), pCurrentCheat->szCheatName, pCurrentCheat->pOption[i]->szOptionName);
 			SendMessage(GetDlgItem(hInpCheatDlg, IDC_INPCX1_VALUE), CB_ADDSTRING, 0, (LPARAM)szText);
 		}

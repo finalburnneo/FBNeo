@@ -121,7 +121,7 @@ static double scsp_volume;
 
 static UINT16 read_mask;
 static INT32 side_effects_disabled;
-static UINT32 irq_lines;	// asserted 68000 levels
+static UINT32 irq_lines;	// level presented to the 68000
 
 static INT16 *RBUFDST;
 
@@ -507,23 +507,6 @@ static void dsp_step()
 // -----------------------------------------------------------------------------
 // interrupts
 
-static void irq_set(INT32 level, INT32 state)
-{
-	if (level <= 0 || level > 7) return;	// level 0 is no interrupt
-
-	UINT32 old = irq_lines;
-	if (state) irq_lines |= 1 << level;
-	else irq_lines &= ~(1 << level);
-
-	if (irq_lines != old && scsp_irq) {
-		INT32 top = 0;
-		for (INT32 i = 7; i > 0; i--) {
-			if (irq_lines & (1 << i)) { top = i; break; }
-		}
-		scsp_irq(top, top ? CPU_IRQSTATUS_ACK : CPU_IRQSTATUS_NONE);
-	}
-}
-
 static UINT8 DecodeSCI(UINT8 irq)
 {
 	UINT8 SCI = 0;
@@ -533,40 +516,43 @@ static UINT8 DecodeSCI(UINT8 irq)
 	return SCI;
 }
 
+// the 68000 sees the highest level among the enabled pending interrupts
 static void CheckPendingIRQ()
 {
-	UINT32 pend = sc.udata.data[0x20 / 2];
-	UINT32 en = sc.udata.data[0x1e / 2];
-	if (sc.MidiW != sc.MidiR) {
-		sc.udata.data[0x20 / 2] |= 8;
-		pend |= 8;
+	if (sc.MidiW != sc.MidiR) sc.udata.data[0x20 / 2] |= 8;
+
+	UINT32 act = sc.udata.data[0x20 / 2] & sc.udata.data[0x1e / 2];
+	UINT32 top = 0;
+	if (act & 0x020) { if (sc.IrqCPU > top) top = sc.IrqCPU; }
+	if (act & 0x040) { if (sc.IrqTimA > top) top = sc.IrqTimA; }
+	if (act & 0x180) { if (sc.IrqTimBC > top) top = sc.IrqTimBC; }
+	if (act & 0x008) { if (sc.IrqMidi > top) top = sc.IrqMidi; }
+
+	if (top != irq_lines) {
+		irq_lines = top;
+		if (scsp_irq) scsp_irq(top, top ? CPU_IRQSTATUS_ACK : CPU_IRQSTATUS_NONE);
 	}
-	if (!pend) return;
-	if (pend & en & 0x20) { irq_set(sc.IrqCPU, 1); return; }
-	if ((pend & 0x40) && (en & 0x40)) { irq_set(sc.IrqTimA, 1); return; }
-	if ((pend & 0x80) && (en & 0x80)) { irq_set(sc.IrqTimBC, 1); return; }
-	if ((pend & 0x100) && (en & 0x100)) { irq_set(sc.IrqTimBC, 1); return; }
-	if ((pend & 8) && (en & 8)) { irq_set(sc.IrqMidi, 1); return; }
 }
 
+static void (*scsp_main_irq)(INT32 state) = NULL;
+
+// the main cpu's interrupt (saturn: scu sound request), not connected on model 2
 static void MainCheckPendingIRQ(UINT16 irq_type)
 {
-	sc.mcipd |= irq_type;	// the main cpu's interrupt isn't connected on model 2
+	sc.mcipd |= irq_type;
+	if (scsp_main_irq) scsp_main_irq((sc.mcipd & sc.mcieb) ? 1 : 0);
 }
 
-static void ResetInterrupts()
+static void (*scsp_exts)(INT16 *lr) = NULL;
+
+void SCSPSetExtsCallback(void (*exts)(INT16 *lr))
 {
-	UINT32 reset = sc.udata.data[0x22 / 2];
+	scsp_exts = exts;
+}
 
-	if (reset & 0x40) irq_set(sc.IrqTimA, 0);
-	if (reset & 0x180) irq_set(sc.IrqTimBC, 0);
-	if (reset & 0x20) {
-		sc.udata.data[0x20 / 2] &= ~0x20;
-		irq_set(sc.IrqCPU, 0);
-	}
-	if (reset & 0x8) irq_set(sc.IrqMidi, 0);
-
-	CheckPendingIRQ();
+void SCSPSetMainIRQCallback(void (*main_irq)(INT32 state))
+{
+	scsp_main_irq = main_irq;
 }
 
 static void timer_expired(INT32 n)
@@ -872,7 +858,7 @@ static void UpdateReg(INT32 reg)
 		case 0x22:	// SCIRE
 		case 0x23:
 			sc.udata.data[0x20 / 2] &= ~sc.udata.data[0x22 / 2];
-			ResetInterrupts();
+			CheckPendingIRQ();
 
 			// clearing an expired timer brings it back
 			if (sc.TimCnt[0] == 0xffff) sc.udata.data[0x20 / 2] |= 0x40;
@@ -891,6 +877,7 @@ static void UpdateReg(INT32 reg)
 			sc.IrqMidi = DecodeSCI(SCIMID);
 			sc.IrqCPU = DecodeSCI(SCIIRQ);
 			sc.IrqDMA = DecodeSCI(SCIDMA);
+			CheckPendingIRQ();
 			break;
 
 		case 0x2a:
@@ -934,8 +921,8 @@ static void UpdateRegR(INT32 reg)
 					sc.MidiR &= 31;
 				}
 				if (sc.MidiR == sc.MidiW) {
-					irq_set(sc.IrqMidi, 0);
 					sc.udata.data[0x20 / 2] &= ~8;
+					CheckPendingIRQ();
 				}
 			}
 			break;
@@ -1245,6 +1232,13 @@ static void render_sample(INT32 *out)
 		sc.BUFPTR &= 63;
 	}
 
+	if (scsp_exts) {
+		INT16 lr[2];
+		scsp_exts(lr);
+		sc.DSP.EXTS[0] = lr[0];
+		sc.DSP.EXTS[1] = lr[1];
+	}
+
 	dsp_step();
 
 	for (INT32 i = 0; i < 16; ++i) {
@@ -1256,7 +1250,15 @@ static void render_sample(INT32 *out)
 		}
 	}
 
-	// no external inputs (EXTS)
+	// EXTS0/1 have their level and pan in slots 16 and 17 (manual table 4.24)
+	for (INT32 i = 0; i < 2; ++i) {
+		scsp_slot *slot = sc.Slots + 16 + i;
+		if (EFSDL(slot)) {
+			UINT16 Enc = (EFPAN(slot) << 0x8) | (EFSDL(slot) << 0xd);
+			smpl += (sc.DSP.EXTS[i] * LPANTABLE[Enc]) >> SHIFT;
+			smpr += (sc.DSP.EXTS[i] * RPANTABLE[Enc]) >> SHIFT;
+		}
+	}
 
 	if (DAC18B()) {
 		out[0] = clamp_out(smpl, 131072) >> 2;
@@ -1548,6 +1550,8 @@ void SCSPExit()
 {
 	BurnFree(scsp_buffer);
 	scsp_irq = NULL;
+	scsp_main_irq = NULL;
+	scsp_exts = NULL;
 	scsp_midi_out = NULL;
 	scsp_cycles = NULL;
 }

@@ -321,7 +321,7 @@ int InpsUpdate()
 	if (bGrabMouse) {
 		if ((nButtonState & BST_CHECKED) == 0) {
 			bGrabMouse = false;
-			nDlgState = (nDlgState & 0xFF00) | 2;
+			nDlgState = (nDlgState & 0xFF00) | 4;
 			return 0;
 		}
 	} else {

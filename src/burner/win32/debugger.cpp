@@ -8,6 +8,15 @@ HWND hDbgDlg = NULL;
 #include "m68000_debug.h"
 #include "richedit.h"
 
+class DbgSekOpen
+{
+public:
+	DbgSekOpen() : bOpened(nSekActive == -1) { if (bOpened) SekOpen(0); }
+	~DbgSekOpen() { if (bOpened) SekClose(); }
+private:
+	bool bOpened;
+};
+
 static bool bLargeWindow;
 static bool bOldPause;
 
@@ -988,12 +997,8 @@ static int cmd_halt(TCHAR* /*arg*/)
 	if (!bRunPause) {
 		SetPauseMode(true);
 
-		SekOpen(0);
-
 		CreateDisass(GetDlgItem(hDbgDlg, nDisassWindow), TraceBack(SekGetPC(-1), 5, nDisassCPUType), nDisassCPUType);
 		CreateCPUInfo(GetDlgItem(hDbgDlg, IDC_DBG_INFOWN1), true, &curr_m68000, &prev_m68000);
-
-		SekClose();
 	}
 
 	// Update the feedback area
@@ -1087,9 +1092,10 @@ static int cmd_frame(TCHAR* /*arg*/)
 	if (bBreakpointHit) {
 		PostMessage(hScrnWnd, WM_APP + 0, 0, 0);
 		return 0;
-	} else {
-		VidFrame();
 	}
+
+	SekClose();
+	VidFrame();
 
 	// Display the image
 	VidPaint(0);
@@ -1098,7 +1104,6 @@ static int cmd_frame(TCHAR* /*arg*/)
 	SekOpen(0);
 	CreateDisass(GetDlgItem(hDbgDlg, nDisassWindow), TraceBack(SekGetPC(-1), 5, nDisassCPUType), nDisassCPUType);
 	CreateCPUInfo(GetDlgItem(hDbgDlg, IDC_DBG_INFOWN1), true, &curr_m68000, &prev_m68000);
-	SekClose();
 
 	// Update the feedback area
 	_stprintf(szBuffer, _T("{\\rtf1\\ansi\\ansicpg1252\\pard\\f0\\fs20\\cf0 Stepped frame, PC = %06x\\par}"), SekDbgGetRegister(SEK_REG_PC));
@@ -1134,8 +1139,6 @@ static int cmd_skip(TCHAR* /*arg*/)
 	prev_m68000 = curr_m68000;
 
 	SekDbgSetRegister(SEK_REG_PC, SekDbgGetRegister(SEK_REG_PC) + size);
-	// Update active CPU context
-	SekClose();
 
 	CreateCPUInfo(GetDlgItem(hDbgDlg, IDC_DBG_INFOWN1), true, &curr_m68000, &prev_m68000);
 	CreateDisass(GetDlgItem(hDbgDlg, nDisassWindow), TraceBack(SekDbgGetRegister(SEK_REG_PC), 5, nDisassCPUType), nDisassCPUType);
@@ -1176,6 +1179,8 @@ static int ExecuteCommand(TCHAR* cmd)
 	}
 
 	SKIP_WS(pos);
+
+	DbgSekOpen Open;
 
 	for (int i = 0; CommandList[i].cmdstring; i++) {
 		if (!_tcsicmp(cmdonly, CommandList[i].cmdstring)) {
@@ -1309,6 +1314,8 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		}
 
 		if (HIWORD(wParam) == CBN_SELENDOK) {
+			DbgSekOpen Open;
+
 			if (LOWORD(wParam) == IDC_DBG_MAINWN1_DRP1) {
 				SetupDisass(SendMessage((HWND)lParam, CB_GETCURSEL, (WPARAM)0, (LPARAM)0));
 			}
@@ -1395,6 +1402,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		}
 
 		if (nScrollLines && nWindow) {
+			DbgSekOpen Open;
 			DWORD dwStart = 0, dwEnd = 0;
 			bool bResetCaret = false;
 

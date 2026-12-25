@@ -63,6 +63,7 @@ drivers = {
     'd_cop01.cpp': ['ay8910', 'dac', 'ym3526', 'z80'],
     'd_copsnrob.cpp': ['m6502'],
     'd_cosmic.cpp': ['dac', 'samples', 'z80'],
+    'd_cvs.cpp': ['dac', 's2636', 's2650', 'tms5110'],
     'd_cybertnk.cpp': ['m68000', 'y8950', 'z80'],
     'd_dacholer.cpp': ['ay8910', 'msm5205', 'z80'],
     'd_darkmist.cpp': ['t5182', 'ym2151', 'z80'],

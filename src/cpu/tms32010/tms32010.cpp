@@ -363,7 +363,7 @@ static void addh(void)
 	R.oldacc.d = R.ACC.d;
 	getdata(0,0);
 	R.ACC.w.h += R.ALU.w.l;
-	if ((INT16)(~(R.oldacc.w.h ^ R.ALU.w.h) & (R.oldacc.w.h ^ R.ACC.w.h)) < 0) {
+	if ((INT16)(~(R.oldacc.w.h ^ R.ALU.w.l) & (R.oldacc.w.h ^ R.ACC.w.h)) < 0) {
 		SET(OV_FLAG);
 		if (OVM)
 			R.ACC.w.h = ((INT16)R.oldacc.w.h < 0) ? 0x8000 : 0x7fff;

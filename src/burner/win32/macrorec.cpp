@@ -33,7 +33,7 @@ struct InpMacro {
 	INT32 nHotkey;					// PC input code (0 = none)
 	INT32 nMirrorKey;				// PC input code, plays with Left/Right swapped (0 = none)
 	INT32 nTrigger;
-	INT32 nPlayer;					// 0 = as recorded, 1-8 = remap "Px ..." inputs to this player
+	INT32 nPlayer;					// 0 = as recorded, 1-10 = remap "Px ..." inputs to this player
 	INT32 bMerge;					// 1 = OR with the live input instead of overriding it
 	INT32 nFrames;
 	std::vector<MacroTrack> tracks;
@@ -58,7 +58,7 @@ struct MacroInp {
 	bool bValid;					// may be used in a macro
 	bool bAutoRec;					// picked up by recording automatically
 	INT32 nMirror;					// Left <-> Right counterpart (or itself)
-	INT32 nPlayer;					// 1-8 for "Px ..." inputs, else 0
+	INT32 nPlayer;					// 1-10 for "Px ..." inputs, else 0
 };
 
 static std::vector<InpMacro> Macros;
@@ -115,8 +115,9 @@ static void InpBuild()
 		mi.bValid = (bii.pVal != NULL) && mi.szName[0] && (bii.nType == BIT_DIGITAL || IsAnalog(bii.nType));
 		mi.bAutoRec = mi.bValid && (strstr(mi.szName, "Reset") == NULL) && (strstr(mi.szName, "reset") == NULL);
 		mi.nMirror = i;
-		if (mi.szName[0] == 'P' && mi.szName[1] >= '1' && mi.szName[1] <= '8' && mi.szName[2] == ' ') {
-			mi.nPlayer = mi.szName[1] - '0';
+		INT32 nLen = 0;
+		if (mi.szName[0] == 'P' && InputNameToPlayer(mi.szName, &nLen) && mi.szName[nLen] == ' ') {
+			mi.nPlayer = InputNameToPlayer(mi.szName);
 		}
 		Inp.push_back(mi);
 	}
@@ -144,9 +145,10 @@ static INT32 InpRemapPlayer(INT32 nInput, INT32 nPlayer)
 {
 	if (nPlayer <= 0 || Inp[nInput].nPlayer == 0 || Inp[nInput].nPlayer == nPlayer) return nInput;
 
-	char szName[64];
-	strcpy(szName, Inp[nInput].szName);
-	szName[1] = '0' + nPlayer;
+	char szName[80];
+	INT32 nLen = 0;
+	InputNameToPlayer(Inp[nInput].szName, &nLen);
+	sprintf(szName, "P%d%s", nPlayer, Inp[nInput].szName + nLen);
 	INT32 j = InpFindByName(szName);
 	if (j < 0 || IsAnalog(Inp[j].nType) != IsAnalog(Inp[nInput].nType)) return nInput;
 	return j;
@@ -387,7 +389,7 @@ static INT32 MacroLoad()
 		}
 		if (strcmp(szTok, "hotkey") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nHotkey = strtol(szTok, NULL, 0); continue; }
 		if (strcmp(szTok, "mirrorkey") == 0 && NextToken(&p, szTok, sizeof(szTok))) { m.nMirrorKey = strtol(szTok, NULL, 0); continue; }
-		if (strcmp(szTok, "player") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nPlayer = strtol(szTok, NULL, 0) & 0xf; if (m.nPlayer > 8) m.nPlayer = 0; continue; }
+		if (strcmp(szTok, "player") == 0 && NextToken(&p, szTok, sizeof(szTok)))    { m.nPlayer = strtol(szTok, NULL, 0) & 0xf; if (m.nPlayer > MAX_INPUT_PLAYERS) m.nPlayer = 0; continue; }
 		if (strcmp(szTok, "merge") == 0 && NextToken(&p, szTok, sizeof(szTok)))     { m.bMerge = strtol(szTok, NULL, 0) ? 1 : 0; continue; }
 		if (strcmp(szTok, "trigger") == 0 && NextToken(&p, szTok, sizeof(szTok))) {
 			for (INT32 i = 0; i < TRIG_COUNT; i++) {
@@ -1842,7 +1844,7 @@ static void EdFillCombos(HWND hDlg)
 
 	HWND hPl = GetDlgItem(hDlg, IDC_MACRO_PLAYER);
 	SendMessage(hPl, CB_ADDSTRING, 0, (LPARAM)_T("As recorded"));
-	for (INT32 i = 1; i <= 8; i++) {
+	for (INT32 i = 1; i <= MAX_INPUT_PLAYERS; i++) {
 		TCHAR szText[32];
 		_stprintf(szText, _T("Player %d"), i);
 		SendMessage(hPl, CB_ADDSTRING, 0, (LPARAM)szText);
@@ -2015,7 +2017,7 @@ static INT_PTR CALLBACK MacroDlgProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM 
 					if (nNotify == CBN_SELCHANGE && m) {
 						MacroPlayStop(m);
 						m->nPlayer = SendDlgItemMessage(hDlg, IDC_MACRO_PLAYER, CB_GETCURSEL, 0, 0);
-						if (m->nPlayer < 0 || m->nPlayer > 8) m->nPlayer = 0;
+						if (m->nPlayer < 0 || m->nPlayer > MAX_INPUT_PLAYERS) m->nPlayer = 0;
 						bMacrosDirty = true;
 					}
 					return 0;

@@ -69,6 +69,7 @@ all_burn_devices = {
     'qs1000': {'desc': 'QS1000 sound device', 'sources': ['qs1000.cpp']},
     'resnet': {'desc': 'Resistor network helper', 'sources': ['resnet.cpp']},
     'rtc9701': {'desc': 'Epson RTC-9701 clock', 'sources': ['rtc9701.cpp']},
+    'sega_315_5881': {'desc': 'Sega 315-5881 decryption', 'sources': ['sega_315_5881.cpp']},
     'seibucop': {'desc': 'Seibu COP protection', 'sources': ['seibucop.cpp']},
     'seibusnd': {'desc': 'Seibu sound system', 'sources': ['seibusnd.cpp']},
     'serflash': {'desc': 'Serial flash memory', 'sources': ['serflash.cpp']},

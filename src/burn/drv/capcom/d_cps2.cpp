@@ -16654,11 +16654,11 @@ struct BurnDriver BurnDrvCpsSsf2xdced = {
 // https://strygo.github.io/arcade-patches/
 // -----------------------------------------------------------------------------
 
-// Cyberbots: Fullmetal Madness (Hack, English Restoration RC1)
-// 2026-11-23
+// Cyberbots: Fullmetal Madness (Hack, English Restoration RC2)
+// 2026-12-27
 static struct BurnRomInfo CybotsreRomDesc[] = {
-	{ "cybre.03",		0x080000, 0xf3e24a5f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "cybre.04",		0x080000, 0x58ffcf73, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybre.03",		0x080000, 0x028c5299, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "cybre.04",		0x080000, 0x105592c5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.05",			0x080000, 0xec40408e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.06",			0x080000, 0x1ad0bed2, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "cyb.07",			0x080000, 0x6245a39a, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
@@ -16689,7 +16689,7 @@ STD_ROM_FN(Cybotsre)
 
 struct BurnDriver BurnDrvCpsCybotsre = {
 	"cybotsre", "cybots", NULL, NULL, "2026",
-	"Cyberbots: Fullmetal Madness (Hack, English Restoration RC1)\0", NULL, "Strygo", "CPS2",
+	"Cyberbots: Fullmetal Madness (Hack, English Restoration RC2)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, 0,
 	NULL, CybotsreRomInfo, CybotsreRomName, NULL, NULL, NULL, NULL, CybotsInputInfo, NULL,

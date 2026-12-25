@@ -1133,6 +1133,18 @@ void PsxSetCdromHandlers(UINT8 (*r8)(INT32 reg), void (*w8)(INT32 reg, UINT8 dat
 	cd_w8 = w8;
 }
 
+// An interrupt that arrives while the cpu is at nStart - nEnd (inclusive) turns
+// them all off instead (I_MASK = 0). For games started with the loader's still
+// on, whose start code then clears the memory with the loader's handler in it.
+static UINT32 irq_off_start = 0;
+static UINT32 irq_off_end = 0;
+
+void PsxSetIrqOffLoop(UINT32 nStart, UINT32 nEnd)
+{
+	irq_off_start = nStart;
+	irq_off_end = nEnd;
+}
+
 void PsxSetSpuDmaTime(UINT32 nTicks)
 {
 	spu_dma_ticks = nTicks;
@@ -3517,6 +3529,11 @@ INT32 PsxRun(INT32 nCycles)
 
 		// interrupt check
 		if (irq_check) {
+			if (irq_off_end && cpu.pc >= irq_off_start && cpu.pc <= irq_off_end) {
+				cpu.imask = 0;
+				psx_check_irq_line();
+				if (!irq_check) continue;
+			}
 			cur_pc = cpu.pc;
 			cur_in_delay = cpu.delay_slot;
 			exc_taken = 0;
@@ -3774,6 +3791,7 @@ void PsxInit(INT32 nRamSize, UINT8 *pBios, INT32 nBiosSize, INT32 nCpuHz, INT32 
 	psx_cycles_per_frame = nCpuHz / 60;
 	gpu_console_fill = 0;
 	spu_dma_ticks = 0;
+	PsxSetIrqOffLoop(0, 0);
 	gpu_dma_paced = 1;	// (all boards: linked-list GPU DMA goes at the GPU's speed)
 
 	memset(ro_map, 0, sizeof(ro_map));

@@ -147,6 +147,9 @@ void   PsxSetGpuConsoleFillRate(INT32 nEnable);
 // PsxSetSpuDmaTime(n) (after PsxInit): SPU write DMAs (channel 4) end n
 // 33.8688MHz ticks after they start. todo: figure out correct timing based on n_transfers
 void   PsxSetSpuDmaTime(UINT32 nTicks);
+// PsxSetIrqOffLoop(start, end) (after PsxInit): an interrupt while the cpu is
+// at start - end (inclusive) turns them all off instead
+void   PsxSetIrqOffLoop(UINT32 nStart, UINT32 nEnd);
 // paced GPU DMA: pCb(ram32, addr, size) sees each packet (ram32[addr >> 2],
 // header excluded) just before the GPU takes it, and may change it in RAM
 // (game-specific fixes); cleared by PsxInit()

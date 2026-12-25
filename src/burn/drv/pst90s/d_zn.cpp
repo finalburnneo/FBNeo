@@ -9439,6 +9439,45 @@ struct BurnDriver BurnDrvShikigama = {
 	240, 320, 3, 4
 };
 
+// Space Invaders Anniversary (V2.02J 2003/09/12 20:00)
+
+static struct BurnRomInfo siannivRomDesc[] = {
+	{ "",                                0x0000000, 0x00000000, 0 },
+};
+
+STDROMPICKEXT(sianniv, sianniv, coh3002t)
+STD_ROM_FN(sianniv)
+
+static struct BurnHDDInfo siannivHDDDesc[] = {
+	{ "sianniv", "1e08b813190a9e1baf29bc16884172d6c8da7ae3" }
+};
+
+STD_HDD_PICK(sianniv)
+STD_HDD_FN(sianniv)
+
+static INT32 siannivInit()
+{
+	gnet_card_type = GN_CARD_TAITO1;
+	gnet_has_zoom = 0;
+	INT32 nRet = ZnInit(gnetLoad, ZN_GNET);
+
+	// The loader starts it with the interrupts on. Clearing its memory it also
+	// clears the loader's interrupt handler, and the next vblank crashes it.
+	if (nRet == 0) PsxSetIrqOffLoop(0x80010008, 0x80010028);
+
+	return nRet;
+}
+
+struct BurnDriver BurnDrvSianniv = {
+	"sianniv", NULL, "coh3002t", NULL, "2003",
+	"Space Invaders Anniversary (V2.02J 2003/09/12 20:00)\0", NULL, "Taito", "Taito G-NET",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL, 2, HARDWARE_SONY_PSX_ARCADE, GBF_VERSHOOT, 0,
+	NULL, siannivRomInfo, siannivRomName, siannivHDDInfo, siannivHDDName, NULL, NULL, Znt2pInputInfo, Znt2pGnZnt2p00DIPInfo,
+	siannivInit, ZnExit, ZnFrame, ZnDraw, ZnScan, &DrvRecalc, 0x8000,
+	240, 320, 3, 4
+};
+
 // Kollon (V2.04JC 2003/11/01 12:00)
 
 static struct BurnRomInfo kolloncRomDesc[] = {

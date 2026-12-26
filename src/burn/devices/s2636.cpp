@@ -43,6 +43,11 @@ struct s2636_chip
 	INT32 x_offset;
 	INT32 y_offset;
 	UINT8 *bitmap;
+
+	// display state of the objects, set up again at the start of each frame
+	INT32 obj_cnt[OBJ_COUNT];
+	bool obj_disp[OBJ_COUNT];
+	bool obj_dup[OBJ_COUNT];
 };
 
 static s2636_chip chips[S2636_MAX_CHIPS];
@@ -153,124 +158,132 @@ static void draw_score(s2636_chip *c, UINT8 *row, INT32 line)
 	}
 }
 
-UINT8 *s2636_update(INT32 chip)
+// latch the vertical positions and clear the flags
+void s2636_start_frame(INT32 chip)
+{
+	s2636_chip *c = &chips[chip];
+
+	for (INT32 i = 0; i < OBJ_COUNT; i++) {
+		c->obj_cnt[i] = c->regs[obj_offs[i] + OFFS_VC] + c->y_offset;
+		c->obj_disp[i] = false;
+		c->obj_dup[i] = false;
+	}
+
+	c->regs[REG_COL_BG_CMPL] = 0;
+	c->regs[REG_VBL_COL_OBJ] = 0;
+}
+
+UINT8 *s2636_render_line(INT32 chip, INT32 line)
 {
 	s2636_chip *c = &chips[chip];
 	UINT8 *regs = c->regs;
+	UINT8 *row = c->bitmap + line * c->width;
 
-	INT32 obj_cnt[OBJ_COUNT];
-	bool obj_disp[OBJ_COUNT];
-	bool obj_dup[OBJ_COUNT];
+	memset(row, 0, c->width);
 
-	memset(c->bitmap, 0, c->width * c->height);
-
-	// first visible line: latch vertical positions and clear the flags
-	for (INT32 i = 0; i < OBJ_COUNT; i++) {
-		obj_cnt[i] = regs[obj_offs[i] + OFFS_VC] + c->y_offset;
-		obj_disp[i] = false;
-		obj_dup[i] = false;
-	}
-
-	regs[REG_COL_BG_CMPL] = 0;
-	regs[REG_VBL_COL_OBJ] = 0;
-
-	for (INT32 line = 0; line < c->height; line++)
+	// bits 4-7 are used to mark which objects are present on a pixel
+	for (INT32 i = 0; i < OBJ_COUNT; i++)
 	{
-		UINT8 *row = c->bitmap + line * c->width;
-
-		// bits 4-7 are used to mark which objects are present on a pixel
-		for (INT32 i = 0; i < OBJ_COUNT; i++)
-		{
-			if (obj_cnt[i] == 0) {
-				obj_cnt[i] = OBJ_HEIGHT << 3;
-				obj_disp[i] = true;
-			}
-
-			if (!obj_disp[i]) {
-				obj_cnt[i]--;
-				continue;
-			}
-
-			INT32 inc = 1 << (3 - ((regs[REG_OBJ_SIZE] >> (i * 2)) & 3));
-			obj_cnt[i] -= inc;
-
-			UINT8 bits = regs[obj_offs[i] + OBJ_HEIGHT - 1 - (obj_cnt[i] >> 3)];
-			UINT8 color = ((regs[REG_OBJ_CLR_1_2 + (i >> 1)] >> ((i & 1) ? 0 : 3)) & 7) | 0x08 | (0x10 << i);
-
-			INT32 sx = regs[obj_offs[i] + (obj_dup[i] ? OFFS_HCB : OFFS_HC)] + c->x_offset;
-
-			for (INT32 x = 0; x < (OBJ_WIDTH << 3) && sx < c->width; x += inc, sx++) {
-				if (((bits << (x >> 3)) & 0x80) && sx >= 0) row[sx] |= color;
-			}
-
-			// last line of the object? flag completion and get ready for the duplicates
-			if (obj_cnt[i] == 0) {
-				regs[REG_COL_BG_CMPL] |= 0x01 << (3 - i);
-				obj_cnt[i] = 1 + regs[obj_offs[i] + OFFS_VCB];
-				obj_disp[i] = false;
-				obj_dup[i] = true;
-			}
+		if (c->obj_cnt[i] == 0) {
+			c->obj_cnt[i] = OBJ_HEIGHT << 3;
+			c->obj_disp[i] = true;
 		}
 
-		draw_score(c, row, line);
-
-		// background pattern
-		bool bg_enable = (regs[REG_BG_ENB_CLR] & 0x08) ? true : false;
-		UINT8 bg_color = regs[REG_BG_ENB_CLR] & 0x07;
-		UINT8 screen_color = bg_enable ? ((regs[REG_BG_ENB_CLR] >> 4) & 0x07) : 0;
-
-		INT32 bg_row = line - c->y_offset - BG_START_Y;
-		bool bg_draw = bg_enable && bg_row >= 0 && bg_row < BG_HEIGHT;
-		UINT16 vbar = 0;
-		INT32 hbar_width = 0;
-
-		if (bg_draw) {
-			INT32 row20 = bg_row % 20;
-			INT32 vbar_offs = OFFS_VBAR_DEF + ((bg_row / 20) << 2) + ((row20 >= 2) ? 2 : 0);
-			vbar = (regs[vbar_offs] << 8) | regs[vbar_offs + 1];
-
-			UINT8 hbar = regs[OFFS_HBAR_DEF + (bg_row / 40)];
-			INT32 stretch = (((bg_row % 40) >= 20) ? 3 : 0) + ((row20 >= 11) ? 2 : (row20 >= 2) ? 1 : 0);
-
-			if (hbar & (1 << stretch))		hbar_width = 8;
-			else if ((hbar & 0xc0) == 0xc0)	hbar_width = 4;
-			else if ((hbar & 0xc0) == 0x40)	hbar_width = 2;
-			else							hbar_width = 1;
+		if (!c->obj_disp[i]) {
+			c->obj_cnt[i]--;
+			continue;
 		}
 
-		for (INT32 x = 0; x < c->width; x++)
-		{
-			UINT8 pxl = row[x];
+		INT32 inc = 1 << (3 - ((regs[REG_OBJ_SIZE] >> (i * 2)) & 3));
+		c->obj_cnt[i] -= inc;
 
-			// object to object collisions
-			if (pxl & 0xf0) {
-				if ((pxl & 0x30) == 0x30) regs[REG_VBL_COL_OBJ] |= 0x20;
-				if ((pxl & 0x50) == 0x50) regs[REG_VBL_COL_OBJ] |= 0x10;
-				if ((pxl & 0x90) == 0x90) regs[REG_VBL_COL_OBJ] |= 0x08;
-				if ((pxl & 0x60) == 0x60) regs[REG_VBL_COL_OBJ] |= 0x04;
-				if ((pxl & 0xa0) == 0xa0) regs[REG_VBL_COL_OBJ] |= 0x02;
-				if ((pxl & 0xc0) == 0xc0) regs[REG_VBL_COL_OBJ] |= 0x01;
-			}
+		UINT8 bits = regs[obj_offs[i] + OBJ_HEIGHT - 1 - (c->obj_cnt[i] >> 3)];
+		UINT8 color = ((regs[REG_OBJ_CLR_1_2 + (i >> 1)] >> ((i & 1) ? 0 : 3)) & 7) | 0x08 | (0x10 << i);
 
-			INT32 bg_col = x - c->x_offset - BG_START_X;
-			bool bg = bg_draw && bg_col >= 0 && bg_col < BG_WIDTH &&
-				(vbar & (1 << (15 - (bg_col >> 3)))) && hbar_width > (bg_col & 7);
+		INT32 sx = regs[obj_offs[i] + (c->obj_dup[i] ? OFFS_HCB : OFFS_HC)] + c->x_offset;
 
-			if (bg) {
-				// object to background collisions
-				if (pxl & 0x10) regs[REG_COL_BG_CMPL] |= 0x80;
-				if (pxl & 0x20) regs[REG_COL_BG_CMPL] |= 0x40;
-				if (pxl & 0x40) regs[REG_COL_BG_CMPL] |= 0x20;
-				if (pxl & 0x80) regs[REG_COL_BG_CMPL] |= 0x10;
-			}
+		for (INT32 x = 0; x < (OBJ_WIDTH << 3) && sx < c->width; x += inc, sx++) {
+			if (((bits << (x >> 3)) & 0x80) && sx >= 0) row[sx] |= color;
+		}
 
-			if (pxl & 0x08) {
-				row[x] = pxl & 0x0f;
-			} else {
-				row[x] = bg ? bg_color : screen_color;
-			}
+		// last line of the object? flag completion and get ready for the duplicates
+		if (c->obj_cnt[i] == 0) {
+			regs[REG_COL_BG_CMPL] |= 0x01 << (3 - i);
+			c->obj_cnt[i] = 1 + regs[obj_offs[i] + OFFS_VCB];
+			c->obj_disp[i] = false;
+			c->obj_dup[i] = true;
 		}
 	}
 
-	return c->bitmap;
+	draw_score(c, row, line);
+
+	// background pattern
+	bool bg_enable = (regs[REG_BG_ENB_CLR] & 0x08) ? true : false;
+	UINT8 bg_color = regs[REG_BG_ENB_CLR] & 0x07;
+	UINT8 screen_color = bg_enable ? ((regs[REG_BG_ENB_CLR] >> 4) & 0x07) : 0;
+
+	INT32 bg_row = line - c->y_offset - BG_START_Y;
+	bool bg_draw = bg_enable && bg_row >= 0 && bg_row < BG_HEIGHT;
+	UINT16 vbar = 0;
+	INT32 hbar_width = 0;
+
+	if (bg_draw) {
+		INT32 row20 = bg_row % 20;
+		INT32 vbar_offs = OFFS_VBAR_DEF + ((bg_row / 20) << 2) + ((row20 >= 2) ? 2 : 0);
+		vbar = (regs[vbar_offs] << 8) | regs[vbar_offs + 1];
+
+		UINT8 hbar = regs[OFFS_HBAR_DEF + (bg_row / 40)];
+		INT32 stretch = (((bg_row % 40) >= 20) ? 3 : 0) + ((row20 >= 11) ? 2 : (row20 >= 2) ? 1 : 0);
+
+		if (hbar & (1 << stretch))		hbar_width = 8;
+		else if ((hbar & 0xc0) == 0xc0)	hbar_width = 4;
+		else if ((hbar & 0xc0) == 0x40)	hbar_width = 2;
+		else							hbar_width = 1;
+	}
+
+	for (INT32 x = 0; x < c->width; x++)
+	{
+		UINT8 pxl = row[x];
+
+		// object to object collisions
+		if (pxl & 0xf0) {
+			if ((pxl & 0x30) == 0x30) regs[REG_VBL_COL_OBJ] |= 0x20;
+			if ((pxl & 0x50) == 0x50) regs[REG_VBL_COL_OBJ] |= 0x10;
+			if ((pxl & 0x90) == 0x90) regs[REG_VBL_COL_OBJ] |= 0x08;
+			if ((pxl & 0x60) == 0x60) regs[REG_VBL_COL_OBJ] |= 0x04;
+			if ((pxl & 0xa0) == 0xa0) regs[REG_VBL_COL_OBJ] |= 0x02;
+			if ((pxl & 0xc0) == 0xc0) regs[REG_VBL_COL_OBJ] |= 0x01;
+		}
+
+		INT32 bg_col = x - c->x_offset - BG_START_X;
+		bool bg = bg_draw && bg_col >= 0 && bg_col < BG_WIDTH &&
+			(vbar & (1 << (15 - (bg_col >> 3)))) && hbar_width > (bg_col & 7);
+
+		if (bg) {
+			// object to background collisions
+			if (pxl & 0x10) regs[REG_COL_BG_CMPL] |= 0x80;
+			if (pxl & 0x20) regs[REG_COL_BG_CMPL] |= 0x40;
+			if (pxl & 0x40) regs[REG_COL_BG_CMPL] |= 0x20;
+			if (pxl & 0x80) regs[REG_COL_BG_CMPL] |= 0x10;
+		}
+
+		if (pxl & 0x08) {
+			row[x] = pxl & 0x0f;
+		} else {
+			row[x] = bg ? bg_color : screen_color;
+		}
+	}
+
+	return row;
+}
+
+UINT8 *s2636_update(INT32 chip)
+{
+	s2636_start_frame(chip);
+
+	for (INT32 line = 0; line < chips[chip].height; line++) {
+		s2636_render_line(chip, line);
+	}
+
+	return chips[chip].bitmap;
 }

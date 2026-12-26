@@ -17,5 +17,10 @@ void s2636_scan(INT32 nAction, INT32 *pnMin);
 // bits 0-2 are the color, bit 3 is set when the pixel is from an object or the score
 UINT8 *s2636_update(INT32 chip);
 
+// renders per-line, for games that change the registers mid-frame.
+// call start_frame at the first visible line, then render_line for each line, in order.
+void s2636_start_frame(INT32 chip);
+UINT8 *s2636_render_line(INT32 chip, INT32 line);
+
 UINT8 s2636_read(INT32 chip, UINT8 offset);
 void s2636_write(INT32 chip, UINT8 offset, UINT8 data);

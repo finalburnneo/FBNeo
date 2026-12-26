@@ -31,6 +31,7 @@ static INT32 soundlatch;
 static INT32 flipscreen;
 static INT32 okibank;
 static INT32 nvram_bank;
+static INT32 has_backupram = 0; // battery backed ram (finalgdr)
 static INT32 protection_index;
 static INT32 protection_which;
 
@@ -1177,6 +1178,8 @@ static INT32 DrvExit()
 
 	is_boongga = 0;
 
+	has_backupram = 0;
+
 	return 0;
 }
 
@@ -1430,6 +1433,10 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	EEPROMScan(nAction, pnMin);
+
+	if ((nAction & ACB_NVRAM) && has_backupram) {
+		ScanVar(DrvNVRAM, 0x80 * 0x100, "NV RAM");
+	}
 
 	return 0;
 }
@@ -2276,6 +2283,8 @@ static INT32 FinalgdrInit()
 {
 	speedhack_address = 0x5e870;
 	speedhack_pc = 0x1c20c;
+
+	has_backupram = 1;
 
 	protection_data[0] = 2;
 	protection_data[1] = 3;

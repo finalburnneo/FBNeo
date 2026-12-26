@@ -1600,6 +1600,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		TaitoF3VideoScan(nAction);
 
 		SCAN_VAR(nCyclesExtra);
+		SCAN_VAR(previous_coin);
 
 		if (nAction & ACB_WRITE && ~nAction & ACB_RUNAHEAD) {
 			for (INT32 i = 0; i < 0x2000; i+=4) {

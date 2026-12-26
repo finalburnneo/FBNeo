@@ -99,13 +99,17 @@ STDINPUTINFO(Revngr84)
 
 static struct BurnInputInfo DealerInputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	DrvJoy3 + 6,	"p1 coin"	},
-	{"P1 Button 1",		BIT_DIGITAL,	DrvJoy2 + 0,	"p1 fire 1"	},
-	{"P1 Button 2",		BIT_DIGITAL,	DrvJoy2 + 1,	"p1 fire 2"	},
-	{"P1 Button 3",		BIT_DIGITAL,	DrvJoy2 + 2,	"p1 fire 3"	},
-	{"P1 Button 4",		BIT_DIGITAL,	DrvJoy2 + 3,	"p1 fire 4"	},
-	{"P1 Button 5",		BIT_DIGITAL,	DrvJoy2 + 4,	"p1 fire 5"	},
-	{"P1 Button 6",		BIT_DIGITAL,	DrvJoy2 + 5,	"p1 fire 6"	},
+	{"P1 Play",			BIT_DIGITAL,	DrvJoy3 + 4,	"p1 start"	},
+	{"P1 Hold 1",		BIT_DIGITAL,	DrvJoy2 + 0,	"p1 fire 1"	},
+	{"P1 Hold 2",		BIT_DIGITAL,	DrvJoy2 + 1,	"p1 fire 2"	},
+	{"P1 Hold 3",		BIT_DIGITAL,	DrvJoy2 + 2,	"p1 fire 3"	},
+	{"P1 Hold 4",		BIT_DIGITAL,	DrvJoy2 + 3,	"p1 fire 4"	},
+	{"P1 Hold 5",		BIT_DIGITAL,	DrvJoy2 + 4,	"p1 fire 5"	},
+	{"P1 Draw",			BIT_DIGITAL,	DrvJoy3 + 1,	"p1 fire 6"	},
+	{"P1 Stand",		BIT_DIGITAL,	DrvJoy3 + 2,	"p1 fire 7"	},
+	{"P1 Cancel",		BIT_DIGITAL,	DrvJoy3 + 0,	"p1 fire 8"	},
 
+	{"Service Mode",	BIT_DIGITAL,	DrvJoy3 + 7,	"diag"		},
 	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
 	{"Dip A",			BIT_DIPSWITCH,	DrvDips + 0,	"dip"		},
 	{"Dip B",			BIT_DIPSWITCH,	DrvDips + 1,	"dip"		},
@@ -295,24 +299,24 @@ STDDIPINFO(Catapult)
 
 static struct BurnDIPInfo DealerDIPList[]=
 {
-	{0x08, 0xff, 0xff, 0xfe, NULL				},
-	{0x09, 0xff, 0xff, 0xff, NULL				},
+	{0x0c, 0xff, 0xff, 0xfe, NULL				},
+	{0x0d, 0xff, 0xff, 0xff, NULL				},
 
 	{0   , 0xfe, 0   ,    2, "Demo Sounds"			},
-	{0x08, 0x01, 0x01, 0x01, "Off"				},
-	{0x08, 0x01, 0x01, 0x00, "On"				},
+	{0x0c, 0x01, 0x01, 0x01, "Off"				},
+	{0x0c, 0x01, 0x01, 0x00, "On"				},
 
 	{0   , 0xfe, 0   ,    2, "Free Play"			},
-	{0x08, 0x01, 0x02, 0x02, "Off"				},
-	{0x08, 0x01, 0x02, 0x00, "On"				},
+	{0x0c, 0x01, 0x02, 0x02, "Off"				},
+	{0x0c, 0x01, 0x02, 0x00, "On"				},
 
 	{0   , 0xfe, 0   ,    2, "Cabinet"			},
-	{0x08, 0x01, 0x40, 0x40, "Upright"			},
-	{0x08, 0x01, 0x40, 0x00, "Cocktail"			},
+	{0x0c, 0x01, 0x40, 0x40, "Upright"			},
+	{0x0c, 0x01, 0x40, 0x00, "Cocktail"			},
 
 	{0   , 0xfe, 0   ,    2, "Flip Screen"			},
-	{0x08, 0x01, 0x80, 0x80, "Off"				},
-	{0x08, 0x01, 0x80, 0x00, "On"				},
+	{0x0c, 0x01, 0x80, 0x80, "Off"				},
+	{0x0c, 0x01, 0x80, 0x00, "On"				},
 };
 
 STDDIPINFO(Dealer)

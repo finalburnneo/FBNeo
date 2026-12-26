@@ -18093,14 +18093,14 @@ struct BurnDriver BurnDrvCpsSsf2tbre = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Super Street Fighter II EX: The Ultimate Championship (Hack, USA RC16)
-// 2026-12-12
+// Super Street Fighter II EX: The Ultimate Championship (Hack, USA RC17)
+// 2026-12-27
 static struct BurnRomInfo Ssf2tucRomDesc[] = {
-	{ "sfxuc.03d",		0x080000, 0xdaed2584, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxuc.04a",		0x080000, 0x3542cb34, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxuc.03d",		0x080000, 0xedc97c13, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxuc.04a",		0x080000, 0xb11fa3f6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxuc.05",		0x080000, 0x477b0a5e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxuc.06b",		0x080000, 0xd82480c6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxuc.07a",		0x080000, 0x214661b4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxuc.06b",		0x080000, 0x326cba7d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxuc.07a",		0x080000, 0xffab195e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxuc.08",		0x080000, 0xf7587a54, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxuc.09",		0x080000, 0xacf110a7, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
@@ -18114,13 +18114,13 @@ static struct BurnRomInfo Ssf2tucRomDesc[] = {
 	{ "sfxuc.20m",		0x100000, 0x2380f43c, CPS2_GFX | BRF_GRA },
 	{ "sfxuc.21m",		0x100000, 0x325b3cbe, CPS2_GFX | BRF_GRA },
 	{ "sfxuc.23m",		0x100000, 0x28ef0016, CPS2_GFX | BRF_GRA },
-	{ "sfxuc.25m",		0x100000, 0xcf4b60d7, CPS2_GFX | BRF_GRA },
-	{ "sfxuc.27m",		0x100000, 0x194efa52, CPS2_GFX | BRF_GRA },
+	{ "sfxuc.25m",		0x100000, 0x506c177a, CPS2_GFX | BRF_GRA },
+	{ "sfxuc.27m",		0x100000, 0x86698dff, CPS2_GFX | BRF_GRA },
 
-	{ "sfxuc.01",		0x020000, 0xf5b8c12c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
-	{ "sfxuc.02",		0x020000, 0x0328f08c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sfxuc.01",		0x020000, 0x8f2a48e8, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sfxuc.02",		0x020000, 0x02cd863d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
-	{ "sfxuc.11m",		0x200000, 0xe33ef750, CPS2_QSND | BRF_SND },
+	{ "sfxuc.11m",		0x200000, 0x75b39290, CPS2_QSND | BRF_SND },
 	{ "sfx.12m",		0x200000, 0xa05e3aab, CPS2_QSND | BRF_SND },
 	
 	{ "ssf2xj.key",		0x000014, 0x160d1424, CPS2_ENCRYPTION_KEY },
@@ -18131,7 +18131,7 @@ STD_ROM_FN(Ssf2tuc)
 
 struct BurnDriver BurnDrvCpsSsf2tuc = {
 	"ssf2tuc", "ssf2t", NULL, NULL, "2026",
-	"Super Street Fighter II EX: The Ultimate Championship (Hack, USA RC16)\0", NULL, "Strygo", "CPS2",
+	"Super Street Fighter II EX: The Ultimate Championship (Hack, USA RC17)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Ssf2tucRomInfo, Ssf2tucRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
@@ -18139,14 +18139,14 @@ struct BurnDriver BurnDrvCpsSsf2tuc = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
-// Super Street Fighter II EX: The Ultimate Championship (Hack, Japan RC16)
-// 2026-12-12
+// Super Street Fighter II EX: The Ultimate Championship (Hack, Japan RC17)
+// 2026-12-27
 static struct BurnRomInfo Ssf2xucjRomDesc[] = {
-	{ "sfxucj.03d",		0x080000, 0x78fb0e53, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxucj.04a",		0x080000, 0x1c25e0ba, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxucj.03d",		0x080000, 0xab2c7259, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxucj.04a",		0x080000, 0x98788878, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxuc.05",		0x080000, 0x477b0a5e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxucj.06b",		0x080000, 0xc7875314, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
-	{ "sfxucj.07a",		0x080000, 0xa26ea41c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxucj.06b",		0x080000, 0x2dcf69af, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sfxucj.07a",		0x080000, 0x09f9f27e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxuc.08",		0x080000, 0xf7587a54, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 	{ "sfxucj.09",		0x080000, 0xe06f41f4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
 
@@ -18160,13 +18160,13 @@ static struct BurnRomInfo Ssf2xucjRomDesc[] = {
 	{ "sfxucj.20m",		0x100000, 0xc1595c87, CPS2_GFX | BRF_GRA },
 	{ "sfxuc.21m",		0x100000, 0x325b3cbe, CPS2_GFX | BRF_GRA },
 	{ "sfxuc.23m",		0x100000, 0x28ef0016, CPS2_GFX | BRF_GRA },
-	{ "sfxuc.25m",		0x100000, 0xcf4b60d7, CPS2_GFX | BRF_GRA },
-	{ "sfxuc.27m",		0x100000, 0x194efa52, CPS2_GFX | BRF_GRA },
+	{ "sfxuc.25m",		0x100000, 0x506c177a, CPS2_GFX | BRF_GRA },
+	{ "sfxuc.27m",		0x100000, 0x86698dff, CPS2_GFX | BRF_GRA },
 
-	{ "sfxucj.01",		0x020000, 0xdfeb7a6d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
-	{ "sfxuc.02",		0x020000, 0x0328f08c, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sfxucj.01",		0x020000, 0xa579f3a9, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sfxuc.02",		0x020000, 0x02cd863d, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
 
-	{ "sfxuc.11m",		0x200000, 0xe33ef750, CPS2_QSND | BRF_SND },
+	{ "sfxuc.11m",		0x200000, 0x75b39290, CPS2_QSND | BRF_SND },
 	{ "sfx.12m",		0x200000, 0xa05e3aab, CPS2_QSND | BRF_SND },
 	
 	{ "ssf2xj.key",		0x000014, 0x160d1424, CPS2_ENCRYPTION_KEY },
@@ -18177,7 +18177,7 @@ STD_ROM_FN(Ssf2xucj)
 
 struct BurnDriver BurnDrvCpsSsf2xucj = {
 	"ssf2xucj", "ssf2t", NULL, NULL, "2026",
-	"Super Street Fighter II EX: The Ultimate Championship (Hack, Japan RC16)\0", NULL, "Strygo", "CPS2",
+	"Super Street Fighter II EX: The Ultimate Championship (Hack, Japan RC17)\0", NULL, "Strygo", "CPS2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
 	NULL, Ssf2xucjRomInfo, Ssf2xucjRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,

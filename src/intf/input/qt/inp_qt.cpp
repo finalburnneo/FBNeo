@@ -182,7 +182,8 @@ static void QtInputMouseNewFrame()
 		fMouseRemX = fMouseRemY = 0.0f;
 	}
 
-	fMousePendX = fMousePendY = 0.0f;
+	fMousePendX -= nMouseFrameRawX;
+	fMousePendY -= nMouseFrameRawY;
 	nMousePendWheel = 0;
 
 	for (INT32 i = 0; i < MOUSE_BUTTONS; i++) {

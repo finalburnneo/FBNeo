@@ -1218,7 +1218,7 @@ static INT32 IpsDatPathGetInfo(const TCHAR* pszSelDat, TCHAR** pszDrvName, TCHAR
 	}
 
 	const UINT32 nDrvLen = drv_end - drv_start;
-	if (0 == nDrvLen) {
+	if (0 == nDrvLen || nDrvLen >= sizeof(szDrvName) / sizeof(TCHAR)) {
 		FBAPopupAddText(PUF_TEXT_DEFAULT, _T("IPS %s:\n\n"), pszSelDat);
 		FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_DRIVER_NOT_EXIST), pszSelDat);
 		FBAPopupDisplay(PUF_TYPE_ERROR);

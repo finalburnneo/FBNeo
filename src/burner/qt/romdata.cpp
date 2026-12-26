@@ -1057,7 +1057,7 @@ static INT32 LoadRomdata()
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				if (NULL != pDRD) {
 					const QString szName = QString::fromUtf8(szMerger).left(MAX_PATH - 1);
 					RDI.szFullName[szName.toWCharArray(RDI.szFullName)] = L'\0';
@@ -1327,7 +1327,7 @@ TCHAR* RomdataGetFullName(const TCHAR* pszFileName)
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				fclose(fp);
 				return szMerger;
 			}
@@ -1414,9 +1414,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 	const TCHAR* pszReadMode = AdaptiveEncodingReads(pszDatFile);
 	if (NULL == pszReadMode) return NULL;
 
-	_tcscpy(szRomdataName, pszDatFile);
-
-	FILE* fp = _tfopen(szRomdataName, pszReadMode);
+	FILE* fp = _tfopen(pszDatFile, pszReadMode);
 	if (NULL == fp) return NULL;
 
 	DatListInfo* pDatListInfo = (DatListInfo*)malloc(sizeof(DatListInfo));
@@ -1500,7 +1498,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				_tcscpy(pDatListInfo->szFullName, szMerger);
 				pDatListInfo->nMarker |= (1 << 3);
 			}
@@ -1653,16 +1651,12 @@ bool RomDataExportTemplate(QWidget* pParent, const INT32 nDrvSelect)
 
 	TCHAR szFilter[150] = { 0 };
 	_stprintf(szFilter, FBALoadStringEx(hAppInst, IDS_DISK_FILE_ROMDATA, true), _T(APP_TITLE));
-	QString szChoice = QFileDialog::getSaveFileName(pParent, QString(), QDir::current().filePath(QStringLiteral("template_%1.dat").arg(QString::fromUtf8(BurnDrvGetText(DRV_NAME)))),
-		QString::fromUtf8(szFilter) + QStringLiteral(" (*.dat)"));
+	const QString szChoice = QtGetSaveFileName(pParent, QString(), QDir::current().filePath(QStringLiteral("template_%1.dat").arg(QString::fromUtf8(BurnDrvGetText(DRV_NAME)))),
+		QString::fromUtf8(szFilter) + QStringLiteral(" (*.dat)"), QStringLiteral("dat"), true);
 	if (szChoice.isEmpty()) {
 		nBurnDrvActive = nOldDrvSel;
 		return false;
 	}
-	if (QFileInfo(szChoice).suffix().isEmpty()) {
-		szChoice += QStringLiteral(".dat");
-	}
-
 	FILE* fp = _tfopen(szChoice.toUtf8().constData(), _T("w"));
 	if (NULL == fp) {
 		nBurnDrvActive = nOldDrvSel;

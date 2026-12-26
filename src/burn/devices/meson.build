@@ -8,6 +8,7 @@ all_burn_devices = {
     '8257dma': {'desc': 'Intel 8257 DMA controller', 'sources': ['8257dma.cpp']},
     'ad59mc07': {'desc': 'AD-59MC07 protection MCU', 'sources': ['ad59mc07.cpp']},
     'alpha8201': {'desc': 'Alpha 8201 protection MCU', 'sources': ['alpha8201.cpp']},
+    'asic65': {'desc': 'Atari ASIC65 math coprocessor', 'sources': ['asic65.cpp']},
     'atariic': {'desc': 'Atari custom IC helpers', 'sources': ['atariic.cpp']},
     'atarijsa': {'desc': 'Atari JSA sound board', 'sources': ['atarijsa.cpp']},
     'atarimo': {'desc': 'Atari motion object generator', 'sources': ['atarimo.cpp']},

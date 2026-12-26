@@ -52,6 +52,7 @@ static GLuint nVAO = 0;
 static GLuint nVBO = 0;
 static GLint nTexLocation = -1;
 static GLint nFlipLocation = -1;
+static GLint nSwapLocation = -1;
 static INT32 nQuadRotate = -1;
 static bool bUploadBGRA = false;
 
@@ -444,9 +445,10 @@ static INT32 QtGLCreateProgram(QOpenGLExtraFunctions* f)
 	QByteArray szFS = QByteArray(szHeader) +
 		"in vec2 vTex;\n"
 		"out vec4 fragColor;\n"
-		"uniform sampler2D uTex;\n"
+		"uniform sampler2D uTex;\n" +
+		QByteArray(bUploadBGRA ? "" : "uniform float uSwapRB;\n") +
 		"void main() {\n" +
-		QByteArray(bUploadBGRA ? "	fragColor = vec4(texture(uTex, vTex).rgb, 1.0);\n" : "	fragColor = vec4(texture(uTex, vTex).bgr, 1.0);\n") +
+		QByteArray(bUploadBGRA ? "	fragColor = vec4(texture(uTex, vTex).rgb, 1.0);\n" : "	vec3 c = texture(uTex, vTex).rgb;\n	fragColor = vec4(mix(c, c.bgr, uSwapRB), 1.0);\n") +
 		"}\n";
 
 	GLuint nVS = QtGLCompileShader(f, GL_VERTEX_SHADER, szVS.constData());
@@ -479,6 +481,7 @@ static INT32 QtGLCreateProgram(QOpenGLExtraFunctions* f)
 
 	nTexLocation = f->glGetUniformLocation(nProgram, "uTex");
 	nFlipLocation = f->glGetUniformLocation(nProgram, "uFlipY");
+	nSwapLocation = f->glGetUniformLocation(nProgram, "uSwapRB");
 
 	return 0;
 }
@@ -894,6 +897,7 @@ static bool QtGLPrescale(QOpenGLExtraFunctions* f, INT32 nWidth, INT32 nHeight)
 	f->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	f->glUniform1i(nTexLocation, 0);
 	f->glUniform1f(nFlipLocation, 0.0f);
+	if (nSwapLocation >= 0) f->glUniform1f(nSwapLocation, 0.0f);
 	f->glBindVertexArray(nIdentVAO);
 	const bool bBlur = QtGLMotionBlurBegin(f, GL_NEAREST);
 	f->glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -1653,6 +1657,7 @@ static INT32 QtGLPaint(INT32 )
 		}
 		f->glUniform1i(nTexLocation, 0);
 		f->glUniform1f(nFlipLocation, fFlipY);
+		if (nSwapLocation >= 0) f->glUniform1f(nSwapLocation, 1.0f);
 		f->glBindVertexArray(nVAO);
 		QtGLUpdateQuad(f);
 		const bool bBlur = (nDrawTexture == nTexture) && QtGLMotionBlurBegin(f, nDrawFilter);

@@ -18,6 +18,7 @@ drivers = {
     'd_alpha68k2.cpp': ['ay8910', 'dac', 'm68000', 'ym2203', 'ym2413', 'z80'],
     'd_ambush.cpp': ['ay8910', 'watchdog', 'z80'],
     'd_amspdwy.cpp': ['ym2151', 'z80'],
+    'd_apache3.cpp': ['8255ppi', 'm68000', 'msm6295', 'nec', 'watchdog', 'ym2151', 'z80'],
     'd_arabian.cpp': ['ay8910', 'mb88xx', 'z80'],
     'd_argus.cpp': ['ay8910', 'ym2203', 'z80'],
     'd_armedf.cpp': ['dac', 'i8051', 'm68000', 'nb1414m4', 'ym3812', 'z80'],

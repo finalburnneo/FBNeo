@@ -221,7 +221,7 @@ static INT32 CDLibraryAddStamp(CDLibraryEntry* pEntry, const TCHAR* pszPath)
 		return 0;
 
 	for (UINT32 i = 0; i < pEntry->nStampCount; i++)
-		if (!_tcsicmp(pEntry->pStamps[i].szPath, pszPath))
+		if (!_tcscmp(pEntry->pStamps[i].szPath, pszPath))
 			return 1;
 
 	if (!CDLibraryReserveStamps(pEntry, pEntry->nStampCount + 1))
@@ -338,7 +338,7 @@ static int CDLibraryComparePath(const void* pLeft, const void* pRight)
 {
 	const CDLibraryEntry* pA = (const CDLibraryEntry*)pLeft;
 	const CDLibraryEntry* pB = (const CDLibraryEntry*)pRight;
-	return _tcsicmp(pA->szPath, pB->szPath);
+	return _tcscmp(pA->szPath, pB->szPath);
 }
 
 static const CDLibraryEntry* CDLibraryFindCached(const CDLibrary* pLibrary, const TCHAR* pszPath)
@@ -350,7 +350,7 @@ static const CDLibraryEntry* CDLibraryFindCached(const CDLibrary* pLibrary, cons
 	UINT32 nHigh = pLibrary->nCount;
 	while (nLow < nHigh) {
 		UINT32 nMiddle = nLow + (nHigh - nLow) / 2;
-		INT32  nResult = _tcsicmp(pLibrary->pEntries[nMiddle].szPath, pszPath);
+		INT32  nResult = _tcscmp(pLibrary->pEntries[nMiddle].szPath, pszPath);
 		if (nResult < 0)
 			nLow  = nMiddle + 1;
 		else if (nResult > 0)
@@ -427,8 +427,15 @@ static INT32 CDLibraryEnumerate(const TCHAR* pszDirectory, INT32 bRecursive, CDL
 	}
 
 	INT32 nStatus = CDLIBRARY_SCAN_OK;
+	INT32 nError = 0;
 	struct dirent* pFindData;
-	while ((pFindData = readdir(hFind)) != NULL) {
+	while (true) {
+		errno = 0;
+		pFindData = readdir(hFind);
+		if (pFindData == NULL) {
+			nError = errno;
+			break;
+		}
 		if (CDLibraryIsCancelled(pCancelCallback, pUser)) {
 			nStatus = CDLIBRARY_SCAN_CANCELLED;
 			break;
@@ -461,6 +468,8 @@ static INT32 CDLibraryEnumerate(const TCHAR* pszDirectory, INT32 bRecursive, CDL
 	}
 
 	closedir(hFind);
+	if (nStatus == CDLIBRARY_SCAN_OK && nError != 0)
+		nStatus = CDLIBRARY_SCAN_IO_ERROR;
 
 	return nStatus;
 }
@@ -707,7 +716,7 @@ static CDLibrary* CDLibraryLoadCache(const TCHAR* pszCachePath, const TCHAR* psz
 
 	CDLibraryReader Payload = { pFile + 32, nPayloadLength, 0 };
 	TCHAR szStoredRoot[MAX_PATH];
-	if (!CDLibraryReaderString(&Payload, szStoredRoot, MAX_PATH) || _tcsicmp(szStoredRoot, pszRoot) || nStoredRecursive != (UINT32)(bRecursive ? 1 : 0)) {
+	if (!CDLibraryReaderString(&Payload, szStoredRoot, MAX_PATH) || _tcscmp(szStoredRoot, pszRoot) || nStoredRecursive != (UINT32)(bRecursive ? 1 : 0)) {
 		free_s((void**)&pFile);
 		return NULL;
 	}

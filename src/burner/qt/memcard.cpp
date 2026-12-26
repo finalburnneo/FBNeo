@@ -188,15 +188,12 @@ static bool MemCardFileDialog(bool bSave, const TCHAR* szTitle, const QString& s
 	bRunPause = 1;
 	const QString szStart = szDefault.isEmpty() ? szStartDir : QDir(szStartDir).filePath(szDefault);
 	QString szChoice = bSave
-		? QFileDialog::getSaveFileName(NULL, QString::fromUtf8(szTitle), szStart, szFilter)
+		? QtGetSaveFileName(NULL, QString::fromUtf8(szTitle), szStart, szFilter, QStringLiteral("fc"), true)
 		: QFileDialog::getOpenFileName(NULL, QString::fromUtf8(szTitle), szStart, szFilter);
 	bRunPause = bOldPause;
 
 	if (szChoice.isEmpty()) {
 		return false;
-	}
-	if (bSave && QFileInfo(szChoice).suffix().isEmpty()) {
-		szChoice += QStringLiteral(".fc");
 	}
 	_tcsncpy(szFile, szChoice.toUtf8().constData(), MAX_PATH - 1);
 	szFile[MAX_PATH - 1] = 0;

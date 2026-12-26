@@ -1318,9 +1318,8 @@ static INT32 RecordDialog()
 	QObject::connect(pReset, &QCheckBox::toggled, &Dlg, [pNvram](bool bOn) { pNvram->setEnabled(bOn); });
 	QObject::connect(pBrowse, &QPushButton::clicked, &Dlg, [&] {
 		const QString szStart = QDir(QStringLiteral("recordings")).absoluteFilePath(QString::fromUtf8(GetDrvName()) + QStringLiteral(".fr"));
-		QString szFile = QFileDialog::getSaveFileName(&Dlg, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_REPLAY_RECORD, true)), szStart, RecordingsFilter());
+		const QString szFile = QtGetSaveFileName(&Dlg, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_REPLAY_RECORD, true)), szStart, RecordingsFilter(), QStringLiteral("fr"), true);
 		if (!szFile.isEmpty()) {
-			if (QFileInfo(szFile).suffix().isEmpty()) szFile += QStringLiteral(".fr");
 			pFilename->setText(szFile);
 		}
 	});

@@ -45,6 +45,8 @@ static void SelectSkin();
 bool bModelessMenu = false;
 bool bAdaptivepopup = false;
 
+bool bLoading = false;
+
 namespace {
 
 struct MenuEntry {
@@ -68,7 +70,7 @@ QAction* Add(QMenu* pMenu, const QString& szText, std::function<void()> Fn, std:
 {
 	QAction* pAction = pMenu->addAction(szText);
 	pAction->setCheckable((bool)Checked);
-	QObject::connect(pAction, &QAction::triggered, [Fn]() { Fn(); });
+	QObject::connect(pAction, &QAction::triggered, [Fn]() { if (!bLoading) Fn(); });
 	Entries.push_back({ pAction, Checked, Enabled });
 	return pAction;
 }
@@ -373,7 +375,6 @@ void Snapshot(INT32 bType)
 	PausedRedraw();
 }
 
-bool bLoading = false;
 void LoadGame()
 {
 	if (kNetGame || bLoading) {
@@ -381,6 +382,7 @@ void LoadGame()
 	}
 
 	StopReplay();
+	AviStop();
 
 	bLoading = true;
 	AudSoundStop();
@@ -617,13 +619,10 @@ static void CreateDatfileQt(INT32 nType, const TCHAR* szSuffix)
 	_sntprintf(szTitle, 256, FBALoadStringEx(hAppInst, IDS_DAT_GENERATE, true), _T("ClrMame Pro XML"));
 
 	AudBlankSound();
-	QString szFile = QFileDialog::getSaveFileName(NULL, QString::fromUtf8(szTitle), QDir::current().filePath(QString::fromUtf8(szName)),
-		QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_DISK_ALL_DAT, true)) + QStringLiteral(" (*.dat)"));
+	const QString szFile = QtGetSaveFileName(NULL, QString::fromUtf8(szTitle), QDir::current().filePath(QString::fromUtf8(szName)),
+		QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_DISK_ALL_DAT, true)) + QStringLiteral(" (*.dat)"), QStringLiteral("dat"), true);
 	if (szFile.isEmpty()) {
 		return;
-	}
-	if (QFileInfo(szFile).suffix().isEmpty()) {
-		szFile += QStringLiteral(".dat");
 	}
 	QByteArray szPath = szFile.toUtf8();
 	create_datfile(szPath.data(), nType);
@@ -860,23 +859,27 @@ void BuildMenu()
 	pGame->addSeparator();
 	{
 		QMenu* pStates = pGame->addMenu(QStringLiteral("Save states..."));
-		Tag(Add(pStates, QStringLiteral("Load state..."), [] { if (!kNetGame) { AudSoundStop(); StatedLoad(0); AudSoundPlay(); } }, {}, DrvOkay), _T("StateLoadDialog"));
+		Tag(Add(pStates, QStringLiteral("Load state..."), [] { if (!kNetGame) { AudSoundStop(); StatedLoad(0); AudSoundPlay(); } }, {}, [] { return !kNetGame; }), _T("StateLoadDialog"));
 		Tag(Add(pStates, QStringLiteral("Save state..."), [] { AudBlankSound(); StatedSave(0); }, {}, DrvOkay), _T("StateSaveDialog"));
 		QMenu* pSlots = pStates->addMenu(QStringLiteral("State slots..."));
 		Tag(Add(pSlots, QStringLiteral("Activate previous slot"), [] { nSavestateSlot--; if (nSavestateSlot < 1) nSavestateSlot = 1; StateSlotChanged(); }), _T("StatePrevSlot"));
 		Tag(Add(pSlots, QStringLiteral("Activate next slot"), [] { nSavestateSlot++; if (nSavestateSlot > 8) nSavestateSlot = 8; StateSlotChanged(); }), _T("StateNextSlot"));
 		QAction* pLoadSlot = Add(pSlots, QString(), [] {
 			if (bDrvOkay && !kNetGame) {
-				VidSNewShortMsg(StatedLoad(nSavestateSlot) == 0 ? _T("State loaded") : _T("Error loading state"));
+				if (StatedLoad(nSavestateSlot) == 0) {
+					VidSNewShortMsg(_T("State loaded"), 0, 40);
+				} else {
+					VidSNewShortMsg(_T("Error loading state"), 0xFF3F3F);
+				}
 				PausedRedraw();
 			}
 		}, {}, DrvOkay);
 		QAction* pSaveSlot = Add(pSlots, QString(), [] {
 			if (bDrvOkay) {
 				if (StatedSave(nSavestateSlot) == 0) {
-					VidSNewShortMsg(_T("State saved"));
+					VidSNewShortMsg(_T("State saved"), 0, 40);
 				} else {
-					VidSNewShortMsg(_T("Error saving state"));
+					VidSNewShortMsg(_T("Error saving state"), 0xFF3F3F);
 					SetPauseMode(1);
 				}
 				PausedRedraw();

@@ -15,8 +15,10 @@
 #include "inp_qt.h"
 #include "scrn_qt.h"
 #include "menu_qt.h"
+#include "cdlist.h"
 
 #include <unistd.h>
+#include <vector>
 #include <sys/stat.h>
 #include <time.h>
 
@@ -35,6 +37,17 @@ static void WriteIfChanged(const QString& szPath, const QByteArray& Data)
 	}
 }
 
+static QByteArray DesktopEntryTemplate(const QByteArray& Data)
+{
+	QByteArray Out;
+	for (const QByteArray& szLine : Data.split('\n')) {
+		if (!szLine.startsWith("Exec=") && !szLine.startsWith("Icon=")) {
+			Out += szLine + '\n';
+		}
+	}
+	return Out;
+}
+
 static void InstallDesktopEntry()
 {
 	const QString szData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
@@ -42,7 +55,27 @@ static void InstallDesktopEntry()
 		return;
 	}
 
+	const QString szDesktop = szData + QStringLiteral("/applications/fbneo.desktop");
 	const QString szIcon = szData + QStringLiteral("/icons/hicolor/128x128/apps/fbneo.png");
+	QString szExec = QCoreApplication::applicationFilePath();
+	szExec.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\"")).replace(QLatin1Char('$'), QStringLiteral("\\$")).replace(QLatin1Char('`'), QStringLiteral("\\`")).replace(QLatin1Char('%'), QStringLiteral("%%"));
+	const QByteArray szEntry = QStringLiteral(
+		"[Desktop Entry]\n"
+		"Type=Application\n"
+		"Name=FinalBurn Neo\n"
+		"Comment=Arcade and console emulator\n"
+		"Exec=\"%1\" %f\n"
+		"Icon=%2\n"
+		"Terminal=false\n"
+		"Categories=Game;Emulator;\n"
+		"StartupWMClass=fbneo\n").arg(szExec, szIcon).toUtf8();
+
+	QFile Old(szDesktop);
+	if (Old.open(QIODevice::ReadOnly) && DesktopEntryTemplate(Old.readAll()) != DesktopEntryTemplate(szEntry)) {
+		return;
+	}
+	Old.close();
+
 	const QIcon Icon = QtAppIcon();
 	if (!Icon.isNull()) {
 		QByteArray Png;
@@ -52,19 +85,7 @@ static void InstallDesktopEntry()
 		WriteIfChanged(szIcon, Png);
 	}
 
-	QString szExec = QCoreApplication::applicationFilePath();
-	szExec.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('"'), QStringLiteral("\\\"")).replace(QLatin1Char('$'), QStringLiteral("\\$")).replace(QLatin1Char('`'), QStringLiteral("\\`")).replace(QLatin1Char('%'), QStringLiteral("%%"));
-	const QString szEntry = QStringLiteral(
-		"[Desktop Entry]\n"
-		"Type=Application\n"
-		"Name=FinalBurn Neo\n"
-		"Comment=Arcade and console emulator\n"
-		"Exec=\"%1\" %f\n"
-		"Icon=%2\n"
-		"Terminal=false\n"
-		"Categories=Game;Emulator;\n"
-		"StartupWMClass=fbneo\n").arg(szExec, szIcon);
-	WriteIfChanged(szData + QStringLiteral("/applications/fbneo.desktop"), szEntry.toUtf8());
+	WriteIfChanged(szDesktop, szEntry);
 }
 
 static void CheatScriptOutput(const char* pszText)
@@ -320,13 +341,38 @@ static void AppDirectory()
 }
 
 static TCHAR szConfigRomPaths[DIRS_MAX][MAX_PATH];
+static TCHAR szLiveRomPaths[DIRS_MAX][MAX_PATH];
+static QList<QByteArray> RomPathsAdded;
 static bool bRomPathsAdded = false;
 
-static void RestoreRomPaths()
+void QtRomPathsForSave(bool bBegin)
 {
-	if (bRomPathsAdded) {
-		memcpy(szAppRomPaths, szConfigRomPaths, sizeof(szConfigRomPaths));
-		bRomPathsAdded = false;
+	if (!bRomPathsAdded) {
+		return;
+	}
+
+	if (!bBegin) {
+		memcpy(szAppRomPaths, szLiveRomPaths, sizeof(szLiveRomPaths));
+		return;
+	}
+
+	memcpy(szLiveRomPaths, szAppRomPaths, sizeof(szLiveRomPaths));
+	memset(szAppRomPaths, 0, sizeof(szLiveRomPaths));
+
+	QList<QByteArray> Skip = RomPathsAdded;
+	INT32 d = 0;
+	for (INT32 i = 0; i < DIRS_MAX; i++) {
+		const QByteArray szPath(szLiveRomPaths[i]);
+		if (!szPath.isEmpty() && Skip.removeOne(szPath)) {
+			continue;
+		}
+		_tcscpy(szAppRomPaths[d++], szLiveRomPaths[i]);
+	}
+	while (d > 0 && szAppRomPaths[d - 1][0] == 0) {
+		d--;
+	}
+	for (INT32 i = DIRS_MAX - 1 - RomPathsAdded.size(); i >= 0 && i < DIRS_MAX && d < DIRS_MAX; i++) {
+		_tcscpy(szAppRomPaths[d++], szConfigRomPaths[i]);
 	}
 }
 
@@ -339,6 +385,7 @@ static void AddRomPaths(const QStringList& Paths)
 	TCHAR szOld[DIRS_MAX][MAX_PATH];
 	memcpy(szOld, szAppRomPaths, sizeof(szOld));
 	memcpy(szConfigRomPaths, szAppRomPaths, sizeof(szConfigRomPaths));
+	RomPathsAdded.clear();
 	bRomPathsAdded = true;
 
 	INT32 d = 0;
@@ -348,6 +395,7 @@ static void AddRomPaths(const QStringList& Paths)
 		if (!szPath.endsWith('/')) szPath += '/';
 		if (szPath.size() >= MAX_PATH) continue;
 		_tcscpy(szAppRomPaths[d++], szPath.constData());
+		RomPathsAdded.append(szPath);
 	}
 	for (INT32 i = 0; d < DIRS_MAX && i < DIRS_MAX; i++) {
 		_tcscpy(szAppRomPaths[d++], szOld[i]);
@@ -776,7 +824,8 @@ int main(int argc, char** argv)
 			}
 		} else if (szGame.isEmpty()) {
 			szGame = Args[a].toUtf8();
-			if ((szGame.endsWith(".fs") || szGame.endsWith(".fr") || szGame.endsWith(".lua")) && QFileInfo::exists(Args[a])) {
+			if ((szGame.endsWith(".fs") || szGame.endsWith(".fr") || szGame.endsWith(".lua")
+				|| Args[a].endsWith(QStringLiteral(".cue"), Qt::CaseInsensitive) || Args[a].endsWith(QStringLiteral(".chd"), Qt::CaseInsensitive)) && QFileInfo::exists(Args[a])) {
 				szGame = QFileInfo(Args[a]).absoluteFilePath().toUtf8();
 			}
 		}
@@ -802,6 +851,8 @@ int main(int argc, char** argv)
 	}
 
 	INT32 nRet = 0;
+	INT32 nCmdLineDrv = -1;
+	QByteArray szRestartGame, szRestartCD, szRestartRomdata;
 	if (szGame.isEmpty() && !szRomdata.isEmpty()) {
 		if (CmdLineRomData(szRomdata.constData(), szOpt2.constData())) {
 			nRet = 1;
@@ -814,13 +865,37 @@ int main(int argc, char** argv)
 		if (!bDrvOkay) {
 			bprintf(PRINT_NORMAL, _T("  * No game running - right-click the window (or Ctrl+Enter) for the menu. Usage: fbneo [--rompath <dir>]... <game> [-w | -a]\n"));
 		}
+		nCmdLineDrv = bDrvOkay ? (INT32)nBurnDrvActive : -1;
+		const QByteArray szStartGame = qgetenv("FBNEO_RESTART_GAME");
+		if (!bDrvOkay && !szStartGame.isEmpty()) {
+			const QByteArray szStartCD = qgetenv("FBNEO_RESTART_CD"), szStartRomdata = qgetenv("FBNEO_RESTART_ROMDATA");
+			QTimer::singleShot(0, [szStartGame, szStartCD, szStartRomdata] {
+				if (!szStartRomdata.isEmpty()) {
+					BurnerQuickLoad(1, szStartRomdata.constData());
+				} else if (!szStartCD.isEmpty()) {
+					BurnerQuickLoad(3, szStartCD.constData());
+				} else {
+					BurnerLoadDriver((TCHAR*)szStartGame.constData());
+				}
+			});
+		}
+		qunsetenv("FBNEO_RESTART_GAME");
+		qunsetenv("FBNEO_RESTART_CD");
+		qunsetenv("FBNEO_RESTART_ROMDATA");
 		MediaInit();
 		RunMessageLoop();
+		if (QtGLOverrideRestartRequested() && bDrvOkay && (INT32)nBurnDrvActive != nCmdLineDrv) {
+			szRestartGame = QByteArray(BurnDrvGetText(DRV_NAME));
+			if (NULL != pDataRomDesc && szRomdataName[0]) {
+				szRestartRomdata = QFileInfo(QString::fromUtf8(szRomdataName)).absoluteFilePath().toUtf8();
+			} else if (IsCDGame() && CDEmuImage[0]) {
+				szRestartCD = QFileInfo(QString::fromUtf8(CDEmuImage)).absoluteFilePath().toUtf8();
+			}
+		}
 	}
 
 	NeoCDZRateChangeback();
 
-	RestoreRomPaths();
 	ConfigAppSave();
 
 	MenuExit();
@@ -831,7 +906,24 @@ int main(int argc, char** argv)
 	if (QtGLOverrideRestartRequested()) {
 		if (szStartDir[0] && chdir(szStartDir)) {
 		}
-		QtGLOverrideExec(argv);
+		if (!szRestartGame.isEmpty()) {
+			qputenv("FBNEO_RESTART_GAME", szRestartGame);
+			qputenv("FBNEO_RESTART_CD", szRestartCD);
+			qputenv("FBNEO_RESTART_ROMDATA", szRestartRomdata);
+			QList<QByteArray> Keep;
+			for (const QString& szPath : RomPaths) {
+				Keep << QByteArray("--rompath") << szPath.toUtf8();
+			}
+			std::vector<char*> NewArgv;
+			NewArgv.push_back(argv[0]);
+			for (QByteArray& szArg : Keep) {
+				NewArgv.push_back(szArg.data());
+			}
+			NewArgv.push_back(NULL);
+			QtGLOverrideExec(NewArgv.data());
+		} else {
+			QtGLOverrideExec(argv);
+		}
 	}
 
 	return nRet;

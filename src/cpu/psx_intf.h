@@ -99,6 +99,8 @@ INT32  PsxGpuIsPal();					// the video standard the GPU is set to (GP1 08h bit 3
 // PsxGpuSetSnapLeft(1): show the picture from the left edge of the output,
 // ignoring where the horizontal display range (GP1 06h) would put it (a game
 // that starts its lines a little late then has no black border on the left).
+// PsxGpuSetSnapLeft(2): only when it's as wide as the output, and up to 64 clocks
+// (16 pixels at 640) to either side.
 // Off by default (as the hardware); cleared by PsxInit().
 void   PsxGpuSetSnapLeft(INT32 enable);
 // PsxGpuSetLightgun(x, y): the light gun position the GPU latched (GP1 10h

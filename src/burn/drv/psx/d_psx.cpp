@@ -707,6 +707,7 @@ static INT32 PsxDrvInit()
 	nCpuHzInUse = cpu_hz();
 	PsxInit(0x200000, DrvBios, 0x80000, nCpuHzInUse, PSX_GPU_TYPE2, 512);
 	PsxSetGpuConsoleFillRate(1);
+	PsxGpuSetSnapLeft(2);			// no black line when the picture is a few pixels to the side
 	PsxSpuInit(33868800);
 	PsxSetSio0Handlers(sio_xfer, sio_select);
 	PsxCdromInit('A');

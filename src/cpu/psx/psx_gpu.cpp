@@ -1018,7 +1018,7 @@ static INT32 snap_left = 0;	// see PsxGpuSetSnapLeft()
 
 void PsxGpuSetSnapLeft(INT32 enable)
 {
-	snap_left = enable ? 1 : 0;
+	snap_left = enable;
 }
 
 static void display_layout(disp_layout *l, INT32 nWidth, INT32 nHeight)
@@ -1043,9 +1043,20 @@ static void display_layout(disp_layout *l, INT32 nWidth, INT32 nHeight)
 	if (gpu.status & (1 << 22)) lines *= 2;
 	if (lines > scr_h - top) lines = scr_h - top;
 
-	INT32 left = snap_left ? 0 : ((gpu.hstart - overscan_left) * scr_w) / 2560;
+	INT32 offs = gpu.hstart - overscan_left;
 	INT32 cols = ((gpu.hend - gpu.hstart) * scr_w) / 2560;
 	INT32 sx = 0;
+
+	// Many console games have a picture of the full width a few pixels to the
+	// side, which a tv's borders hide (One Piece Grand Battle! 2's logos: 3, Rat
+	// Attack: 11). It gave a black line on one side, and lost as much on the other.
+	if (snap_left == 2 && cols == scr_w) {
+		if (offs > 64) offs -= 64;
+		else if (offs < -64) offs += 64;
+		else offs = 0;
+	}
+
+	INT32 left = (snap_left == 1) ? 0 : (offs * scr_w) / 2560;
 
 	if (left < 0) { sx = -left; cols += left; left = 0; }
 	if (cols > scr_w - left) cols = scr_w - left;

@@ -785,20 +785,26 @@ static UINT8 main_read(UINT16 address)
 	return s2636_read(3 - bank, address & 0xff);
 }
 
+// bring the sound & speech cpus up to the main cpu's time, call with the main cpu open
+static void sync_sound()
+{
+	INT32 cycles = s2650TotalCycles() / 2; // they run at half the speed of the main cpu
+
+	for (INT32 i = 1; i < 3; i++) {
+		s2650Run(i, cycles - s2650TotalCycles(i));
+	}
+}
+
 static void audio_command_write(UINT8 data)
 {
+	sync_sound(); // commands can be replaced within 42 cycles (cosmos, first coin)
+
 	// rising edge of bit 7 interrupts the audio cpu
-	INT32 irq = ~audio_command & data & 0x80;
+	if (~audio_command & data & 0x80) {
+		s2650SetIRQLine(1, 0, CPU_IRQSTATUS_HOLD);
+	}
 
 	audio_command = data;
-
-	if (irq) {
-		s2650Close();
-		s2650Open(1);
-		s2650SetIRQLine(0, CPU_IRQSTATUS_ACK);
-		s2650Close();
-		s2650Open(0);
-	}
 }
 
 static void main_write_port(UINT16 port, UINT8 data)
@@ -1002,8 +1008,6 @@ static INT32 speech_read_bit()
 
 static INT32 irq_callback(INT32)
 {
-	s2650SetIRQLine(0, CPU_IRQSTATUS_NONE);
-
 	return 0x03; // vector
 }
 
@@ -1022,9 +1026,7 @@ static INT32 DrvDoReset()
 	memset (DrvChrRAM, 0xff, 0x1800); // cosmos needs this for the title screen
 
 	for (INT32 i = 0; i < 3; i++) {
-		s2650Open(i);
-		s2650Reset();
-		s2650Close();
+		s2650Reset(i);
 	}
 
 	s2636_reset();
@@ -1197,17 +1199,20 @@ static INT32 CommonInit(INT32 prot, void (*pRomCallback)())
 
 	protection = prot;
 
-	s2650Init(3);
+	s2650Init(0);
+	s2650Init(1);
+	s2650Init(2);
+
 	s2650Open(0);
 	for (INT32 i = 0; i < 0x8000; i += 0x2000) {
 		s2650MapMemory(DrvMainROM + i,	i + 0x0000, i + 0x13ff, MAP_ROM);
 		s2650MapMemory(DrvMainRAM,		i + 0x1c00, i + 0x1fff, MAP_RAM);
 	}
 	if (protection == PROT_SUPERBIK || protection == PROT_HERO) {
-		s2650MapMemory(NULL,			0x7300, 0x73ff, MAP_READ);
+		s2650UnmapMemory(0x7300, 0x73ff, MAP_READ);
 	}
 	if (protection == PROT_HUNCHOLY) {
-		s2650MapMemory(NULL,			0x6f00, 0x6fff, MAP_READ);
+		s2650UnmapMemory(0x6f00, 0x6fff, MAP_READ);
 	}
 	s2650SetWriteHandler(main_write);
 	s2650SetReadHandler(main_read);
@@ -1466,11 +1471,10 @@ static INT32 DrvFrame()
 	INT32 nCyclesTotal[3] = { 14318181 / 8 / 50, 14318181 / 16 / 50, 14318181 / 16 / 50 };
 	INT32 nCyclesDone[3] = { 0, 0, 0 };
 
+	s2650NewFrame();
+
 	for (INT32 i = 0; i < 3; i++) {
-		s2650Open(i);
-		s2650NewFrame();
-		s2650Idle(nExtraCycles[i]);
-		s2650Close();
+		s2650Idle(i, nExtraCycles[i]);
 	}
 
 	vblank = 0;
@@ -1482,7 +1486,7 @@ static INT32 DrvFrame()
 			vblank = 1;
 			stars_scroll = (stars_scroll + 1) % 480;
 			render_frame();
-			s2650SetIRQLine(0, CPU_IRQSTATUS_ACK);
+			s2650SetIRQLine(0, CPU_IRQSTATUS_HOLD);
 		}
 		CPU_RUN_SYNCINT(0, s2650);
 		s2650Close();
@@ -1497,9 +1501,7 @@ static INT32 DrvFrame()
 	}
 
 	for (INT32 i = 0; i < 3; i++) {
-		s2650Open(i);
-		nExtraCycles[i] = s2650TotalCycles() - nCyclesTotal[i];
-		s2650Close();
+		nExtraCycles[i] = s2650TotalCycles(i) - nCyclesTotal[i];
 	}
 
 	sense_clock = (sense_clock + nCyclesTotal[1]) % SENSE_PERIOD;

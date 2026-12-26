@@ -2123,9 +2123,7 @@ static INT32 s2650DkongDoReset()
 {
 	memset (AllRam, 0, RamEnd - AllRam);
 
-	s2650Open(0);
-	s2650Reset();
-	s2650Close();
+	s2650Reset(0);
 
 	mcs48Open(0);
 	mcs48Reset();
@@ -2182,7 +2180,7 @@ static INT32 s2650DkongInit(INT32 (*pRomLoadCallback)())
 		DrvGfxDecode();
 	}
 
-	s2650Init(1);
+	s2650Init(0);
 	s2650Open(0);
 	s2650MapMemory(Drv2650ROM + 0x0000, 0x0000, 0x0fff, MAP_ROM);
 	s2650MapMemory(Drv2650RAM + 0x0000, 0x1000, 0x13ff, MAP_RAM); // sprite ram (after dma)
@@ -2716,6 +2714,7 @@ static INT32 s2650DkongFrame()
 		s2650DkongDoReset();
 	}
 
+	s2650NewFrame();
 	mcs48NewFrame();
 
 	{

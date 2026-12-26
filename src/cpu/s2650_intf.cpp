@@ -10,7 +10,7 @@
 #define WRITE		1
 #define FETCH		2
 
-INT32 s2650Count;
+UINT8 s2650Initted[MAX_S2650];
 
 struct s2650_handler
 {
@@ -33,38 +33,20 @@ extern void s2650_close();
 extern void s2650_init(INT32 num);
 extern void s2650_exit();
 extern void s2650_reset(void);
-extern INT32 s2650_get_pc();
-
-static void core_set_irq(INT32 cpu, INT32 line, INT32 state)
-{
-	INT32 active = nActiveS2650;
-	if (active != cpu)
-	{
-		if (active != -1) s2650Close();
-		s2650Open(cpu);
-	}
-
-	s2650SetIRQLine(line, state);
-
-	if (active != cpu)
-	{
-		s2650Close();
-		if (active != -1) s2650Open(active);
-	}
-}
+extern INT32 s2650_get_pc(INT32 num);
 
 cpu_core_config s2650Config =
 {
 	"s2650",
-	s2650Open,
-	s2650Close,
+	s2650CPUPush, //s2650Open,
+	s2650CPUPop, //s2650Close,
 	s2650ReadCheat,
 	s2650WriteROM, 
 	s2650GetActive,
 	s2650TotalCycles,
 	s2650NewFrame,
 	s2650Idle,
-	core_set_irq,
+	s2650SetIRQLine,
 	s2650Run,
 	s2650RunEnd,
 	s2650Reset,
@@ -86,10 +68,15 @@ void s2650MapMemory(UINT8 *ptr, INT32 nStart, INT32 nEnd, INT32 nType)
 
 	for (INT32 i = nStart / PAGE; i < (nEnd / PAGE) + 1; i++)
 	{
-		if (nType & (1 <<  READ)) sPointer->mem[ READ][i] = ptr + ((i * PAGE) - nStart);
-		if (nType & (1 << WRITE)) sPointer->mem[WRITE][i] = ptr + ((i * PAGE) - nStart);
-		if (nType & (1 << FETCH)) sPointer->mem[FETCH][i] = ptr + ((i * PAGE) - nStart);
+		if (nType & (1 <<  READ)) sPointer->mem[ READ][i] = ptr ? (ptr + ((i * PAGE) - nStart)) : NULL;
+		if (nType & (1 << WRITE)) sPointer->mem[WRITE][i] = ptr ? (ptr + ((i * PAGE) - nStart)) : NULL;
+		if (nType & (1 << FETCH)) sPointer->mem[FETCH][i] = ptr ? (ptr + ((i * PAGE) - nStart)) : NULL;
 	}
+}
+
+void s2650UnmapMemory(INT32 nStart, INT32 nEnd, INT32 nType)
+{
+	s2650MapMemory(NULL, nStart, nEnd, nType);
 }
 
 void s2650SetWriteHandler(void (*write)(UINT16, UINT8))
@@ -238,16 +225,66 @@ UINT8 s2650ReadCheat(UINT32 a)
 	return s2650Read(a);
 }
 
+// cpu push / pop, for doing things to a cpu while another one is (or none are) open
+struct s2650pstack {
+	INT32 nHostCPU;
+	INT32 nPushedCPU;
+};
+
+#define MAX_PSTACK	10
+
+static s2650pstack pstack[MAX_PSTACK];
+static INT32 pstacknum = 0;
+
+void s2650CPUPush(INT32 num)
+{
+	if (pstacknum >= MAX_PSTACK) {
+		bprintf(PRINT_ERROR, _T("s2650CPUPush(): out of stack!  Possible infinite recursion?  Crash pending..\n"));
+	}
+
+	s2650pstack *p = &pstack[pstacknum++];
+
+	p->nPushedCPU = num;
+	p->nHostCPU = s2650GetActive();
+
+	if (p->nHostCPU != p->nPushedCPU) {
+		if (p->nHostCPU != -1) s2650Close();
+		s2650Open(p->nPushedCPU);
+	}
+}
+
+void s2650CPUPop()
+{
+	s2650pstack *p = &pstack[--pstacknum];
+
+	if (p->nHostCPU != p->nPushedCPU) {
+		s2650Close();
+		if (p->nHostCPU != -1) s2650Open(p->nHostCPU);
+	}
+}
+
 void s2650Init(INT32 num)
 {
+	if (num < 0 || num >= MAX_S2650) {
+		bprintf(PRINT_ERROR, _T("s2650Init called with invalid index %x\n"), num);
+		return;
+	}
+
+	if (!DebugCPU_S2650Initted) { // first one
+		memset (s2650Initted, 0, sizeof(s2650Initted));
+		nActiveS2650 = -1;
+		pstacknum = 0;
+	}
+
 	DebugCPU_S2650Initted = 1;
-	
-	s2650Count = num;
-	memset (&sHandler, 0, sizeof (s2650_handler) * (num % MAX_S2650));
+
+	memset (&sHandler[num], 0, sizeof(s2650_handler));
+	s2650_irqcallback[num] = NULL;
 	s2650_init(num);
 
-	for (INT32 i = 0; i < num; i++)
-		CpuCheatRegister(i, &s2650Config);
+	s2650Initted[num] = 1;
+
+	CpuCheatRegister(num, &s2650Config);
 }
 
 void s2650Exit()
@@ -258,10 +295,14 @@ void s2650Exit()
 
 	if (!DebugCPU_S2650Initted) return;
 
-	memset (&sHandler, 0, sizeof (sHandler));
-	s2650Count = 0;
+	memset (sHandler, 0, sizeof(sHandler));
+	memset (s2650_irqcallback, 0, sizeof(s2650_irqcallback));
+	memset (s2650Initted, 0, sizeof(s2650Initted));
 	s2650_exit();
-	
+
+	nActiveS2650 = -1;
+	pstacknum = 0;
+
 	DebugCPU_S2650Initted = 0;
 }
 
@@ -269,11 +310,12 @@ void s2650Open(INT32 num)
 {
 #if defined FBNEO_DEBUG
 	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650Open called without init\n"));
-	if (num > s2650Count) bprintf(PRINT_ERROR, _T("s2650Open called with invalid index %x\n"), num);
+	if (num < 0 || num >= MAX_S2650) bprintf(PRINT_ERROR, _T("s2650Open called with invalid index %x\n"), num);
+	else if (!s2650Initted[num]) bprintf(PRINT_ERROR, _T("s2650Open called for uninitialized cpu %x\n"), num);
 	if (nActiveS2650 != -1) bprintf(PRINT_ERROR, _T("s2650Open called when CPU already open with index %x\n"), num);
 #endif
 
-	sPointer = &sHandler[num % MAX_S2650];
+	sPointer = &sHandler[num];
 	s2650_open(num);
 }
 
@@ -287,21 +329,20 @@ void s2650Close()
 	s2650_close();
 }
 
-UINT32 s2650GetPC(INT32)
+UINT32 s2650GetPC(INT32 num)
 {
 #if defined FBNEO_DEBUG
 	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650GetPC called without init\n"));
-	if (nActiveS2650 == -1) bprintf(PRINT_ERROR, _T("s2650GetPC called when no CPU open\n"));
+	if (nActiveS2650 == -1 && num < 0) bprintf(PRINT_ERROR, _T("s2650GetPC called when no CPU open\n"));
 #endif
 
-	return s2650_get_pc();
+	return s2650_get_pc(num);
 }
 
 INT32 s2650GetActive()
 {
 #if defined FBNEO_DEBUG
 	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650GetActive called without init\n"));
-	if (nActiveS2650 == -1) bprintf(PRINT_ERROR, _T("s2650GetActive called when no CPU open\n"));
 #endif
 
 	return nActiveS2650;
@@ -314,5 +355,161 @@ void s2650Reset()
 	if (nActiveS2650 == -1) bprintf(PRINT_ERROR, _T("s2650Reset called when no CPU open\n"));
 #endif
 
-	 s2650_reset();
+	s2650_reset();
+}
+
+// versions of the above (and those in s2650.cpp) which work on any cpu, open or not
+void s2650Reset(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650Reset called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	s2650Reset();
+
+	s2650CPUPop();
+}
+
+INT32 s2650Run(INT32 num, INT32 cycles)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650Run called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650Run(cycles);
+
+	s2650CPUPop();
+
+	return nRet;
+}
+
+void s2650RunEnd(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650RunEnd called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	s2650RunEnd();
+
+	s2650CPUPop();
+}
+
+INT32 s2650Idle(INT32 num, INT32 cycles)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650Idle called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650Idle(cycles);
+
+	s2650CPUPop();
+
+	return nRet;
+}
+
+INT32 s2650TotalCycles(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650TotalCycles called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650TotalCycles();
+
+	s2650CPUPop();
+
+	return nRet;
+}
+
+void s2650SetIRQLine(INT32 num, INT32 irqline, INT32 state)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650SetIRQLine called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	s2650SetIRQLine(irqline, state);
+
+	s2650CPUPop();
+}
+
+INT32 s2650GetFlag(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650GetFlag called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650GetFlag();
+
+	s2650CPUPop();
+
+	return nRet;
+}
+
+void s2650SetRESETLine(INT32 num, INT32 status)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650SetRESETLine called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	s2650SetRESETLine(status);
+
+	s2650CPUPop();
+}
+
+INT32 s2650GetRESETLine(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650GetRESETLine called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650GetRESETLine();
+
+	s2650CPUPop();
+
+	return nRet;
+}
+
+void s2650SetHALT(INT32 num, INT32 status)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650SetHALT called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	s2650SetHALT(status);
+
+	s2650CPUPop();
+}
+
+INT32 s2650GetHALT(INT32 num)
+{
+#if defined FBNEO_DEBUG
+	if (!DebugCPU_S2650Initted) bprintf(PRINT_ERROR, _T("s2650GetHALT called without init\n"));
+#endif
+
+	s2650CPUPush(num);
+
+	INT32 nRet = s2650GetHALT();
+
+	s2650CPUPop();
+
+	return nRet;
 }

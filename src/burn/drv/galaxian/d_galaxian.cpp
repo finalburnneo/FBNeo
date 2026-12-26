@@ -26667,7 +26667,7 @@ static INT32 GalS2650ReturnVector(INT32)
 
 static void S2650PostLoad()
 {
-	s2650Init(1);
+	s2650Init(0);
 	s2650Open(0);
 	s2650MapMemory(GalS2650Rom1 + 0x0000, 0x0000, 0x0fff, MAP_ROM);
 	s2650MapMemory(GalSpriteRam, 0x1480, 0x14ff, MAP_READ);
@@ -26818,7 +26818,7 @@ static INT32 DrivfrcbInit()
 
 static void RacknrolPostLoad()
 {
-	s2650Init(1);
+	s2650Init(0);
 	s2650Open(0);
 	s2650MapMemory(GalS2650Rom1 + 0x0000, 0x0000, 0x0fff, MAP_ROM);
 	s2650MapMemory(GalSpriteRam, 0x1400, 0x14ff, MAP_READ);

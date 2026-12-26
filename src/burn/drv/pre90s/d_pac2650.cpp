@@ -358,7 +358,7 @@ static INT32 DrvInit(INT32 game, INT32 swap)
 		DrvGfxDecode();
 	}
 
-	s2650Init(1);
+	s2650Init(0);
 	s2650Open(0);
 	for (INT32 i = 0; i <= 0xe000; i+= 0x2000) {
 		s2650MapMemory(DrvScrRAM,		0x1400 | i, 0x14ff | i, MAP_RAM);
@@ -474,6 +474,7 @@ static INT32 DrvFrame()
 		}
 	}
 
+	s2650NewFrame();
 	s2650Open(0);
 
 	vblank = 0;
@@ -521,10 +522,8 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		ba.szName = "All Ram";
 		BurnAcb(&ba);
 
-		s2650Open(0);
 		s2650Scan(nAction);
-		s2650Close();
-                SN76496Scan(nAction, pnMin);
+		SN76496Scan(nAction, pnMin);
 		SCAN_VAR(watchdog);
 		SCAN_VAR(s2650_bank);
 	}

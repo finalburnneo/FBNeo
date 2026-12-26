@@ -112,7 +112,7 @@ struct cd_state {
 
 	// sector buffer and data FIFO
 	UINT8 sector[2352];		// last sector read (raw, sync included)
-	UINT8 sector_ready;		// sector[] holds a sector not yet loaded into the FIFO
+	UINT8 sector_ready;		// bit 0: sector[] holds a sector not yet loaded into the FIFO, bit 1: the FIFO has an old one again
 	UINT8 header_valid;
 	UINT8 last_header[8];	// GetlocL: header + subheader of the last data sector
 	UINT8 fifo[2352];
@@ -692,7 +692,7 @@ static void read_sector_now()
 		// CD-DA through ReadN/ReadS (with the CDDA mode bit) delivers the samples as data
 		if (!(cd.mode & MODE_CDDA)) return;
 		memcpy(cd.sector, raw, 2352);
-		cd.sector_ready = 1;
+		cd.sector_ready |= 1;
 		respond_stat(1);
 		return;
 	}
@@ -729,7 +729,7 @@ static void read_sector_now()
 	}
 
 	memcpy(cd.sector, raw, 2352);
-	cd.sector_ready = 1;
+	cd.sector_ready |= 1;
 	respond_stat(1);
 }
 
@@ -1217,10 +1217,9 @@ static void cd_event()
 
 static void fifo_load()
 {
-	if (!cd.sector_ready) {
-		return;
-	}
-
+	// The last sector stays in the buffer, asking again gives it again. One Piece
+	// Grand Battle! 2 asks for data when a seek ends (from the CD callback), with
+	// no new sector, and waits in there until it gets some.
 	if (cd.mode & MODE_SIZE) {
 		memcpy(cd.fifo, cd.sector + 12, 0x924);
 		cd.fifo_len = 0x924;
@@ -1230,7 +1229,7 @@ static void fifo_load()
 		cd.fifo_len = 0x800;
 	}
 	cd.fifo_pos = 0;
-	cd.sector_ready = 0;
+	cd.sector_ready = (cd.sector_ready & 1) ? 0 : 2;
 }
 
 static UINT8 fifo_read()
@@ -1315,7 +1314,8 @@ static void cd_write(INT32 reg, UINT8 data)
 
 		case (3 << 2) | 0:	// request
 			if (data & 0x80) {
-				if (cd.fifo_pos >= cd.fifo_len) fifo_load();
+				// (what's left of an old sector doesn't keep a new one out)
+				if (cd.fifo_pos >= cd.fifo_len || cd.sector_ready == 3) fifo_load();
 			} else {
 				cd.fifo_len = cd.fifo_pos = 0;
 			}

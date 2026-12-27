@@ -1317,6 +1317,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 
 		BurnYMF278BScan(nAction, pnMin);
+
+		SCAN_VAR(DrvRasterPos[0]);
 	}
 
 	if (nAction & ACB_WRITE) {

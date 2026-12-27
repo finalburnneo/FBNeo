@@ -64,6 +64,8 @@
 #define IDS_ERR_FILE_CONTENT		_T("%s has been opened,\n\nbut it does not contain the required content.")
 #define IDS_ERR_FILE_ENCODING		_T("Unable to recognize the file encoding of xx.\n\nPlease use the following encodings:\n\nANSI\nUTF-8\nUTF-8 BOM\nUCS-2 Big Endian\nUCS-2 Little Endian\n")
 #define IDS_ERR_FILE_OPEN		_T("An error occurred while opening the %s file.")
+#define IDS_ERR_UI_WINDOW		_T("Couldn't create main window.")
+#define IDS_ERR_UI_VID_MODULE	_T("Couldn't initialise '%s' module.")
 #define IDS_CACHING_ICONS			_T("Loading Icons...")
 #define IDS_PLACEHOLDER_LOAD		_T("Select Skin")
 #define IDS_REC_AVI				_T("Rec AVI ON")

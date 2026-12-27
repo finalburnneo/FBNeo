@@ -1,4 +1,6 @@
 #include <QApplication>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QMessageBox>
 
 #include "burner.h"
@@ -59,4 +61,43 @@ INT32 FBAPopupDisplay(INT32 nFlags)
 	FBAPopupDestroyText();
 
 	return 1;
+}
+
+QString QtGetSaveFileName(QWidget* pParent, const QString& szTitle, const QString& szStart, const QString& szFilter, const QString& szDefExt, bool bOverwritePrompt)
+{
+	QFileInfo Start(szStart);
+	QString szDir = Start.isDir() ? Start.absoluteFilePath() : Start.absolutePath();
+	QString szName = Start.isDir() ? QString() : Start.fileName();
+
+	while (true) {
+		QFileDialog Dlg(pParent, szTitle, szDir, szFilter);
+		Dlg.setAcceptMode(QFileDialog::AcceptSave);
+		Dlg.setFileMode(QFileDialog::AnyFile);
+		Dlg.setOption(QFileDialog::DontConfirmOverwrite);
+		Dlg.setDefaultSuffix(szDefExt);
+		if (!szName.isEmpty()) {
+			Dlg.selectFile(szName);
+		}
+		if (Dlg.exec() != QDialog::Accepted || Dlg.selectedFiles().isEmpty()) {
+			return QString();
+		}
+
+		QString szFile = Dlg.selectedFiles().first();
+		if (szFile.isEmpty()) {
+			return QString();
+		}
+		if (!szDefExt.isEmpty() && QFileInfo(szFile).suffix().isEmpty()) {
+			szFile += QLatin1Char('.') + szDefExt;
+		}
+		if (!bOverwritePrompt || !QFileInfo::exists(szFile)) {
+			return szFile;
+		}
+		if (QMessageBox::warning(pParent, szTitle.isEmpty() ? QStringLiteral(APP_TITLE) : szTitle,
+				QStringLiteral("%1 already exists.\nDo you want to replace it?").arg(QFileInfo(szFile).fileName()),
+				QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
+			return szFile;
+		}
+		szDir = QFileInfo(szFile).absolutePath();
+		szName = QFileInfo(szFile).fileName();
+	}
 }

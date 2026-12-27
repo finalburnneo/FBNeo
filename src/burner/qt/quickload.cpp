@@ -8,7 +8,10 @@
 #include "scrn_qt.h"
 #include "cdlist.h"
 
-#define CD_CHANGE_DISC_MAX	16
+#define CD_CHANGE_DISC_MAX	32
+
+extern INT32 nDialogSelect;
+extern bool bLoading;
 
 static INT32 nCDChangeCount = 0;
 static TCHAR szCDChangePath[CD_CHANGE_DISC_MAX][MAX_PATH];
@@ -98,6 +101,12 @@ static bool ArchiveSetQuickPath(const TCHAR* pszSelArc)
 
 INT32 BurnerQuickLoad(const INT32 nMode, const TCHAR* pszSelect)
 {
+	if (NULL == pszSelect || _tcslen(pszSelect) >= MAX_PATH) {
+		FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_FILE_OPEN), pszSelect ? pszSelect : _T(""));
+		FBAPopupDisplay(PUF_TYPE_ERROR);
+		return -1;
+	}
+
 	nQuickOpen = nMode;
 
 	bool bRDMode = (NULL != pDataRomDesc);
@@ -213,12 +222,14 @@ INT32 BurnerQuickLoad(const INT32 nMode, const TCHAR* pszSelect)
 			break;
 	}
 
-	nBurnDrvActive = nDrvIdx;
+	nDialogSelect = nBurnDrvActive = nDrvIdx;
+	bLoading = true;
 	StopReplay();
 	DrvInit(nDrvIdx, true);
 	bAltPause = 0;
 	AudSoundPlay();
 	QuickOpenExit();
+	bLoading = false;
 	if (bVidAutoSwitchFull) {
 		nVidFullscreen = 1;
 		POST_INITIALISE_MESSAGE;

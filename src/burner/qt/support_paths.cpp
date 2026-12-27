@@ -155,7 +155,6 @@ INT32 SupportDirCreate(QWidget* pParent)
 	});
 	QObject::connect(pCancel, &QPushButton::clicked, &Dlg, [&Dlg] { Dlg.reject(); });
 	QObject::connect(pOk, &QPushButton::clicked, &Dlg, [&] {
-		const QByteArray szOldIcons(szAppIconsPath);
 		for (INT32 i = 0; i < NUM_ENTRIES; i++) {
 			QByteArray szBuffer = pEdit[i]->text().trimmed().toUtf8();
 			if (!szBuffer.isEmpty() && !szBuffer.endsWith('/')) {
@@ -167,16 +166,18 @@ INT32 SupportDirCreate(QWidget* pParent)
 			_tcscpy(pszSupportPath[i][0], szBuffer.constData());
 		}
 		Dlg.accept();
-		if (szOldIcons != QByteArray(szAppIconsPath)) {
-			CreateDrvIconsCache();
-		}
 	});
 
 	Dlg.resize(nSupportDlgWidth > 400 ? nSupportDlgWidth : 640, nSupportDlgHeight > 300 ? nSupportDlgHeight : 720);
+	const QByteArray szCheckIconsPath(szAppIconsPath);
 	Dlg.exec();
 
 	nSupportDlgWidth  = Dlg.width();
 	nSupportDlgHeight = Dlg.height();
+
+	if (szCheckIconsPath != QByteArray(szAppIconsPath)) {
+		CreateDrvIconsCache();
+	}
 
 	return 0;
 }

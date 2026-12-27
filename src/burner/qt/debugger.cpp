@@ -891,17 +891,15 @@ static int cmd_frame(char* /*arg*/)
 	if (bBreakpointHit) {
 		BreakpointContinue();
 		return 0;
-	} else {
-		VidFrame();
 	}
 
+	SekClose();
+	VidFrame();
 	VidPaint(0);
+	SekOpen(0);
 
-	{
-		DbgSekOpen Open;
-		CreateDisass(TraceBack(SekGetPC(-1), 5, nDisassCPUType), nDisassCPUType);
-		CreateCPUInfo(true, &curr_m68000, &prev_m68000);
-	}
+	CreateDisass(TraceBack(SekGetPC(-1), 5, nDisassCPUType), nDisassCPUType);
+	CreateCPUInfo(true, &curr_m68000, &prev_m68000);
 
 	AddFeedback("#000000", QString::asprintf("Stepped frame, PC = %06x", SekDbgGetRegister(SEK_REG_PC)));
 

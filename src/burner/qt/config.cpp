@@ -168,6 +168,8 @@ INT32 ConfigAppLoad()
   if (szValue) { _tcsncpy(x, szValue, sizeof(x) / sizeof(TCHAR) - 1); x[sizeof(x) / sizeof(TCHAR) - 1] = 0; } }
 #define STRKEY(k, x) { TCHAR* szValue = LabelCheck(szLine,_T(#k) _T(" "));	\
   if (szValue) { _tcsncpy(x, szValue, sizeof(x) / sizeof(TCHAR) - 1); x[sizeof(x) / sizeof(TCHAR) - 1] = 0; } }
+#define DRV(x) { TCHAR* szValue = LabelCheck(szLine,_T(#x) _T(" "));	\
+  if (szValue) x = NameToDriver(szValue); }
 
 		VAR(nIniVersion);
 
@@ -335,6 +337,13 @@ INT32 ConfigAppLoad()
 		STR(szAppCommandPath);
 		STR(szAppEEPROMPath);
 
+		DRV(nBurnDrvSelect[0]);
+		DRV(nBurnDrvSelect[1]);
+		DRV(nBurnDrvSelect[2]);
+		DRV(nBurnDrvSelect[3]);
+		DRV(nBurnDrvSelect[4]);
+		DRV(nBurnDrvSelect[5]);
+
 		VAR(nAutoFireRate);
 
 		VAR(bRewindEnabled);
@@ -357,6 +366,7 @@ INT32 ConfigAppLoad()
 
 		VAR(bVidAutoSwitchFull);
 		VAR(nAvi3x);
+		VAR(nIpsSelectedLanguage);
 		STRKEY(HorScreen, szQtHorScreen);
 		STRKEY(VerScreen, szQtVerScreen);
 
@@ -394,6 +404,7 @@ INT32 ConfigAppLoad()
 
 #undef STR
 #undef STRKEY
+#undef DRV
 #undef FLT
 #undef VARI64
 #undef VAR
@@ -419,6 +430,8 @@ INT32 ConfigAppSave()
 		return 1;
 	}
 
+	QtRomPathsForSave(true);
+
 	_ftprintf(h, _T("// ") _T(APP_TITLE) _T(" v%s --- Main Config File\n\n"), szAppBurnVer);
 	_ftprintf(h, _T("// Don't edit this file manually unless you know what you're doing\n"));
 	_ftprintf(h, _T("// ") _T(APP_TITLE) _T(" will restore default settings when this file is deleted\n"));
@@ -428,6 +441,7 @@ INT32 ConfigAppSave()
 #define FLT(x) _ftprintf(h, _T(#x) _T(" %lf\n"), (double)(x))
 #define STR(x) _ftprintf(h, _T(#x) _T(" %s\n"),  x)
 #define STRKEY(k, x) _ftprintf(h, _T(#k) _T(" %s\n"),  x)
+#define DRV(x) _ftprintf(h, _T(#x) _T(" %s\n"),  DriverToName(x))
 
 	_ftprintf(h, _T("\n// The application version this file was saved from\n"));
 	_ftprintf(h, _T("nIniVersion 0x%06X"), nBurnVer);
@@ -692,6 +706,14 @@ INT32 ConfigAppSave()
 	STR(szAppCommandPath);
 	STR(szAppEEPROMPath);
 
+	_ftprintf(h, _T("\n// The cartridges to use for emulation of an MVS system\n"));
+	DRV(nBurnDrvSelect[0]);
+	DRV(nBurnDrvSelect[1]);
+	DRV(nBurnDrvSelect[2]);
+	DRV(nBurnDrvSelect[3]);
+	DRV(nBurnDrvSelect[4]);
+	DRV(nBurnDrvSelect[5]);
+
 	_ftprintf(h, _T("\n// Auto-Fire Rate, non-linear - use the GUI to change this setting!\n"));
 	VAR(nAutoFireRate);
 	_ftprintf(h, _T("\n// Rewind, If non-zero, enable rewind feature.\n"));
@@ -724,6 +746,8 @@ INT32 ConfigAppSave()
 	VAR(bVidAutoSwitchFull);
 	_ftprintf(h, _T("\n// AVI writer output size: 1 - 3 = 1x - 3x pixels\n"));
 	VAR(nAvi3x);
+	_ftprintf(h, _T("\n// The language index to use for the IPS Patch Manager dialog.\n"));
+	VAR(nIpsSelectedLanguage);
 	_ftprintf(h, _T("\n// Monitor for Horizontal Games (Qt screen name, e.g. DP-1; Win32: GDI Identifier)\n"));
 	STRKEY(HorScreen, szQtHorScreen);
 	_ftprintf(h, _T("\n// Monitor for Vertical Games (Qt screen name, e.g. DP-1; Win32: GDI Identifier)\n"));
@@ -771,11 +795,14 @@ INT32 ConfigAppSave()
 
 #undef STR
 #undef STRKEY
+#undef DRV
 #undef FLT
 #undef VARI64
 #undef VAR
 
 	fclose(h);
+
+	QtRomPathsForSave(false);
 
 	return 0;
 }

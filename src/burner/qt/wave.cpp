@@ -53,14 +53,11 @@ int WaveLogStart()
 
 	bOldPause = bRunPause;
 	bRunPause = 1;
-	QString szFile = QFileDialog::getSaveFileName(NULL, QString(), QDir(szDir).filePath(QString::fromUtf8(szName)),
-		QString::fromUtf8(szFilter) + QStringLiteral(" (*.wav)"));
+	const QString szFile = QtGetSaveFileName(NULL, QString(), QDir(szDir).filePath(QString::fromUtf8(szName)),
+		QString::fromUtf8(szFilter) + QStringLiteral(" (*.wav)"), QStringLiteral("wav"), false);
 	bRunPause = bOldPause;
 	if (szFile.isEmpty()) {
 		return 1;
-	}
-	if (QFileInfo(szFile).suffix().isEmpty()) {
-		szFile += QStringLiteral(".wav");
 	}
 
 	{

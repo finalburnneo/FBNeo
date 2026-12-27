@@ -923,6 +923,7 @@ public:
 
 		QHash<QByteArray, QTreeWidgetItem*> Parents;
 		const UINT32 nOldDrv = nBurnDrvActive;
+		bool bMissingParents = false;
 
 		for (UINT32 i : Order) {
 			nBurnDrvActive = i;
@@ -955,6 +956,7 @@ public:
 				if (nParentDrv >= 0) {
 					pParent = MakeItem(NULL, nParentDrv, true);
 					Parents.insert(szParent, pParent);
+					bMissingParents = true;
 					nShown++;
 				}
 				nBurnDrvActive = i;
@@ -963,6 +965,13 @@ public:
 			nShown++;
 		}
 
+		if (bMissingParents) {
+			std::vector<UINT32> Rank(nBurnDrvCount);
+			for (UINT32 r = 0; r < Order.size(); r++) Rank[Order[r]] = r;
+			std::stable_sort(TopItems.begin(), TopItems.end(), [&Rank](QTreeWidgetItem* a, QTreeWidgetItem* b) {
+				return Rank[a->data(0, ROLE_DRV).toUInt()] < Rank[b->data(0, ROLE_DRV).toUInt()];
+			});
+		}
 		pList->addTopLevelItems(TopItems);
 		TopItems.clear();
 		for (int t = 0; t < pList->topLevelItemCount(); t++) {

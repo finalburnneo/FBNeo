@@ -185,14 +185,11 @@ int FBALocaliseGamelistCreateTemplate()
 {
 	int bOldPause = bRunPause;
 	bRunPause = 1;
-	QString szFile = QFileDialog::getSaveFileName(NULL, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_LOCAL_GL_CREATE, true)), GltStart(), GltFilter());
+	const QString szFile = QtGetSaveFileName(NULL, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_LOCAL_GL_CREATE, true)), GltStart(), GltFilter(), QStringLiteral("glt"), true);
 	bRunPause = bOldPause;
 
 	if (szFile.isEmpty()) {
 		return 1;
-	}
-	if (QFileInfo(szFile).suffix().isEmpty()) {
-		szFile += QStringLiteral(".glt");
 	}
 
 	_tcsncpy(szGamelistLocalisationTemplate, szFile.toUtf8().constData(), MAX_PATH - 1);

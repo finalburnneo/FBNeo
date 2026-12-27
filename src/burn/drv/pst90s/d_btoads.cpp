@@ -655,6 +655,8 @@ static INT32 DrvDoReset()
 	ZetReset();
 	ZetClose();
 
+	bsmt2kReset();
+
 	tlc34076_reset(6);
 
 	memset (scrollx, 0, sizeof(scrollx));

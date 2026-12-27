@@ -721,7 +721,7 @@ static void draw_single_sprite(UINT8 width, UINT8 height, UINT32 code, UINT32 co
 		y_index += yinc * pixels;
 	}
 	
-	if (ex > 512) ey = 512;
+	if (ey > 512) ey = 512;
 	if (ex > 512) ex = 512;
 
 	if (ex > sx)

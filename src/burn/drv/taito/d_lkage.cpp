@@ -2,6 +2,7 @@
 // Based on MAME driver by Phil Stroffolino
 
 #include "tiles_generic.h"
+#include "burn_pal.h"
 #include "z80_intf.h"
 #include "taito_m68705.h"
 #include "burn_ym2203.h"
@@ -26,7 +27,6 @@ static UINT8 *DrvUnkRAM;
 static UINT8 *lkage_scroll;
 static UINT8 *DrvVidReg;
 static UINT32 *DrvPalette;
-static UINT32 *Palette;
 static UINT8 DrvRecalc;
 
 static UINT8 DrvJoy1[8];
@@ -265,7 +265,6 @@ static void __fastcall lkage_main_write(UINT16 address, UINT8 data)
 		b = (col >> 0) & 0x0f;
 		b |= b << 4;
 
-		Palette[(address & 0x7ff) >> 1] = (r << 16) | (g << 8) | b;
 		DrvPalette[(address & 0x7ff) >> 1] = BurnHighCol(r, g, b, 0);
 
 		return;
@@ -497,7 +496,6 @@ static INT32 MemIndex()
 	DrvGfxROM1	= Next; Next += 0x020000;
 
 	DrvPalette	= (UINT32*)Next; Next += 0x00400 * sizeof(UINT32);
-	Palette		= (UINT32*)Next; Next += 0x00400 * sizeof(UINT32);
 
 	AllRam		= Next;
 
@@ -748,8 +746,8 @@ static INT32 DrvDraw()
 {
 	if (DrvRecalc) {
 		for (INT32 i = 0; i < 0x400; i++) {
-			INT32 rgb = Palette[i];
-			DrvPalette[i] = BurnHighCol((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, 0);
+			UINT16 col = (DrvPalRAM[i * 2 + 1] << 8) | DrvPalRAM[i * 2 + 0];
+			DrvPalette[i] = BurnHighCol(pal4bit(col >> 8), pal4bit(col >> 4), pal4bit(col >> 0), 0);
 		}
 		DrvRecalc = 0;
 	}

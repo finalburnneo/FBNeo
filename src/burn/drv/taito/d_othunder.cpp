@@ -958,6 +958,7 @@ static INT32 OthunderScan(INT32 nAction, INT32 *pnMin)
 	if (nAction & ACB_DRIVER_DATA) {
 		SekScan(nAction);
 		ZetScan(nAction);
+		EEPROMScan(nAction, pnMin);
 
 		BurnYM2610Scan(nAction, pnMin);
 

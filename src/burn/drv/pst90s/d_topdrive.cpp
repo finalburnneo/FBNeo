@@ -437,6 +437,7 @@ static INT32 DrvScan(int nAction,int *pnMin)
 
 	if (nAction & ACB_DRIVER_DATA) {
 		SekScan(nAction);
+		EEPROMScan(nAction, pnMin);
 
 		MSM6295Scan(nAction, pnMin);
 	}

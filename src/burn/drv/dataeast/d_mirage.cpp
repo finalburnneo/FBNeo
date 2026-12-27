@@ -559,6 +559,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 	if (nAction & ACB_DRIVER_DATA) {
 		SekScan(nAction);
+		EEPROMScan(nAction, pnMin);
 
 		deco16Scan();
 

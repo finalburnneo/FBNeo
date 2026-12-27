@@ -3841,6 +3841,7 @@ static INT32 grdiansScan(INT32 nAction,INT32 *pnMin)
 		SekScan(nAction);
 		
 		x1010_scan(nAction, pnMin);
+		EEPROMScan(nAction, pnMin);
 
 		if (nBurnGunNumPlayers) BurnGunScan();
 

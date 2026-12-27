@@ -1045,6 +1045,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 	if (nAction & ACB_DRIVER_DATA) {
 		Sh2Scan(nAction);
+		EEPROMScan(nAction, pnMin);
 		BurnYMF278BScan(nAction, pnMin);
 		
 		SCAN_VAR(sample_offs);

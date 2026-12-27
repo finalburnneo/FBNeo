@@ -765,6 +765,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 	if (nAction & ACB_DRIVER_DATA) {
 		ArmScan(nAction);
+		EEPROMScan(nAction, pnMin);
 
 		SCAN_VAR(oki_bank);
 

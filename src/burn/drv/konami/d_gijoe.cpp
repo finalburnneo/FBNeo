@@ -754,6 +754,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		SekScan(nAction);
 		ZetScan(nAction);
+		EEPROMScan(nAction, pnMin);
 
 		K054539Scan(nAction, pnMin);
 

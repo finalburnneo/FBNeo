@@ -3670,10 +3670,11 @@ static INT32 HcrashFrame()
 	{
 		CPU_RUN(0, Sek);
 
-		if (*m68k_irq_enable && i == 240 && (nCurrentFrame & 1) == 0)
+		// 0x0a0001: bit 1 enables level 1 (game logic), bit 0 enables level 2 (coins)
+		if (*m68k_irq_enable2 && i == 240 && (nCurrentFrame & 1) == 0)
 			SekSetIRQLine(1, CPU_IRQSTATUS_AUTO);
 
-		if (*m68k_irq_enable2 && i == 0)
+		if (*m68k_irq_enable && i == 0)
 			SekSetIRQLine(2, CPU_IRQSTATUS_AUTO);
 
 		CPU_RUN_TIMER(1);

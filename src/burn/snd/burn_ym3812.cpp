@@ -351,7 +351,9 @@ void BurnYM3812Scan(INT32 nAction, INT32* pnMin)
 #endif
 
 	BurnTimerScan(nAction, pnMin);
-	FMOPLScan(FM_OPL_SAVESTATE_YM3812, 0, nAction, pnMin);
+	for (INT32 i = 0; i < nNumChips; i++) {
+		FMOPLScan(FM_OPL_SAVESTATE_YM3812, i, nAction, pnMin);
+	}
 	
 	if (nAction & ACB_DRIVER_DATA) {
 		SCAN_VAR(nYM3812Position);

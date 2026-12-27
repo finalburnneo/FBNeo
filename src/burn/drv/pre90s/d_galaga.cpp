@@ -4299,6 +4299,7 @@ struct Xevious_ROM
 };
 
 static struct Xevious_RAM xeviousRAM;
+static INT32 xeviousScroll[4]; // bg x, fg x, bg y, fg y
 static struct Xevious_ROM xeviousROM;
 
 static struct CPU_Config_Def xeviousCPU[NAMCO_BRD_CPU_COUNT] =
@@ -4854,25 +4855,29 @@ static void xevious_vh_latch_w(UINT16 offset, UINT8 dta)
 		case 0:
 			{
 				// set bg tilemap x
-				GenericTilemapSetScrollX(0, dta16 + 20);
+				xeviousScroll[0] = dta16 + 20;
+				GenericTilemapSetScrollX(0, xeviousScroll[0]);
 				break;
 			}
 		case 1:
 			{
 				// set fg tilemap x
-				GenericTilemapSetScrollX(1, dta16 + 32);
+				xeviousScroll[1] = dta16 + 32;
+				GenericTilemapSetScrollX(1, xeviousScroll[1]);
 				break;
 			}
 		case 2:
 			{
 				// set bg tilemap y
-				GenericTilemapSetScrollY(0, dta16 + 16);
+				xeviousScroll[2] = dta16 + 16;
+				GenericTilemapSetScrollY(0, xeviousScroll[2]);
 				break;
 			}
 		case 3:
 			{
 				// set fg tilemap y
-				GenericTilemapSetScrollY(1, dta16 + 18);
+				xeviousScroll[3] = dta16 + 18;
+				GenericTilemapSetScrollY(1, xeviousScroll[3]);
 				break;
 			}
 		case 7:
@@ -5037,13 +5042,30 @@ static UINT32 xeviousGetSpriteParams(struct Namco_Sprite_Params *spriteParams, U
 	return 0;
 }
 
+static INT32 xeviousScan(INT32 nAction, INT32 *pnMin)
+{
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(xeviousRAM.bs);
+		SCAN_VAR(xeviousScroll);
+	}
+
+	if (nAction & ACB_WRITE) {
+		GenericTilemapSetScrollX(0, xeviousScroll[0]);
+		GenericTilemapSetScrollX(1, xeviousScroll[1]);
+		GenericTilemapSetScrollY(0, xeviousScroll[2]);
+		GenericTilemapSetScrollY(1, xeviousScroll[3]);
+	}
+
+	return DrvScan(nAction, pnMin);
+}
+
 struct BurnDriver BurnDrvXevious = {
 	"xevious", NULL, NULL, "xevious", "1982",
 	"Xevious (Namco)\0", NULL, "Namco", "Miscellaneous",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, XeviousRomInfo, XeviousRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, XeviousDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5053,7 +5075,7 @@ struct BurnDriver BurnDrvXeviousa = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, XeviousaRomInfo, XeviousaRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, XeviousaDIPInfo,
-	xeviousaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousaInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5063,7 +5085,7 @@ struct BurnDriver BurnDrvXeviousb = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, XeviousbRomInfo, XeviousbRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, XeviousbDIPInfo,
-	xeviousaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousaInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5073,7 +5095,7 @@ struct BurnDriver BurnDrvXeviousc = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, XeviouscRomInfo, XeviouscRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, XeviousaDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5083,7 +5105,7 @@ struct BurnDriver BurnDrvXeviousd = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, XeviousdRomInfo, XeviousdRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, XeviousaDIPInfo,
-	xeviousaInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousaInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5093,7 +5115,7 @@ struct BurnDriver BurnDrvSxevious = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, SxeviousRomInfo, SxeviousRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, SxeviousDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5103,7 +5125,7 @@ struct BurnDriver BurnDrvSxeviousj = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, SxeviousjRomInfo, SxeviousjRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, SxeviousDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5113,7 +5135,7 @@ struct BurnDriver BurnDrvHyxevious = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, HyxeviousRomInfo, HyxeviousRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, SxeviousDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 
@@ -5123,7 +5145,7 @@ struct BurnDriver BurnDrvHyexevious = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_ORIENTATION_VERTICAL | BDF_ORIENTATION_FLIPPED | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_VERSHOOT, 0,
 	NULL, HyexeviousRomInfo, HyexeviousRomName, NULL, NULL, XeviousSampleInfo, XeviousSampleName, XeviousInputInfo, SxeviousDIPInfo,
-	xeviousInit, DrvExit, DrvFrame, DrvDraw, DrvScan, NULL,
+	xeviousInit, DrvExit, DrvFrame, DrvDraw, xeviousScan, NULL,
 	XEVIOUS_PALETTE_SIZE, NAMCO_SCREEN_WIDTH, NAMCO_SCREEN_HEIGHT, 3, 4
 };
 

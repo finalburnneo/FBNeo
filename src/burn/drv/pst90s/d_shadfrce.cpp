@@ -862,6 +862,8 @@ static INT32 shadfrceScan(INT32 nAction,INT32 *pnMin)
 		// recalc palette and brightness
 		for(INT32 i=0;i<0x4000;i++) CalcCol(i);
 
+		GenericTilemapSetScrollRows(1, raster_irq_enable ? 16*32 : 1);
+
 		shadfrceZWrite(0xe800, okibank); // set oki bank
 	}
 

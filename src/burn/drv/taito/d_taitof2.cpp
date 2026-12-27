@@ -8796,6 +8796,7 @@ static INT32 MegablstInit()
 	TC0100SCNInit(0, TaitoNumChar, 3, 8, 0, TaitoPriorityMap);
 	TC0140SYTInit(0);
 	TC0220IOCInit();
+	TC0360PRIInit();
 
 #ifdef BUILD_A68K
 	SwitchToMusashi();

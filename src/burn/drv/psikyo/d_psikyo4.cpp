@@ -779,10 +779,12 @@ static INT32 DrvInit(INT32 (*LoadCallback)(), INT32 gfx_len)
 	Sh2SetWriteWordHandler(0,		ps4_write_word);
 	Sh2SetWriteLongHandler(0,		ps4_write_long);
 
-	Sh2MapHandler(1, 0x06000000 | speedhack_address, 0x0600ffff | speedhack_address, MAP_ROM);
-	Sh2SetReadByteHandler (1,		ps4hack_read_byte);
-	Sh2SetReadWordHandler (1,		ps4hack_read_word);
-	Sh2SetReadLongHandler (1,		ps4hack_read_long);
+	if (speedhack_address != (UINT32)~0) { // without one, this would cover the sh2 on-chip registers
+		Sh2MapHandler(1, 0x06000000 | speedhack_address, 0x0600ffff | speedhack_address, MAP_ROM);
+		Sh2SetReadByteHandler (1,		ps4hack_read_byte);
+		Sh2SetReadWordHandler (1,		ps4hack_read_word);
+		Sh2SetReadLongHandler (1,		ps4hack_read_long);
+	}
 
 	BurnYMF278BInit(28636350, DrvSndROM, 0x400000, &DrvIRQCallback, DrvSynchroniseStream);
 	BurnYMF278BSetAllRoutes(1.00, BURN_SND_ROUTE_BOTH);
@@ -819,6 +821,9 @@ static INT32 DrvExit()
 	single_screen = 0;
 	gamemode_eeprom_offset = 0;
 	gamemode_single_screen = 0;
+
+	speedhack_address = ~0;
+	memset(speedhack_pc, 0, sizeof(speedhack_pc));
 
 	return 0;
 }

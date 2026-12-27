@@ -588,6 +588,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 
 		BurnYM3812Scan(nAction, pnMin);
+		MSM5205Scan(nAction, pnMin);
 
 		SCAN_VAR(bankdata);
 		SCAN_VAR(flipscreen);

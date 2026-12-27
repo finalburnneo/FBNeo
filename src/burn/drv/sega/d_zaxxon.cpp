@@ -1465,6 +1465,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	if (nAction & ACB_DRIVER_DATA) {
 		ZetScan(nAction);
 		BurnSampleScan(nAction, pnMin);
+		ppi8255_scan();
 
 		if (hardware_type == 2) {
 			SN76496Scan(nAction, pnMin);

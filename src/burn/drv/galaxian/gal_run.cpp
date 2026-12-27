@@ -2078,6 +2078,8 @@ INT32 GalScan(INT32 nAction, INT32 *pnMin)
 		if (GalS2650Rom1Size) s2650Scan(nAction);
 		if (GalM6502Rom1Size) M6502Scan(nAction);
 		
+		ppi8255_scan(); // (does nothing without PPIs)
+
 		GalSoundScan(nAction, pnMin);
 		if (GalSoundBoardScanFunction) GalSoundBoardScanFunction(nAction, pnMin);
 		

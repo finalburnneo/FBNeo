@@ -387,6 +387,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 		BurnTrackballScan();
 		beep_scan(nAction, pnMin);
+		ppi8255_scan();
 
 		SCAN_VAR(input_select);
 	}

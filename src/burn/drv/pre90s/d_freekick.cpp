@@ -1406,6 +1406,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		SN76496Scan(nAction, pnMin);
 		BurnTrackballScan();
+		ppi8255_scan();
 
 		SCAN_VAR(nmi_enable);
 		SCAN_VAR(flipscreen);

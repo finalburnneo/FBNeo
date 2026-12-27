@@ -525,6 +525,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		ZetScan(nAction);
 		AY8910Scan(nAction, pnMin);
+		ppi8255_scan();
 
 		SCAN_VAR(bankdata);
 		SCAN_VAR(layer_reg);

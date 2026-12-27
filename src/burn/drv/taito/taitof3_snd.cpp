@@ -42,6 +42,7 @@ static UINT32 TaitoF3SoundIRQhz;
 #define IRQ_DEFAULT_HZ      16000000
 
 static INT32 TaitoF3CpuNum = 2;
+static INT32 TaitoF3KiramekiBank = -1;
 
 static INT32 nCyclesExtra;
 static INT32 nCyclesDone;
@@ -325,6 +326,7 @@ void TaitoF3SoundReset()
 
 void TaitoF3SoundExit()
 {
+	TaitoF3KiramekiBank = -1;
 	// do not exit Sek here! All known F3 sound drivers have m68ec020 as main!
 
 	TaitoF3SoundRom = NULL;
@@ -344,6 +346,8 @@ void TaitoF3SoundExit()
 
 void TaitoF3SetBankKirameki(INT32 bank)
 {
+	TaitoF3KiramekiBank = bank;
+
 	SekCPUPush(TaitoF3CpuNum);
 	SekMapMemory(TaitoF3SoundRom + 0x000000 + (bank * 0x20000), 0xc20000, 0xc3ffff, MAP_ROM);
 	SekCPUPop();
@@ -452,6 +456,16 @@ INT32 TaitoF3SoundScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(TaitoF3SoundTriggerIRQCyclesMode);
 
 		SCAN_VAR(nCyclesExtra);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(TaitoF3KiramekiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (TaitoF3KiramekiBank != -1) {
+			TaitoF3SetBankKirameki(TaitoF3KiramekiBank);
+		}
 	}
 
 	return 0;

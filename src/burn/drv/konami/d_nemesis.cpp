@@ -3930,6 +3930,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		if (ym2151_enable) BurnYM2151Scan(nAction, pnMin);
 		if (ym3812_enable) BurnYM3812Scan(nAction, pnMin);
 		if (ay8910_enable) AY8910Scan(nAction, pnMin);
+		if (ay8910_enable) filter_rc_scan(nAction, pnMin);
 		if (k005289_enable) K005289Scan(nAction, pnMin);
 		if (k007232_enable) K007232Scan(nAction, pnMin);
 		if (k051649_enable) K051649Scan(nAction, pnMin);

@@ -980,6 +980,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		AY8910Scan(nAction, pnMin);
 		DACScan(nAction, pnMin);
+		filter_rc_scan(nAction, pnMin);
 
 		SCAN_VAR(nExtraCycles);
 	}

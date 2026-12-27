@@ -1005,6 +1005,10 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		bankswitch(bankdata);
 		spritelut_bankswitch(spritelut_bank << 4);
 		ZetClose();
+
+		sound_control_0_w(ta7630_snd_ctrl0);
+		AY0_PortA_write(0, ta7630_snd_ctrl1);
+		AY1_PortA_write(0, ta7630_snd_ctrl2);
 	}
 
 	return 0;

@@ -707,6 +707,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		BurnYM2203Scan(nAction, pnMin);
 		vlm5030Scan(nAction, pnMin);
+		filter_rc_scan(nAction, pnMin);
 
 		BurnRandomScan(nAction);
 

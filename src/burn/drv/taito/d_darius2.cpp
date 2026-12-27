@@ -1252,6 +1252,20 @@ static void bank_switch(INT32 data)
 	ZetMapMemory(TaitoZ80Rom1 + 0x4000 + (((TaitoZ80Bank - 1) & 7) * 0x4000), 0x4000, 0x7fff, MAP_ROM);
 }
 
+static INT32 Darius2Volume[4] = { -1, -1, -1, -1 }; // -1: not written yet
+
+static void Darius2SetVolume(INT32 num, INT32 d)
+{
+	Darius2Volume[num] = d;
+
+	switch (num) {
+		case 0: BurnYM2610SetLeftVolume(BURN_SND_YM2610_YM2610_ROUTE_1, Darius2YM2610Route1MasterVol * d / 255.0); return;
+		case 1: BurnYM2610SetRightVolume(BURN_SND_YM2610_YM2610_ROUTE_1, Darius2YM2610Route1MasterVol * d / 255.0); return;
+		case 2: BurnYM2610SetLeftVolume(BURN_SND_YM2610_YM2610_ROUTE_2, Darius2YM2610Route1MasterVol * d / 255.0); return;
+		case 3: BurnYM2610SetRightVolume(BURN_SND_YM2610_YM2610_ROUTE_2, Darius2YM2610Route1MasterVol * d / 255.0); return;
+	}
+}
+
 static void __fastcall Darius2Z80Write(UINT16 a, UINT8 d)
 {
 	switch (a) {
@@ -1286,22 +1300,22 @@ static void __fastcall Darius2Z80Write(UINT16 a, UINT8 d)
 		}
 
 		case 0xe400: {
-			BurnYM2610SetLeftVolume(BURN_SND_YM2610_YM2610_ROUTE_1, Darius2YM2610Route1MasterVol * d / 255.0);
+			Darius2SetVolume(0, d);
 			return;
 		}
 
 		case 0xe401: {
-			BurnYM2610SetRightVolume(BURN_SND_YM2610_YM2610_ROUTE_1, Darius2YM2610Route1MasterVol * d / 255.0);
+			Darius2SetVolume(1, d);
 			return;
 		}
 
 		case 0xe402: {
-			BurnYM2610SetLeftVolume(BURN_SND_YM2610_YM2610_ROUTE_2, Darius2YM2610Route1MasterVol * d / 255.0);
+			Darius2SetVolume(2, d);
 			return;
 		}
 
 		case 0xe403: {
-			BurnYM2610SetRightVolume(BURN_SND_YM2610_YM2610_ROUTE_2, Darius2YM2610Route1MasterVol * d / 255.0);
+			Darius2SetVolume(3, d);
 			return;
 		}
 
@@ -1681,6 +1695,8 @@ static INT32 Darius2Exit()
 {
 	Ninjaw = 0;
 	Warriorb = 0;
+	for (INT32 i = 0; i < 4; i++) Darius2Volume[i] = -1;
+
 	return TaitoExit();
 }
 
@@ -1963,6 +1979,16 @@ static INT32 Darius2Scan(INT32 nAction, INT32 *pnMin)
 		ZetOpen(0);
 		bank_switch(TaitoZ80Bank);
 		ZetClose();
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(Darius2Volume);
+	}
+
+	if (nAction & ACB_WRITE) {
+		for (INT32 i = 0; i < 4; i++) {
+			if (Darius2Volume[i] != -1) Darius2SetVolume(i, Darius2Volume[i]);
+		}
 	}
 
 	return 0;

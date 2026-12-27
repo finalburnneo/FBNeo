@@ -14,3 +14,4 @@ void filter_rc_set_src_stereo(INT32 num);
 void filter_rc_set_route(INT32 num, double nVolume, INT32 nRouteDir);
 void filter_rc_set_limit(INT32 num, double nVolume);
 void filter_rc_exit();
+void filter_rc_scan(INT32 nAction, INT32 *pnMin);

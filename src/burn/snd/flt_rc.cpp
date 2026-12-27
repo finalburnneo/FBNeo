@@ -289,3 +289,17 @@ void filter_rc_exit()
 
 	DebugSnd_FilterRCInitted = 0;
 }
+
+void filter_rc_scan(INT32 nAction, INT32 *pnMin)
+{
+	if (pnMin) {
+		*pnMin = 0x029743;
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		// the cut-off frequency can be switched by the game, and the sample that the filter holds
+		for (INT32 i = 0; i < num_filters; i++) {
+			SCAN_VAR(flt_rc_table[i].state);
+		}
+	}
+}

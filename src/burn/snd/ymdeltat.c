@@ -428,6 +428,7 @@ void YM_DELTAT_ADPCM_Reset(YM_DELTAT *DELTAT,int pan,int emulation_mode)
 	DELTAT->emulation_mode = (UINT8)emulation_mode;
 	DELTAT->portstate = (emulation_mode == YM_DELTAT_EMULATION_MODE_YM2610) ? 0x20 : 0;
 	DELTAT->control2  = (emulation_mode == YM_DELTAT_EMULATION_MODE_YM2610) ? 0x01 : 0;	/* default setting depends on the emulation mode. MSX demo called "facdemo_4" doesn't setup control2 register at all and still works */
+	DELTAT->control2 |= (UINT8)(pan << 6);	/* the pan pointer is found from here after loading a state */
 	DELTAT->DRAMportshift = dram_rightshift[DELTAT->control2 & 3];
 
 	/* The flag mask register disables the BRDY after the reset, however
@@ -454,6 +455,9 @@ void YM_DELTAT_postload(YM_DELTAT *DELTAT,UINT8 *regszz)
 	DELTAT->reg[0] = regs[0];
 #endif
 	/* now_data is saved with the state, don't reload it from sample memory */
+
+	/* the pan is a pointer, it has to be found again */
+	DELTAT->pan = &DELTAT->output_pointer[(DELTAT->control2>>6)&0x03];
 }
 
 void YM_DELTAT_savestate(const char *statename,int num,YM_DELTAT *DELTAT)

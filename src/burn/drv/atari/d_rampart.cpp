@@ -167,6 +167,16 @@ static struct BurnDIPInfo RampartjDIPList[]=
 
 STDDIPINFO(Rampartj)
 
+static INT32 sound_volumes = -1; // -1: not written yet
+
+static void set_volumes(INT32 data)
+{
+	sound_volumes = data;
+
+	MSM6295SetRoute(0, (data & 0x20) ? 1.0 : 0.0, BURN_SND_ROUTE_BOTH);
+	BurnYM2413SetAllRoutes(((data >> 1) & 7) / 7.0, BURN_SND_ROUTE_BOTH);
+}
+
 static void __fastcall rampart_write_word(UINT32 address, UINT16 data)
 {
 	if (address >= 0x220000 && address < 0x3e0000) return; // 220000-3bffff & 3c0800-3dffff NOP
@@ -192,8 +202,7 @@ static void __fastcall rampart_write_word(UINT32 address, UINT16 data)
 		return;
 
 		case 0x640000:
-			MSM6295SetRoute(0, (data & 0x20) ? 1.0 : 0.0, BURN_SND_ROUTE_BOTH);
-			BurnYM2413SetAllRoutes(((data >> 1) & 7) / 7.0, BURN_SND_ROUTE_BOTH);
+			set_volumes(data);
 		return;
 
 		case 0x720000:
@@ -234,8 +243,7 @@ static void __fastcall rampart_write_byte(UINT32 address, UINT8 data)
 
 		case 0x640000:
 			if (address & 1) {
-				MSM6295SetRoute(0, (data & 0x20) ? 1.0 : 0.0, BURN_SND_ROUTE_BOTH);
-				BurnYM2413SetAllRoutes(((data >> 1) & 7) / 7.0, BURN_SND_ROUTE_BOTH);
+				set_volumes(data);
 			}
 		return;
 
@@ -512,6 +520,8 @@ static INT32 DrvExit()
 	has_trackball = 0;
 	is_rampartj = 0;
 
+	sound_volumes = -1;
+
 	return 0;
 }
 
@@ -690,6 +700,14 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	AtariEEPROMScan(nAction, pnMin);
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(sound_volumes);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (sound_volumes != -1) set_volumes(sound_volumes);
+	}
 
 	return 0;
 }

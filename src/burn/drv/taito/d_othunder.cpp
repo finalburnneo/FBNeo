@@ -973,6 +973,10 @@ static INT32 OthunderScan(INT32 nAction, INT32 *pnMin)
 		ZetOpen(0);
 		bankswitch(TaitoZ80Bank);
 		ZetClose();
+
+		if (OthunderPan[0] | OthunderPan[1] | OthunderPan[2] | OthunderPan[3]) {
+			OthunderZ80Write(0xe400, OthunderPan[0]);
+		}
 	}
 
 	return 0;

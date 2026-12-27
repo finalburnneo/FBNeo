@@ -359,6 +359,10 @@ void ssio_scan(INT32 nAction, INT32 *pnMin)
         SCAN_VAR(ssio_duty_cycle);
         SCAN_VAR(ssio_mute);
         SCAN_VAR(ssio_overall);
+
+        if (nAction & ACB_WRITE) {
+            ssio_update_volumes();
+        }
     }
 }
 

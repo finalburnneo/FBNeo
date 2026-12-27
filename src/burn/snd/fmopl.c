@@ -2632,6 +2632,19 @@ void FMOPLScan(INT32 nType, INT32 which, INT32 nAction, INT32 *pnMin)
 			SCAN_VAR(DELTAT->prev_acc);
 			SCAN_VAR(DELTAT->adpcmd);
 			SCAN_VAR(DELTAT->adpcml);
+			SCAN_VAR(DELTAT->step);
+			SCAN_VAR(DELTAT->start);
+			SCAN_VAR(DELTAT->limit);
+			SCAN_VAR(DELTAT->end);
+			SCAN_VAR(DELTAT->delta);
+			SCAN_VAR(DELTAT->volume);
+			SCAN_VAR(DELTAT->now_data);
+			SCAN_VAR(DELTAT->CPU_data);
+			SCAN_VAR(DELTAT->control2);
+			SCAN_VAR(DELTAT->DRAMportshift);
+			SCAN_VAR(DELTAT->memread);
+			SCAN_VAR(DELTAT->PCM_BSY);
+			SCAN_VAR(DELTAT->reg);
 		}
 #endif
 

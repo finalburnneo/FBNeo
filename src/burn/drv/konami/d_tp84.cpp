@@ -959,6 +959,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 
 		SN76496Scan(nAction, pnMin);
+		filter_rc_scan(nAction, pnMin);
 
 		SCAN_VAR(palettebank);
 		SCAN_VAR(flipscreenx);

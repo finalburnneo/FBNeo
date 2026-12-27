@@ -762,6 +762,7 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		ZetClose();
 
 		DACScan(nAction, pnMin);
+		filter_rc_scan(nAction, pnMin);
 
 		SCAN_VAR(scrollx);
 		SCAN_VAR(scrolly);

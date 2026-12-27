@@ -13,6 +13,8 @@
 static UINT8 soundlatch;
 static UINT8 dac_latch;
 static UINT8 i8155_port_b;
+static INT32 i8155_port_a = -1; // -1: not written yet
+static INT32 i8155_port_c = -1;
 static UINT8 ay_port_a;
 static UINT8 ay_port_b;
 static INT32 msm_tuning = 0; // default  equites: 34, hvoltage 25
@@ -143,6 +145,8 @@ static UINT8 AD59MC07_sound_read_port(UINT16 port)
 
 static void i8155_pa_write(INT32 port, UINT8 data)
 {
+	i8155_port_a = data;
+
 	MSM5232SetRoute(((data >> 4) / 15.0), BURN_SND_MSM5232_ROUTE_0);
 	MSM5232SetRoute(((data >> 4) / 15.0), BURN_SND_MSM5232_ROUTE_1);
 	MSM5232SetRoute(((data >> 4) / 15.0), BURN_SND_MSM5232_ROUTE_2);
@@ -161,6 +165,8 @@ static void i8155_pb_write(INT32 port, UINT8 data)
 
 static void i8155_pc_write(INT32 port, UINT8 data)
 {
+	i8155_port_c = data;
+
    // bprintf(0, _T("pc write: %x    fr %d\n"), data, nCurrentFrame);
 
 	const float bass_boost = ((data & 0xf) > 0x00) ? 1.25 : 0.00;
@@ -360,6 +366,8 @@ void AD59MC07Reset()
 	soundlatch = 0;
 	dac_latch = 0;
 	i8155_port_b = 0;
+	i8155_port_a = -1;
+	i8155_port_c = -1;
 }
 
 void AD59MC07SetRate(INT32 rate)
@@ -478,6 +486,8 @@ INT32 AD59MC07Scan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 		SCAN_VAR(dac_latch);
 		SCAN_VAR(i8155_port_b);
+		SCAN_VAR(i8155_port_a);
+		SCAN_VAR(i8155_port_c);
 		SCAN_VAR(ay_port_a);
 		SCAN_VAR(ay_port_b);
 		SCAN_VAR(clap);
@@ -494,6 +504,14 @@ INT32 AD59MC07Scan(INT32 nAction, INT32 *pnMin)
 
 		biquad_hihat.scan();
 		biquad_clap.scan();
+
+		if (nAction & ACB_WRITE) {
+			if (i8155_port_a != -1) i8155_pa_write(0, i8155_port_a);
+			if (i8155_port_c != -1) {
+				MSM5232SetRoute(bass_vol, 8);
+				MSM5232SetRoute((i8155_port_c & 0x20) ? ((i8155_port_c & 0x0f) / 15.0) : 0.0, 9);
+			}
+		}
 	}
 
 	return 0;

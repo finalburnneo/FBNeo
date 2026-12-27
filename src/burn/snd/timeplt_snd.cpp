@@ -245,6 +245,7 @@ INT32 TimepltSndScan(INT32 nAction, INT32 *pnMin)
 	if (nAction & ACB_VOLATILE) {
 		if (z80_select == 0) ZetScan(nAction);
 		AY8910Scan(nAction, pnMin);
+		filter_rc_scan(nAction, pnMin);
 
 		SCAN_VAR(soundlatch);
 	}

@@ -243,6 +243,7 @@ static UINT8 *sample_rom;
 static UINT32 sample_len;
 
 static UINT8 *banked_rom = NULL;
+static UINT8 *rom_base = NULL;
 
 static UINT8 ram[0x100];
 static UINT8 serial_data_in;
@@ -646,6 +647,8 @@ void qs1000_init(UINT8 *program_rom, UINT8 *samples, INT32 samplesize)
 {
 	sample_rom = samples;
 	sample_len = samplesize;
+	rom_base = program_rom;
+	banked_rom = NULL;
 
 	i8052Init(0);
 	mcs51Open(0);
@@ -698,7 +701,12 @@ void qs1000_scan(INT32 nAction, INT32 *)
 	SCAN_VAR(serial_data_in);
 	SCAN_VAR(wave_regs);
 
+	INT32 banked_offset = (banked_rom) ? (INT32)(banked_rom - rom_base) : -1;
+	SCAN_VAR(banked_offset);
+
 	if (nAction & ACB_WRITE) {
+		banked_rom = (banked_offset != -1) ? rom_base + banked_offset : NULL;
+
 		nFractionalPosition = 0;
 		nPosition = 0;
 		memset(mixer_buffer_left, 0, 2 * sizeof(INT16) * qs1000_rate);

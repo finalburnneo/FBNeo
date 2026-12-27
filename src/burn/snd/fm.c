@@ -3375,6 +3375,7 @@ void YM2608ResetChip(int num)
 	/* register 0x29 - default value after reset is:
 		enable only 3 FM channels and enable all the status flags */
 	YM2608IRQMaskWrite(OPN, num, 0x1f );	/* default value for D4-D0 is 1 */
+	F2608->REGS[0x29] = 0x1f;
 
 	/* register 0x10, A1=1 - default value is 1 for D4, D3, D2, 0 for the rest */
 	YM2608IRQFlagWrite(OPN, num, 0x1c );	/* default: enable timer A and B, disable EOS, BRDY and ZERO */
@@ -3392,6 +3393,8 @@ void YM2608ResetChip(int num)
 	{
 		OPNWriteReg(OPN,i      ,0xc0);
 		OPNWriteReg(OPN,i|0x100,0xc0);
+		/* the state is rebuilt from REGS, it has to know the reset values too */
+		F2608->REGS[i] = F2608->REGS[i|0x100] = 0xc0;
 	}
 	for(i = 0xb2 ; i >= 0x30 ; i-- )
 	{
@@ -4139,6 +4142,8 @@ void YM2610ResetChip(int num)
 	{
 		OPNWriteReg(OPN,i      ,0xc0);
 		OPNWriteReg(OPN,i|0x100,0xc0);
+		/* the state is rebuilt from REGS, it has to know the reset values too */
+		F2610->REGS[i] = F2610->REGS[i|0x100] = 0xc0;
 	}
 	for(i = 0xb2 ; i >= 0x30 ; i-- )
 	{
@@ -4655,6 +4660,8 @@ void YM2612ResetChip(int num)
 	{
 		OPNWriteReg(OPN,i      ,0xc0);
 		OPNWriteReg(OPN,i|0x100,0xc0);
+		/* the state is rebuilt from REGS, it has to know the reset values too */
+		F2612->REGS[i] = F2612->REGS[i|0x100] = 0xc0;
 	}
 	for(i = 0xb2 ; i >= 0x30 ; i-- )
 	{

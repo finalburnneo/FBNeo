@@ -3718,6 +3718,15 @@ static UINT8 __fastcall OpwolfZ80Read(UINT16 a)
 	return 0;
 }
 
+static INT32 OpwolfYM2151Volume[2] = { -1, -1 }; // -1: not written yet
+
+static void OpwolfSetYM2151Volume(INT32 num, INT32 d)
+{
+	OpwolfYM2151Volume[num] = d;
+
+	BurnYM2151SetRoute(num ? BURN_SND_YM2151_YM2151_ROUTE_2 : BURN_SND_YM2151_YM2151_ROUTE_1, (double)((double)d / 256), num ? BURN_SND_ROUTE_RIGHT : BURN_SND_ROUTE_LEFT);
+}
+
 static void __fastcall OpwolfZ80Write(UINT16 a, UINT8 d)
 {
 	switch (a) {
@@ -3792,14 +3801,14 @@ static void __fastcall OpwolfZ80Write(UINT16 a, UINT8 d)
 		case 0xd000: {
 			MSM5205SetLeftVolume(0, (double)((double)d / 256) - 0.10);
 			MSM5205SetLeftVolume(1, (double)((double)d / 256) - 0.10);
-			BurnYM2151SetRoute(BURN_SND_YM2151_YM2151_ROUTE_1, (double)((double)d / 256), BURN_SND_ROUTE_LEFT);
+			OpwolfSetYM2151Volume(0, d);
 			return;
 		}
 
 		case 0xe000: {
 			MSM5205SetRightVolume(0, (double)((double)d / 256) - 0.10);
 			MSM5205SetRightVolume(1, (double)((double)d / 256) - 0.10);
-			BurnYM2151SetRoute(BURN_SND_YM2151_YM2151_ROUTE_2, (double)((double)d / 256), BURN_SND_ROUTE_RIGHT);
+			OpwolfSetYM2151Volume(1, d);
 			return;
 		}
 	}
@@ -5263,6 +5272,8 @@ static INT32 TaitoMiscExit()
 
 	BurnFree(pTopspeedTempDraw);
 
+	OpwolfYM2151Volume[0] = OpwolfYM2151Volume[1] = -1;
+
 	return TaitoExit();
 }
 
@@ -6047,6 +6058,8 @@ static INT32 TaitoMiscScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(DariusCoinWord);
 		SCAN_VAR(DariusVol);
 		SCAN_VAR(DariusPan);
+		SCAN_VAR(VolfiedVidCtrl);
+		SCAN_VAR(VolfiedVidMask);
 		SCAN_VAR(PC090OJSpriteCtrl);	// for jumping
 
 		z80ctcmini_scan();
@@ -6072,6 +6085,17 @@ static INT32 TaitoMiscScan(INT32 nAction, INT32 *pnMin)
 			ZetMapArea(0x4000, 0x7fff, 2, TaitoZ80Rom1 + 0x4000 + (TaitoZ80Bank * 0x4000));
 		}
 		ZetClose();
+	}
+
+	if (TaitoMakeInputsFunction == OpwolfMakeInputs) {
+		if (nAction & ACB_DRIVER_DATA) {
+			SCAN_VAR(OpwolfYM2151Volume);
+		}
+
+		if (nAction & ACB_WRITE) {
+			if (OpwolfYM2151Volume[0] != -1) OpwolfSetYM2151Volume(0, OpwolfYM2151Volume[0]);
+			if (OpwolfYM2151Volume[1] != -1) OpwolfSetYM2151Volume(1, OpwolfYM2151Volume[1]);
+		}
 	}
 
 	return 0;

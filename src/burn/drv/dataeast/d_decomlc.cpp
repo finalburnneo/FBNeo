@@ -149,6 +149,16 @@ static void mlc_irq_write(INT32 offset)
 	}
 }
 
+static INT32 sound_volume = -1; // -1: not written yet
+
+static void set_volume(INT32 data)
+{
+	sound_volume = data;
+
+	YMZ280BSetRoute(BURN_SND_YMZ280B_YMZ280B_ROUTE_1, (255.00 - data) / 255.00, (game_select == 2) ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_LEFT);
+	YMZ280BSetRoute(BURN_SND_YMZ280B_YMZ280B_ROUTE_2, (255.00 - data) / 255.00, (game_select == 2) ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_RIGHT);
+}
+
 static void decomlc_write_byte(UINT32 address, UINT8 data)
 {
 	if (address < 0xfffff) {
@@ -198,8 +208,7 @@ static void decomlc_write_byte(UINT32 address, UINT8 data)
 		return;		// nop
 
 		case 0x500000:
-			YMZ280BSetRoute(BURN_SND_YMZ280B_YMZ280B_ROUTE_1, (255.00 - data) / 255.00, (game_select == 2) ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_LEFT);
-			YMZ280BSetRoute(BURN_SND_YMZ280B_YMZ280B_ROUTE_2, (255.00 - data) / 255.00, (game_select == 2) ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_RIGHT);
+			set_volume(data);
 		return;
 
 		case 0x500001: 
@@ -755,6 +764,8 @@ static INT32 DrvExit()
 
 	use_sh2 = 0;
 
+	sound_volume = -1;
+
 	return 0;
 }
 
@@ -1262,6 +1273,14 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		YMZ280BScan(nAction, pnMin);
 
 		SCAN_VAR(scanline_timer);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(sound_volume);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (sound_volume != -1) set_volume(sound_volume);
 	}
 
 	return 0;

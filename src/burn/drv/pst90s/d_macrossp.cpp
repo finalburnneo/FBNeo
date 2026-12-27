@@ -1124,6 +1124,9 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_WRITE) {
+		// the sound is off for the first second (see volume_mute)
+		ES5506SetRoute(0, (volume_mute > 1) ? 0.00 : 10.00, BURN_SND_ES5506_ROUTE_BOTH);
+
 		dirty_layer[0] = 1;
 		dirty_layer[1] = 1;
 		dirty_layer[2] = 1;

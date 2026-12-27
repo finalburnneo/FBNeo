@@ -3210,8 +3210,8 @@ static INT32 DrvGetRoms(bool bLoad)
 
 		if (nDrvGfxROM2Len) {
 			for (INT32 i = 1; i < 0x8000000; i<<=1) {
-				if (nDrvGfxROM2Len <= (1 << i)) {
-					nDrvGfxROM2Len = 1 << i;
+				if (nDrvGfxROM2Len <= i) {
+					nDrvGfxROM2Len = i;
 					break;
 				}
 			}

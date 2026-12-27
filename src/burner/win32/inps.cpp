@@ -71,6 +71,8 @@ static int InpsInit()
 		ShowWindow(GetDlgItem(hInpsDlg, IDC_INPS_MAPDIG), SW_HIDE);
 	}
 
+	InputSetCooperativeLevel(false, false);				// this dialog has focus, not hScrnWnd
+
 	InputFind(2);
 
 	nDlgState = 4;

@@ -1285,7 +1285,9 @@ static void OnActivateApp(HWND hwnd, BOOL fActivate, DWORD /* dwThreadId */)
 	}
 
 	if (fActivate) {
-		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hDbgDlg || hMacroRecDlg) {
+		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hMacroRecDlg) {
+			InputSetCooperativeLevel(false, false);		// the dialog has focus, not hScrnWnd
+		} else if (hDbgDlg) {
 			InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 		} else {
 			GameInpCheckMouse();

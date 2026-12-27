@@ -112,6 +112,13 @@ void GameInpCheckMouse()
 	struct GameInp* pgi;
 	UINT32 i;
 
+#if defined (BUILD_WIN32)
+	if (hInpdDlg || hMacroRecDlg) {		// these read the keyboard while they have focus
+		InputSetCooperativeLevel(false, false);
+		return;
+	}
+#endif
+
 	for (i = 0, pgi = GameInp; i < (nGameInpCount + nMacroCount); i++, pgi++) {
 
 		if (bMouseMapped) {

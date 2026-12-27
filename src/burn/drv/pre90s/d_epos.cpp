@@ -1068,7 +1068,7 @@ static struct BurnRomInfo dealerRomDesc[] = {
 	{ "u3.bin",	0x2000, 0xab721455, BRF_ESS | BRF_PRG }, 	//  2
 	{ "u4.bin",	0x2000, 0xddb903e4, BRF_ESS | BRF_PRG }, 	//  3
 
-	{ "",		0, 0, 0 },					//  4 Color Prom (82s123.u66, not dumped)
+	{ "82s123.u66",	0x0020, 0x00000000, BRF_GRA | BRF_NODUMP }, 	//  4 Color Prom (missing)
 	{ "dealer.nv",	0x1000, 0xa6f88459, BRF_GRA },	//  5 NVRAM
 };
 

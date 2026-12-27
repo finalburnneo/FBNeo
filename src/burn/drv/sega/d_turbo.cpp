@@ -2451,6 +2451,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(turbo_bsel);
 		SCAN_VAR(turbo_accel);
 		SCAN_VAR(sound_data);
+		SCAN_VAR(sound_mute);
 		SCAN_VAR(ppi_data);
 		
 		SCAN_VAR(subroc3d_ply);

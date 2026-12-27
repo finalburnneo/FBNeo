@@ -1415,6 +1415,10 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(namcoCustomIC.n06xx.CPU1FireNMI);
 		SCAN_VAR(namcoCustomIC.n51xx.mode);
 		SCAN_VAR(namcoCustomIC.n51xx.credits);
+		SCAN_VAR(namcoCustomIC.n51xx.leftCoinsInserted);
+		SCAN_VAR(namcoCustomIC.n51xx.rightCoinsInserted);
+		SCAN_VAR(namcoCustomIC.n51xx.startEnable);
+		SCAN_VAR(namcoCustomIC.n51xx.remapJoystick);
 		SCAN_VAR(namcoCustomIC.n51xx.leftCoinPerCredit);
 		SCAN_VAR(namcoCustomIC.n51xx.leftCreditPerCoins);
 		SCAN_VAR(namcoCustomIC.n51xx.rightCoinPerCredit);
@@ -1424,10 +1428,18 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(namcoCustomIC.n51xx.coinCreditDataIndex);
 		SCAN_VAR(namcoCustomIC.n51xx.coinCreditDataCount);
 		SCAN_VAR(namcoCustomIC.n06xx.buffer);
+		SCAN_VAR(namcoCustomIC.n50xx.input);
 		SCAN_VAR(input.ports);
 
 		SCAN_VAR(namcoCustomIC.n54xx.fetch);
-		SCAN_VAR(namcoCustomIC.n54xx.fetchDestination);
+
+		// a pointer is only good in this process, so keep the offset instead
+		INT32 fetchOffset = (namcoCustomIC.n54xx.fetchDestination != NULL) ? (INT32)(namcoCustomIC.n54xx.fetchDestination - (UINT8*)&namcoCustomIC.n54xx) : -1;
+		SCAN_VAR(fetchOffset);
+		if (nAction & ACB_WRITE) {
+			namcoCustomIC.n54xx.fetchDestination = (fetchOffset >= 0 && fetchOffset <= (INT32)sizeof(struct N54XX_Def)) ? (UINT8*)&namcoCustomIC.n54xx + fetchOffset : NULL;
+		}
+
 		SCAN_VAR(namcoCustomIC.n54xx.config1);
 		SCAN_VAR(namcoCustomIC.n54xx.config2);
 		SCAN_VAR(namcoCustomIC.n54xx.config3);

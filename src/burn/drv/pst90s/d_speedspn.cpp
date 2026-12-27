@@ -569,6 +569,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetScan(nAction);
 
 		MSM6295Scan(nAction, pnMin);
+
+		SCAN_VAR(black_color);
 	}
 
 	if (nAction & ACB_WRITE) {

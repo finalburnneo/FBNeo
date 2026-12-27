@@ -2304,6 +2304,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(m92_sprite_buffer_busy);
 		SCAN_VAR(m92_sprite_buffer_timer);
 		SCAN_VAR(m92_main_bank);
+		SCAN_VAR(m92_video_reg);
 
 		if (nAction & ACB_WRITE) {
 			VezOpen(0);

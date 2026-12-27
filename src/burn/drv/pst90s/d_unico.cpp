@@ -1724,6 +1724,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(DrvInput);
 		SCAN_VAR(DrvOkiBank);
 		SCAN_VAR(gun_entropy);
+		SCAN_VAR(DrvScrollX0);
+		SCAN_VAR(DrvScrollX1);
+		SCAN_VAR(DrvScrollX2);
+		SCAN_VAR(DrvScrollY0);
+		SCAN_VAR(DrvScrollY1);
+		SCAN_VAR(DrvScrollY2);
 	}
 
 	return 0;

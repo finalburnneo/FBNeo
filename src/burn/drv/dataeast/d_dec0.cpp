@@ -5943,7 +5943,15 @@ static INT32 SlyspyScan(INT32 nAction, INT32 *pnMin)
 		h6280Scan(nAction);
 	}
 
-	return DrvScan(nAction, pnMin);
+	INT32 nRet = DrvScan(nAction, pnMin);
+
+	if ((nAction & ACB_WRITE) && slyspy_mode) {
+		SekOpen(0);
+		SlyspySetProtectionMap(DrvSlyspyProtValue);
+		SekClose();
+	}
+
+	return nRet;
 }
 
 struct BurnDriver BurnDrvBaddudes = {

@@ -610,6 +610,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		BurnTrackballScan();
 
 		SCAN_VAR(nExtraCycles);
+		SCAN_VAR(player);
 	}
 
 	earom_scan(nAction, pnMin); // here.

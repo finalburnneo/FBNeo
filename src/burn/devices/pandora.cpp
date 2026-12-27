@@ -108,6 +108,16 @@ void pandora_buffer_sprites()
 	}
 }
 
+void pandora_scan(INT32 nAction)
+{
+	if (nAction & ACB_VOLATILE) {
+		// the sprite bitmap is not redrawn from scratch when pandora_clear is off
+		ScanVar(pandora_temp, nScreenWidth * nScreenHeight * sizeof(UINT16), "Pandora Sprite Bitmap");
+
+		SCAN_VAR(pandora_clear);
+	}
+}
+
 // must be called after GenericTilesInit()
 void pandora_init(UINT8 *ram, UINT8 *gfx, INT32 gfx_mod, INT32 color_offset, INT32 x, INT32 y)
 {

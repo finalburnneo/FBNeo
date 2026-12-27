@@ -133,6 +133,8 @@ static UINT8 type3_d0_latch = 0;
 
 static UINT16 type4_ctrs = 0;
 static UINT8 type4_latch = 0;
+static UINT32 widel_ctrs = 0;
+static UINT8 widel_latch = 0;
 
 static UINT8 DrvJoy1[8];
 static UINT8 DrvJoy2[8];
@@ -3558,6 +3560,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		SCAN_VAR(type4_ctrs);
 		SCAN_VAR(type4_latch);
+		SCAN_VAR(widel_ctrs);
+		SCAN_VAR(widel_latch);
 
 		SCAN_VAR(tape_time0);
 		SCAN_VAR(tape_speed);
@@ -5288,8 +5292,6 @@ struct BurnDriver BurnDrvCflyball = {
 
 
 
-static UINT32 widel_ctrs = 0;
-static UINT8 widel_latch = 0;
 
 static UINT8 decocass_widel_read(UINT16 offset)
 {

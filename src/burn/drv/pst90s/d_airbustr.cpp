@@ -764,6 +764,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		BurnYM2203Scan(nAction, pnMin);
 		MSM6295Scan(nAction, pnMin);
+		pandora_scan(nAction);
 
 		BurnRandomScan(nAction);
 

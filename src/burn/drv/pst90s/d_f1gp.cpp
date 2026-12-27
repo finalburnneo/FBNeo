@@ -1224,6 +1224,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_WRITE) {
+		memset (DrvBgDirty, 1, 0x1000); // the background is drawn once and kept
+
 		if (nScreenStartY) {
 			for (INT32 i = 0; i < 0x40000; i+=2) {
 				expand_dynamic_tiles(i);

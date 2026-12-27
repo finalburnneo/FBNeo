@@ -6586,6 +6586,7 @@ static INT32 SsridersScan(INT32 nAction, INT32 *pnMin)
 		K053260Scan(nAction, pnMin);
 
 		SCAN_VAR(InitEEPROMCount);
+		SCAN_VAR(BlswhstlTileRomBank);
 
 		EEPROMScan(nAction, pnMin);
 	}

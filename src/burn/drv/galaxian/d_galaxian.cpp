@@ -15167,11 +15167,19 @@ static void RockclimPostLoad()
 	ZetClose();
 }
 
+static void RockclimScan(INT32 nAction)
+{
+	if (nAction & ACB_MEMORY_RAM) {
+		ScanVar(GalVideoRam2, 0x800, "Background Ram");
+	}
+}
+
 static INT32 RockclimInit()
 {
 	INT32 nRet;
 	
 	GalPostLoadCallbackFunction = RockclimPostLoad;
+	GalDriverScanFunction = RockclimScan;
 	RockclimTiles = (UINT8*)BurnMalloc(0x100 * 8 * 8);
 	
 	nRet = GalInit();

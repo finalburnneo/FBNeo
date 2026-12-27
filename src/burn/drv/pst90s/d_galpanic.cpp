@@ -545,6 +545,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		MSM6295Scan(nAction, pnMin);
 		BurnWatchdogScan(nAction);
 		kaneko_hit_calc_scan(nAction);
+		pandora_scan(nAction);
 
 		SCAN_VAR(nOKIBank);
 

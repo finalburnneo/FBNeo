@@ -533,6 +533,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 		SCAN_VAR(adpcm_toggle);
 		SCAN_VAR(adpcm_data);
+		SCAN_VAR(gfxbank);
 
 		hold_coin.scan();
 	}

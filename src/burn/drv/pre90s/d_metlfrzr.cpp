@@ -563,6 +563,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		SCAN_VAR(z80_bank);
 		SCAN_VAR(fg_tilebank);
+		SCAN_VAR(rowscroll_enable);
 
 	}
 

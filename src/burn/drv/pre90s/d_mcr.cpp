@@ -1609,6 +1609,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		BurnTrackballScan();
 
 		SCAN_VAR(input_playernum);
+		SCAN_VAR(flipscreen);
 
 		SCAN_VAR(nCyclesExtra);
 	}

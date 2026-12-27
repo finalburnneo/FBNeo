@@ -939,5 +939,9 @@ void TC0480SCPScan(INT32 nAction)
 		SCAN_VAR(CharScrollX);
 		SCAN_VAR(CharScrollY);
 		SCAN_VAR(TC0480SCPPriReg);
+
+		if (nAction & ACB_WRITE) {
+			TC0480SCPDblWidth = (TC0480SCPPriReg & 0x80) >> 7;
+		}
 	}
 }

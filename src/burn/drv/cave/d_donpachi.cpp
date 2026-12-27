@@ -624,6 +624,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(nSoundIRQ);
 		SCAN_VAR(nUnknownIRQ);
 		SCAN_VAR(bVBlank);
+		SCAN_VAR(previous_sound_write);
 		SCAN_VAR(nCyclesExtra);
 
 		CaveScanGraphics();

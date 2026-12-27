@@ -778,6 +778,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 		SCAN_VAR(video_reg);
 		SCAN_VAR(bank_data);
+		SCAN_VAR(priority_select);
+		SCAN_VAR(video_circuit);
 		SCAN_VAR(nExtraCycles);
 	}
 

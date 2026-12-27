@@ -865,6 +865,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(flipscreen_y);
 		SCAN_VAR(DrvNmiEnable);
 		SCAN_VAR(pending_nmi);
+		SCAN_VAR(FakeMCUVal);
 
 		SCAN_VAR(nExtraCycles);
 	}

@@ -3163,8 +3163,12 @@ static UINT8 __fastcall vmetal_read_byte(UINT32 address)
 	return 0;
 }
 
+static INT32 sound_bankdata;
+
 static void z80_bankswitch(INT32 data)
 {
+	sound_bankdata = data;
+
 	INT32 bank = (data & 0x3) * 0x4000 + 0x10000;
 
 	ZetMapMemory(DrvZ80ROM + bank,	0x8000, 0xbfff, MAP_ROM);
@@ -3642,6 +3646,8 @@ static INT32 metro_upd7810_callback(INT32 , INT32 )
 
 static void metro_sound_bankswitch(INT32 data)
 {
+	sound_bankdata = data;
+
 	INT32 bank = ((data >> 4) & 0x7) * 0x4000;
 
 	upd7810MapMemory(DrvUpdROM + bank, 0x4000, 0x7fff, MAP_ROM);
@@ -4419,6 +4425,8 @@ static INT32 DrvExit()
 	ymf278bint = 0;
 	bangballmode = 0;
 
+	sound_bankdata = 0;
+
 	return 0;
 }
 
@@ -4790,6 +4798,30 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		SCAN_VAR(sound_busy);
 		SCAN_VAR(updportA_data);
 		SCAN_VAR(updportB_data);
+	}
+
+	if (nAction & ACB_WRITE && ~nAction & ACB_RUNAHEAD) {
+		if (has_zoom) GenericTilemapAllTilesDirty(0); // redraw roz layer
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(sound_bankdata);
+	}
+
+	if (nAction & ACB_WRITE) {
+		switch (sound_system)
+		{
+			case 1:
+				ZetOpen(0);
+				z80_bankswitch(sound_bankdata);
+				ZetClose();
+			break;
+
+			case 2:
+			case 5:
+				metro_sound_bankswitch(sound_bankdata);
+			break;
+		}
 	}
 
  	return 0;

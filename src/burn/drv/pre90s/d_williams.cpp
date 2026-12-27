@@ -2758,6 +2758,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(rom_bank);
 		SCAN_VAR(blaster_video_control);
 		SCAN_VAR(blaster_color0);
+		SCAN_VAR(blitter_remap_index);
 
 		if (lottofun) {
 			SCAN_VAR(lotto_motor);

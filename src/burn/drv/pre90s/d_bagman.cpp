@@ -1148,6 +1148,9 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(video_enable);
 		SCAN_VAR(speech_rom_address);
 		SCAN_VAR(ls259_buf);
+		SCAN_VAR(pal16r6_andmap);
+		SCAN_VAR(pal16r6_columnvalue);
+		SCAN_VAR(pal16r6_outvalue);
 		SCAN_VAR(PaddleX);
 		SCAN_VAR(m_p1_old_val);
 		SCAN_VAR(m_p2_old_val);

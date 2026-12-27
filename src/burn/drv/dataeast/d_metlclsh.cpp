@@ -605,6 +605,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(scrollx);
 		SCAN_VAR(bankdata);
 		SCAN_VAR(gfxbank);
+		SCAN_VAR(write_mask);
 
 		SCAN_VAR(nCyclesExtra);
 	}

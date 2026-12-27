@@ -2199,6 +2199,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(yScroll);
 		SCAN_VAR(DrvLastBang);
 		SCAN_VAR(stars_enable);
+		SCAN_VAR(junglerflip);
 	}
 	
 	return 0;

@@ -227,6 +227,7 @@ static void MKsound_statescan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(sound_irqstate);
 		SCAN_VAR(sound_bank);
 		SCAN_VAR(sound_msm6295bank);
+		SCAN_VAR(sound_inreset);
 	}
 
 	if (nAction & ACB_WRITE) {
@@ -934,6 +935,24 @@ static UINT16 JdreddpProtRead(UINT32 address)
 	return result;
 }
 
+// the table pointer differs from one run to the next: keep its number in the state
+static const UINT8 *JdreddpProtTables[6] = { NULL, jdredd_prot_values_10740, jdredd_prot_values_13240, jdredd_prot_values_76540, jdredd_prot_values_77760, jdredd_prot_values_80020 };
+
+static void JdreddpProtScan(INT32 nAction, INT32 *pnMin)
+{
+	INT32 nTable = 0;
+
+	for (INT32 i = 1; i < 6; i++) {
+		if (JdreddpProtTable == JdreddpProtTables[i]) nTable = i;
+	}
+
+	SCAN_VAR(nTable);
+
+	if (nAction & ACB_WRITE) {
+		JdreddpProtTable = (nTable > 0 && nTable < 6) ? JdreddpProtTables[nTable] : NULL;
+	}
+}
+
 static void JdreddpProtWrite(UINT32 address, UINT16 value)
 {
 	UINT32 offset = (address - 0x1b00000) >> 4;
@@ -1342,7 +1361,7 @@ INT32 TUnitScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(NbajamProtIndex);
 		SCAN_VAR(JdreddpProtIndex);
 		SCAN_VAR(JdreddpProtMax);
-		SCAN_VAR(JdreddpProtTable);
+		JdreddpProtScan(nAction, pnMin);
 
 		SCAN_VAR(nExtraCycles);
 

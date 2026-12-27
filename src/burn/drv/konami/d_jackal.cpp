@@ -1076,6 +1076,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(DrvSprRAMBank);
 		SCAN_VAR(DrvROMBank);
 		SCAN_VAR(DrvIRQEnable);
+		SCAN_VAR(flipscreen);
 		SCAN_VAR(nRotate);
 		SCAN_VAR(nRotateTarget);
 		SCAN_VAR(nRotateTry);

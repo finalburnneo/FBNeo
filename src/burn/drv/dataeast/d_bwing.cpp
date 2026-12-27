@@ -806,6 +806,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		M6809Open(0);
 		bankswitch(scroll[7]);
 		M6809Close();
+
+		DrvGfxRamDecode(); // background tiles live in ram
 	}
 
 	return 0;

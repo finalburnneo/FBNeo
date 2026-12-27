@@ -428,7 +428,7 @@ static void draw_sprites()
 static INT32 DrvDraw()
 {
 	if (DrvRecalc) {
-		for (INT32 i = 0; i < 0x100; i+=2) {
+		for (INT32 i = 0; i < 0x40; i+=2) { // 32 colours; more would run into the work ram
 			palette_write(i);
 		}
 		DrvRecalc = 0;

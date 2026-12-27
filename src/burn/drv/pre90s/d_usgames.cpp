@@ -384,7 +384,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		M6809Close();
 
 		for (INT32 i = 0; i < 0x800; i++) {
-			usgames_write(0x2800 + i, DrvCharRAM[i]);
+			decode_char(i, DrvCharRAM[i]);
 		}
 	}
 

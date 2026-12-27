@@ -812,6 +812,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 		SCAN_VAR(flipscreen);
 		SCAN_VAR(bankdata);
+		SCAN_VAR(ym2203portainit);
+		SCAN_VAR(ym2203portbinit);
 	}
 
 	if (nAction & ACB_WRITE) {

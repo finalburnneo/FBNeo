@@ -892,6 +892,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 		SCAN_VAR(palette_bank);
 		SCAN_VAR(flipscreen);
+		SCAN_VAR(scrolly);
 
 		SCAN_VAR(nCyclesExtra);
 	}

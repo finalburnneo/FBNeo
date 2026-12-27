@@ -3166,6 +3166,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(disable_mainram_write);
 		SCAN_VAR(protection_val);
 		SCAN_VAR(hardhead_ip);
+		SCAN_VAR(sample_number);
 
 		SCAN_VAR(nCyclesExtra);
 

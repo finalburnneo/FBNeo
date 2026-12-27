@@ -1407,6 +1407,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 			break;
 
 			case 2:
+				mcs51_scan(nAction);
 				qs1000_scan(nAction, pnMin);
 			break;
 		}

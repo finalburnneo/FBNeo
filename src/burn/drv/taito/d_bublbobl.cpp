@@ -3066,9 +3066,11 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(IC43A);
 		SCAN_VAR(IC43B);
 		SCAN_VAR(DrvSoundStatus);
+		SCAN_VAR(DrvSoundStatusPending);
 		SCAN_VAR(DrvSoundNmiEnable);
 		SCAN_VAR(DrvSoundNmiPending);
 		SCAN_VAR(DrvSoundLatch);
+		SCAN_VAR(DrvSoundLatchPending);
 		SCAN_VAR(ddr1);
 		SCAN_VAR(ddr2);
 		SCAN_VAR(ddr3);

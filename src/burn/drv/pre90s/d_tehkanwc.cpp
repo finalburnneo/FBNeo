@@ -1420,7 +1420,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		MSM5205Scan(nAction, pnMin);
 
 		SCAN_VAR(DrvScrollXLo);
-		SCAN_VAR(DrvScrollXLo);
+		SCAN_VAR(DrvScrollXHi);
 		SCAN_VAR(DrvScrollY);
 		SCAN_VAR(DrvSoundLatch);
 		SCAN_VAR(DrvSoundLatch2);

@@ -4799,6 +4799,13 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ZetMapMemory(DrvZ80ROM + sound_bank * 0x2000, 0xa000, 0xbfff, MAP_ROM);
 		ZetClose();
 
+		if (~nAction & ACB_RUNAHEAD) {
+			// the cached pages were drawn from the previous video ram
+			for (INT32 i = 0; i < 32; i++) {
+				tmap_cache[i].page = 0xff;
+			}
+		}
+
 		// force sprite update
 		sprite_erase_buffer();
 		sprite_swap_buffers();

@@ -5,3 +5,4 @@ void pandora_update(UINT16 *dest);
 void pandora_buffer_sprites();
 void pandora_init(UINT8 *ram, UINT8 *gfx, INT32 gfx_mod, INT32 color_offset, INT32 x, INT32 y);
 void pandora_exit();
+void pandora_scan(INT32 nAction);

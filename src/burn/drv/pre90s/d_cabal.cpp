@@ -880,6 +880,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		seibu_sound_scan(nAction, pnMin);
 
 		SCAN_VAR(TballPrev); // joy and tball!
+		SCAN_VAR(flipscreen);
 
 		if (!is_joyver)	{
 			BurnTrackballScan();

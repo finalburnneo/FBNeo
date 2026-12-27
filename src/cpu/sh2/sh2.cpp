@@ -193,7 +193,7 @@ typedef struct
 	int dreq_pulse[2];
 	UINT32 wdt_csr, wdt_cnt, wdt_base, wdt_next;
 	UINT32 wdt_ovf_unread;	// OVF set since WTCSR was last read: writing 0 doesn't clear it
-	UINT32 frt_unread;		// FTCSR flags set since FTCSR was last read: writing 0 doesn't clear them
+	UINT32 frt_unread;		// FTCSR flags set since FTCSR was last read: writing 0 doesn't clear them (bit 0: read, not written yet)
 
 	// serial interface status / receive data (only with Sh2SetSciLink())
 	UINT8 sci_ssr, sci_rdr;
@@ -3470,8 +3470,10 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		//bprintf(0, _T("SH2: TIER write %04x @ %04x\n"), data >> 16, mem_mask>>16);
 		// a flag is cleared by writing 0 after it was read as 1 (SH7604 manual 11.2.4): one set in
 		// between survives (daytona: the slave's input capture lands inside an ocfa handler's
-		// read-modify-write of FTCSR)
-		sh2->m[4] = (sh2->m[4] & ~(ICF|OCFA|OCFB|OVF)) | (old & (sh2->m[4] | pSh2Ext->frt_unread) & (ICF|OCFA|OCFB|OVF));
+		// read-modify-write of FTCSR). A write without a read before it clears them all: the ocfa handler
+		// of hotgmck writes 0 blindly, and would be called again forever
+		sh2->m[4] = (sh2->m[4] & ~(ICF|OCFA|OCFB|OVF)) | (old & (sh2->m[4] | ((pSh2Ext->frt_unread & 1) ? pSh2Ext->frt_unread : 0)) & (ICF|OCFA|OCFB|OVF));
+		if ((mem_mask & 0x00ff0000) == 0) pSh2Ext->frt_unread &= ~1;
 		COMBINE_DATA(&sh2->frc);
 		if((mem_mask & 0x00ffffff) != 0xffffff)
 			sh2_timer_activate();
@@ -3621,7 +3623,7 @@ static UINT32 sh2_internal_r(UINT32 offset, UINT32 mask)
 
 	case 0x04: // TIER, FTCSR, FRC
 		sh2_timer_resync();
-		if ((mask & 0x00ff0000) == 0) pSh2Ext->frt_unread = 0;
+		if ((mask & 0x00ff0000) == 0) pSh2Ext->frt_unread = 1;
 		return (sh2->m[4] & 0xffff0000) | sh2->frc;
 	case 0x05: // OCRx, TCR, TOCR
 		if(sh2->m[5] & 0x10)

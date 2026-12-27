@@ -56,6 +56,7 @@ static UINT16 control_data = 0;
 static INT32 fogcnt = 0;
 static INT32 alpha = 0;
 static UINT8 z80_bank;
+static INT32 oki_bank;
 
 static UINT16 zmask; // 0xffff moomesa, 0x00ff bucky
 
@@ -263,6 +264,8 @@ static void moo_prot_write(INT32 offset)
 static void moomesabl_sndbank(INT32 bank)
 {
 	if (!moomesabl) return;
+
+	oki_bank = bank & 0xf;
 
 	MSM6295SetBank(0, DrvSndROM + ((bank&0xf) * 0x40000), 0, 0x3ffff);
 }
@@ -1144,6 +1147,8 @@ static INT32 DrvExit()
 
 	moomesabl = 0;
 
+	oki_bank = 0;
+
 	return 0;
 }
 
@@ -1363,6 +1368,14 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	EEPROMScan(nAction, pnMin);
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(oki_bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		moomesabl_sndbank(oki_bank);
+	}
 
 	return 0;
 }

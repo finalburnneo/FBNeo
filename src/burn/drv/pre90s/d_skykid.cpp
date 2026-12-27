@@ -893,8 +893,10 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_WRITE) {
+		UINT8 bank = m6809_bank[0];
+		m6809_bank[0] = ~0; // force the bank to be set
 		M6809Open(0);
-		m6809Bankswitch(m6809_bank[0]);
+		m6809Bankswitch(bank);
 		M6809Close();
 	}
 

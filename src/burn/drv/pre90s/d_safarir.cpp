@@ -428,6 +428,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(m_port_last);
 		SCAN_VAR(m_port_last2);
 	}
+
+	if (nAction & ACB_WRITE) {
+		ZetOpen(0);
+		ram_bank(nRamBank);
+		ZetClose();
+	}
 	
 	return 0;
 }

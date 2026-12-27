@@ -901,6 +901,17 @@ static UINT8 __fastcall m90_main_read(UINT32 /*address*/)
 	return 0;
 }
 
+static INT32 main_bank = 0;
+
+static void main_bankswitch(INT32 data)
+{
+	main_bank = data & 0x0f;
+
+	INT32 bankaddress = 0x100000 + 0x10000 * main_bank;
+	VezMapArea(0x80000, 0x8ffff, 0, DrvV30ROM + bankaddress);
+	VezMapArea(0x80000, 0x8ffff, 2, DrvV30ROM + bankaddress);
+}
+
 static void __fastcall m90_main_write_port(UINT32 port, UINT8 data)
 {
 	if ((port & 0xf0) == 0x80) {
@@ -923,11 +934,7 @@ static void __fastcall m90_main_write_port(UINT32 port, UINT8 data)
 
 		case 0x04:
 		//case 0x05:
-		{
-			INT32 bankaddress = 0x100000 + 0x10000 * (data & 0x0f);
-			VezMapArea(0x80000, 0x8ffff, 0, DrvV30ROM + bankaddress);
-			VezMapArea(0x80000, 0x8ffff, 2, DrvV30ROM + bankaddress);
-		}
+			main_bankswitch(data);
 		return;
 
 		case 0x90:
@@ -1247,6 +1254,8 @@ static INT32 DrvExit()
 
 	is_bbmanw = 0;
 
+	main_bank = 0;
+
 	return 0;
 }
 
@@ -1542,6 +1551,16 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		SCAN_VAR(sample_address);
 		SCAN_VAR(irqvector);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(main_bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		VezOpen(0);
+		main_bankswitch(main_bank);
+		VezClose();
 	}
 
 	return 0;

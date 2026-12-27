@@ -28,6 +28,7 @@ static UINT8 bDrawScreen;
 static INT8 nVBlank;
 
 static INT32 nCurrentBank;
+static UINT8 nOkiBank[2] = { 0x10, 0x10 };
 
 static INT32 SoundLatch;
 static INT32 SoundLatchReply[48];
@@ -107,6 +108,14 @@ static void UpdateIRQStatus()
 {
 	INT32 nIRQPending = (nVideoIRQ == 0 || nSoundIRQ == 0 || nUnknownIRQ == 0);
 	SekSetIRQLine(1, nIRQPending ? CPU_IRQSTATUS_ACK : CPU_IRQSTATUS_NONE);
+}
+
+static void drvOkiBankswitch(INT32 nChip, UINT8 nValue)
+{
+	nOkiBank[nChip] = nValue;
+
+	MSM6295SetBank(nChip, MSM6295ROM + (nChip * 0x200000) + (nValue & 0x0f) * 0x20000, 0x00000, 0x1ffff);
+	MSM6295SetBank(nChip, MSM6295ROM + (nChip * 0x200000) + (nValue & 0xf0) * 0x02000, 0x20000, 0x3ffff);
 }
 
 static void drvZ80Bankswitch(INT32 nBank)
@@ -203,16 +212,14 @@ static void __fastcall sailormnZOut(UINT16 nAddress, UINT8 nValue)
 			MSM6295Write(0, nValue);
 			break;
 		case 0x70:
-			MSM6295SetBank(0, MSM6295ROM + 0x000000 + (nValue & 0x0f) * 0x20000, 0x00000, 0x1ffff);
-			MSM6295SetBank(0, MSM6295ROM + 0x000000 + (nValue & 0xf0) * 0x02000, 0x20000, 0x3ffff);
+			drvOkiBankswitch(0, nValue);
 			break;
 		case 0x80:
 //			bprintf(PRINT_NORMAL, "MSM6295 #1 command sent.\n");
 			MSM6295Write(1, nValue);
 			break;
 		case 0xC0:
-			MSM6295SetBank(1, MSM6295ROM + 0x200000 + (nValue & 0x0f) * 0x20000, 0x00000, 0x1ffff);
-			MSM6295SetBank(1, MSM6295ROM + 0x200000 + (nValue & 0xf0) * 0x02000, 0x20000, 0x3ffff);
+			drvOkiBankswitch(1, nValue);
 			break;
 	}
 }
@@ -489,6 +496,8 @@ static INT32 DrvExit()
 	bRegionSwitch = 0;
 
 	nRom01Len = 0;
+
+	nOkiBank[0] = nOkiBank[1] = 0x10; // linear
 
 	return 0;
 }
@@ -901,6 +910,15 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 			drvZ80Bankswitch(nBank);
 			ZetClose();
 		}
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(nOkiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		drvOkiBankswitch(0, nOkiBank[0]);
+		drvOkiBankswitch(1, nOkiBank[1]);
 	}
 
 	return 0;

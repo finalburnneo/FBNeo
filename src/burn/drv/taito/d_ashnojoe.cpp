@@ -218,9 +218,13 @@ void DrvYM2203WritePortA(UINT32, UINT32 d)
 	MSM5205ResetWrite(0, !(d & 0x01));
 }
 
+static INT32 sound_bank = 0;
+
 void DrvYM2203WritePortB(UINT32, UINT32 d)
 {
 	if (ZetGetActive() == -1) return; // fix crash on init
+
+	sound_bank = d & 0x0f;
 
 	INT32 bank = (d & 0x0f) * 0x8000;
 
@@ -420,6 +424,8 @@ static INT32 DrvExit()
 
 	BurnFree(AllMem);
 
+	sound_bank = 0;
+
 	return 0;
 }
 
@@ -613,6 +619,16 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		BurnYM2203Scan(nAction, pnMin);
 		MSM5205Scan(nAction, pnMin);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(sound_bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		ZetOpen(0);
+		DrvYM2203WritePortB(0, sound_bank);
+		ZetClose();
 	}
 
 	return 0;

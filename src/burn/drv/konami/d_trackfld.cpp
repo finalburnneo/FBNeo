@@ -646,8 +646,12 @@ static UINT8 __fastcall reaktor_main_read(UINT16 address)
 	return 0;
 }
 
+static UINT8 wizzquiz_bankdata;
+
 static void wizzquiz_bank(UINT8 data)
 {
+	wizzquiz_bankdata = data;
+
 	for (INT32 i = 0; i < 8; i++)
 	{
 		if ((data & (1 << i)) == 0)
@@ -1772,6 +1776,18 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		ba.nAddress	= 0;
 		ba.szName	= "NV RAM";
 		BurnAcb(&ba);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(wizzquiz_bankdata);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (game_select == 4) {
+			M6800Open(0);
+			wizzquiz_bank(wizzquiz_bankdata);
+			M6800Close();
+		}
 	}
 
 	return 0;

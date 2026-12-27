@@ -2103,6 +2103,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(nExtraCycles);
 	}
 
+	if (nAction & ACB_WRITE) {
+		INT32 bank = sample_bank;
+		sample_bank = -1;
+		sample_bankswitch(bank);
+	}
+
 	return 0;
 }
 

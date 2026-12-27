@@ -270,5 +270,12 @@ INT32 FcrashScanSound(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(FcrashSoundPos);
 	}
 
+	if (nAction & ACB_WRITE) {
+		ZetOpen(0);
+		ZetMapArea(0x8000, 0xbfff, 0, CpsZRom + FcrashZ80BankAddress);
+		ZetMapArea(0x8000, 0xbfff, 2, CpsZRom + FcrashZ80BankAddress);
+		ZetClose();
+	}
+
 	return 0;
 }

@@ -42,6 +42,7 @@ static UINT8 Wc90b1ScrollXLo;
 
 static UINT8 Wc90b1SoundLatch = 0;
 static INT32 Wc90b1MSM5205Next;
+static UINT8 Wc90b1Bank[2];
 
 static INT32 nCyclesDone[3], nCyclesTotal[3];
 static INT32 nCyclesSegment;
@@ -430,6 +431,16 @@ static INT32 Wc90b1DoReset()
 	return 0;
 }
 
+static void Wc90b1Bankswitch(INT32 nCpu, UINT8 d)
+{
+	UINT8 *Rom = (nCpu ? Wc90b1Z80Rom2 : Wc90b1Z80Rom1) + 0x10000 + ((d & 0xf8) << 8);
+
+	Wc90b1Bank[nCpu] = d;
+
+	ZetMapArea(0xf000, 0xf7ff, 0, Rom);
+	ZetMapArea(0xf000, 0xf7ff, 2, Rom);
+}
+
 UINT8 __fastcall Wc90b1Read1(UINT16 a)
 {
 	switch (a) {
@@ -466,11 +477,7 @@ void __fastcall Wc90b1Write1(UINT16 a, UINT8 d)
 {
 	switch (a) {
 		case 0xfc00: {
-			INT32 BankAddress;
-
-			BankAddress = 0x10000 + ((d & 0xf8) << 8);
-			ZetMapArea(0xf000, 0xf7ff, 0, Wc90b1Z80Rom1 + BankAddress);
-			ZetMapArea(0xf000, 0xf7ff, 2, Wc90b1Z80Rom1 + BankAddress);
+			Wc90b1Bankswitch(0, d);
 			return;
 		}
 		
@@ -526,11 +533,7 @@ void __fastcall Wc90b1Write2(UINT16 a, UINT8 d)
 {
 	switch (a) {
 		case 0xfc00: {
-			INT32 BankAddress;
-
-			BankAddress = 0x10000 + ((d & 0xf8) << 8);
-			ZetMapArea(0xf000, 0xf7ff, 0, Wc90b1Z80Rom2 + BankAddress);
-			ZetMapArea(0xf000, 0xf7ff, 2, Wc90b1Z80Rom2 + BankAddress);
+			Wc90b1Bankswitch(1, d);
 			return;
 		}
 		
@@ -801,6 +804,8 @@ static INT32 Wc90b1Exit()
 	Wc90b1ScrollXLo = 0;
 	Wc90b1SoundLatch = 0;
 	Wc90b1MSM5205Next = 0;
+
+	Wc90b1Bank[0] = Wc90b1Bank[1] = 0;
 	
 	return 0;
 }
@@ -1088,6 +1093,18 @@ static INT32 Wc90b1Scan(INT32 nAction,INT32 *pnMin)
 		SCAN_VAR(Wc90b1Scroll1Y);
 		SCAN_VAR(Wc90b1Scroll1X);
 		SCAN_VAR(Wc90b1ScrollXLo);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(Wc90b1Bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		for (INT32 i = 0; i < 2; i++) {
+			ZetOpen(i);
+			Wc90b1Bankswitch(i, Wc90b1Bank[i]);
+			ZetClose();
+		}
 	}
 
 	return 0;

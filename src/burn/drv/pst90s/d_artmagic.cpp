@@ -1186,6 +1186,14 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		BurnAcb(&ba);
 	}
 
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(oki_bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		set_oki_bank(oki_bank);
+	}
+
 	return 0;
 }
 

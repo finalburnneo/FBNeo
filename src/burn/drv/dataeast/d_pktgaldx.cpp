@@ -31,6 +31,8 @@ static UINT8 DrvJoy1[16];
 static UINT8 DrvJoy2[16];
 static UINT8 DrvDips[2];
 static UINT8 DrvReset;
+
+static INT32 oki1_bank;
 static UINT16 DrvInputs[2];
 
 static struct BurnInputInfo PktgaldxInputList[] = {
@@ -119,6 +121,13 @@ static struct BurnDIPInfo PktgaldxDIPList[]=
 
 STDDIPINFO(Pktgaldx)
 
+static void oki1_bankswitch(INT32 data)
+{
+	oki1_bank = data & 3;
+
+	MSM6295SetBank(1, DrvSndROM1 + (oki1_bank * 0x40000), 0x00000, 0x3ffff);
+}
+
 static void __fastcall pktgaldx_write_word(UINT32 address, UINT16 data)
 {
 	if ((address & 0xfffff0) == 0x140000) {
@@ -134,7 +143,7 @@ static void __fastcall pktgaldx_write_word(UINT32 address, UINT16 data)
 	deco16_write_control_word(0, address, 0x161800, data);
 
 	if ((address & 0xfffff0) == 0x164800) {
-		MSM6295SetBank(1, DrvSndROM1 + ((data & 3) * 0x40000), 0x00000, 0x3ffff);
+		oki1_bankswitch(data);
 		return;
 	}
 }
@@ -154,7 +163,7 @@ static void __fastcall pktgaldx_write_byte(UINT32 address, UINT8 data)
 	deco16_write_control_word(0, address, 0x161800, data);
 
 	if ((address & 0xfffff0) == 0x164800) {
-		MSM6295SetBank(1, DrvSndROM1 + ((data & 3) * 0x40000), 0x00000, 0x3ffff);
+		oki1_bankswitch(data);
 		return;
 	}
 }
@@ -359,6 +368,8 @@ static INT32 DrvExit()
 
 	MSM6295ROM = NULL;
 
+	oki1_bank = 0;
+
 	return 0;
 }
 
@@ -523,6 +534,14 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		deco16Scan();
 
 		MSM6295Scan(nAction, pnMin);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(oki1_bank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		oki1_bankswitch(oki1_bank);
 	}
 
 	return 0;

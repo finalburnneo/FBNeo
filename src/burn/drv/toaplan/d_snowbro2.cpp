@@ -180,6 +180,15 @@ static struct BurnDIPInfo snowbro2DIPList[] =
 
 STDDIPINFO(snowbro2)
 
+static INT32 nOkiBank = 0;
+
+static void snowbro2OkiBankswitch(INT32 nBank)
+{
+	nOkiBank = nBank & 0x01;
+
+	MSM6295SetBank(0, MSM6295ROM + (nOkiBank << 18), 0x00000, 0x3ffff);
+}
+
 static UINT8 __fastcall snowbro2ReadByte(UINT32 sekAddress)
 {
 	switch (sekAddress) {
@@ -299,7 +308,7 @@ static void __fastcall snowbro2WriteWord(UINT32 sekAddress, UINT16 wordValue)
 			MSM6295Write(0, wordValue & 0xFF);
 			break;
 		case 0x700030: {
-			MSM6295SetBank(0, MSM6295ROM + ((wordValue & 0x01) << 18), 0x00000, 0x3ffff);
+			snowbro2OkiBankswitch(wordValue);
 			break;
 		}
 
@@ -327,6 +336,8 @@ static INT32 DrvExit()
 	SekExit();				// Deallocate 68000s
 
 	BurnFree(Mem);
+
+	nOkiBank = 0;
 	
 	return 0;
 }
@@ -510,6 +521,14 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		SCAN_VAR(DrvInput);
 
 		hold_coin.scan();
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(nOkiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		snowbro2OkiBankswitch(nOkiBank);
+	}
 	}
 	return 0;
 }

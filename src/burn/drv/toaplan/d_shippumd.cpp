@@ -203,6 +203,15 @@ static INT32 MemIndex()
 }
 
 // Scan ram
+static INT32 nOkiBank = 0;
+
+static void shippumdOkiBankswitch(INT32 nBank)
+{
+	nOkiBank = nBank & 0x10;
+
+	MSM6295SetBank(0, MSM6295ROM + (nOkiBank << 14), 0x00000, 0x3ffff);
+}
+
 static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 {
 	struct BurnArea ba;
@@ -226,6 +235,14 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		ToaScanGP9001(nAction, pnMin);
 
 		SCAN_VAR(DrvInput);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(nOkiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		shippumdOkiBankswitch(nOkiBank);
 	}
 
 	return 0;
@@ -377,7 +394,7 @@ static void __fastcall shippumdWriteByte(UINT32 sekAddress, UINT8 byteValue)
 {
 	switch (sekAddress) {
 		case 0x21C01D: {
-			MSM6295SetBank(0, MSM6295ROM + ((byteValue & 0x10) << 14), 0x00000, 0x3ffff);
+			shippumdOkiBankswitch(byteValue);
 			break;
 		}
 
@@ -396,7 +413,7 @@ static void __fastcall shippumdWriteWord(UINT32 sekAddress, UINT16 wordValue)
 	switch (sekAddress) {
 
 		case 0x21C01C: {
-			MSM6295SetBank(0, MSM6295ROM + ((wordValue & 0x10) << 14), 0x00000, 0x3ffff);
+			shippumdOkiBankswitch(wordValue);
 			break;
 		}
 
@@ -527,6 +544,8 @@ static INT32 DrvExit()
 	SekExit();				// Deallocate 68000s
 
 	BurnFree(Mem);
+
+	nOkiBank = 0;
 
 	return 0;
 }

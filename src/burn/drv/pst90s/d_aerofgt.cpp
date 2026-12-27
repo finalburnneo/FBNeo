@@ -45,6 +45,7 @@ static INT32 scrolly[2];
 static INT32 bitmap_enable;
 static INT32 spikes91_lookup;
 static INT32 bankdata;
+static INT32 okibank = 1; // linear
 
 //#define USE_GGA
 
@@ -967,6 +968,8 @@ static UINT16 __fastcall pspikes_main_read_word(UINT32 address)
 
 static void set_okibank(INT32 data)
 {
+	okibank = data;
+
 	MSM6295SetBank(0, DrvSndROM[0] + data * 0x20000, 0x20000, 0x3ffff);
 }
 
@@ -3656,6 +3659,8 @@ static INT32 DrvExit()
 
 	screen_offsets[0] = screen_offsets[1] = 0;
 
+	okibank = 1;
+
 	return 0;
 }
 
@@ -4464,6 +4469,7 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		}
 
 		SCAN_VAR(bankdata);
+		SCAN_VAR(okibank);
 		SCAN_VAR(gfxbank);
 		SCAN_VAR(spritepalettebank);
 		SCAN_VAR(charpalettebank);
@@ -4485,6 +4491,11 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 				ZetOpen(0);
 				sound_bankswitch(bankdata); // spinalbrk
 				ZetClose();
+			break;
+
+			case NOZ80_MSM6295:
+			case Z80_MSM6295:
+				set_okibank(okibank);
 			break;
 		}
 	}

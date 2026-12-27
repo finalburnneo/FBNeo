@@ -549,17 +549,22 @@ static struct BurnDIPInfo VictnineDIPList[]=
 
 STDDIPINFO(Victnine)
 
-static void gfxctrl_write(INT32 data) // victnine, rumba
+static void palette_bankswitch()
 {
-	m_gfxctrl = data;
-
-	INT32 bank = (data & 0x20) << 3;
+	INT32 bank = (m_gfxctrl & 0x20) << 3;
 
 	ZetMapArea(0xdd00, 0xddff, 0, DrvPalRAM + 0x000 + bank);
 	ZetMapArea(0xdd00, 0xddff, 1, DrvPalRAM + 0x000 + bank);
 
 	ZetMapArea(0xde00, 0xdeff, 0, DrvPalRAM + 0x200 + bank);
 	ZetMapArea(0xde00, 0xdeff, 1, DrvPalRAM + 0x200 + bank);
+}
+
+static void gfxctrl_write(INT32 data) // victnine, rumba
+{
+	m_gfxctrl = data;
+
+	palette_bankswitch();
 
 	if (select_game == 3) {
 		char_bank = 0;
@@ -805,6 +810,9 @@ static INT32 DrvDoReset()
 	nmi_enable = 0;
 	pending_nmi = 0;
 	char_bank = 0;
+
+	// the low nibble is not used: 0x01 = not written yet
+	m_snd_ctrl0 = m_snd_ctrl1 = m_snd_ctrl2 = 0x01;
 
 	HiscoreReset();
 
@@ -1053,6 +1061,8 @@ static INT32 DrvExit()
 	DACExit();
 
 	BurnFreeMemIndex();
+
+	m_gfxctrl = 0;
 
 	return 0;
 }
@@ -1338,6 +1348,20 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(m_snd_ctrl0);
 		SCAN_VAR(m_snd_ctrl1);
 		SCAN_VAR(m_snd_ctrl2);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(m_gfxctrl);
+	}
+
+	if (nAction & ACB_WRITE) {
+		ZetOpen(0);
+		palette_bankswitch();
+		ZetClose();
+
+		if (m_snd_ctrl0 != 0x01) sound_volume0(m_snd_ctrl0);
+		if (m_snd_ctrl1 != 0x01) sound_volume1(m_snd_ctrl1);
+		if (m_snd_ctrl2 != 0x01) AY8910SetAllRoutes(0, m_vol_ctrl[(m_snd_ctrl2 >> 4) & 15] / ay_vol_divider, BURN_SND_ROUTE_BOTH);
 	}
 
 	return 0;

@@ -28,6 +28,7 @@ static UINT8 DrvReset = 0;
 static UINT16 bVBlank;
 
 static INT32 nPsikyoZ80Bank;
+static INT32 nS1945blOkiBank = 0;
 
 static INT32 nSoundlatch, nSoundlatchAck;
 
@@ -782,6 +783,13 @@ static UINT16 __fastcall samuraiaReadWord(UINT32 sekAddress)
 
 // ----------------------------------------------------------------------------
 
+static void s1945blOkiBankswitch(INT32 nBank)
+{
+	nS1945blOkiBank = nBank;
+
+	MSM6295SetBank(0, PsikyoSampleROM01 + 0x30000 + nBank * 0x10000, 0x30000, 0x3FFFF);
+}
+
 static UINT8 __fastcall gunbirdReadByte(UINT32 sekAddress)
 {
 	switch (sekAddress) {
@@ -860,7 +868,7 @@ static void __fastcall gunbirdWriteByte(UINT32 sekAddress, UINT8 byteValue)
 
 		case 0xC00019:
 			if ((byteValue & 7) >= 5) return;
-			if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) MSM6295SetBank(0, PsikyoSampleROM01 + 0x30000 + (byteValue & 7) * 0x10000, 0x30000, 0x3FFFF);
+			if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) s1945blOkiBankswitch(byteValue & 7);
 			break;
 
 		default: {
@@ -879,7 +887,7 @@ static void __fastcall gunbirdWriteWord(UINT32 sekAddress, UINT16 wordValue)
 		case 0xC00018:
 			if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) MSM6295Write(0, wordValue >> 8);
 			if ((wordValue & 7) >= 5) return;
-			if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) MSM6295SetBank(0, PsikyoSampleROM01 + 0x30000 + (wordValue & 7) * 0x10000, 0x30000, 0x3FFFF);
+			if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) s1945blOkiBankswitch(wordValue & 7);
 			break;
 
 		default: {
@@ -1644,6 +1652,8 @@ static INT32 DrvExit()
 
 	BurnFree(Mem);
 
+	nS1945blOkiBank = 0;
+
 	return 0;
 }
 
@@ -1902,6 +1912,16 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 			}
 
 			PsikyoRecalcPalette = 1;
+		}
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(nS1945blOkiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (PsikyoHardwareVersion == PSIKYO_HW_S1945BL) {
+			s1945blOkiBankswitch(nS1945blOkiBank);
 		}
 	}
 

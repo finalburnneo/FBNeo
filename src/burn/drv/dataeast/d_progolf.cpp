@@ -537,6 +537,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(soundlatch);
 	}
 
+	if (nAction & ACB_WRITE) {
+		M6502Open(0);
+		bankswitch();
+		M6502Close();
+	}
+
 	return 0;
 }
 

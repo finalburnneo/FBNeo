@@ -3756,9 +3756,13 @@ static void __fastcall hachamf_main_write_byte(UINT32 address, UINT8 data)
 //-----------------------------------------------------------------------------------------------------
 
 
+static INT32 oki_copy_bank[2] = { -1, -1 }; // nothing copied yet
+static INT32 firehawk_bank = -1;
+
 static void tharrier_sound_bankswitch(UINT8 *rom, INT32 bank)
 {
 	if (bank < 3) {
+		oki_copy_bank[(rom == DrvSndROM1) ? 1 : 0] = bank;
 		memcpy (rom + 0x20000, rom + 0x40000 + (bank * 0x20000), 0x20000);
 	}
 }
@@ -3905,15 +3909,20 @@ static UINT8 __fastcall afega_sound_read(UINT16 address)
 	return 0;
 }
 
+static void firehawk_okibank(INT32 bank)
+{
+	firehawk_bank = bank;
+
+	memcpy (DrvSndROM1, DrvSndROM1 + 0x40000 + (bank * 0x40000), 0x40000);
+}
+
 static void __fastcall firehawk_sound_write(UINT16 address, UINT8 data)
 {
 	switch (address)
 	{
 		case 0xfff2:
-			if (data == 0xfe)
-				memcpy (DrvSndROM1, DrvSndROM1 + 0x40000, 0x40000);
-			else if(data == 0xff)
-				memcpy (DrvSndROM1, DrvSndROM1 + 0x80000, 0x40000);
+			if (data == 0xfe || data == 0xff)
+				firehawk_okibank(data & 1);
 		return;
 
 		case 0xfff8:
@@ -4769,6 +4778,8 @@ static INT32 CommonExit()
 
 	Dolmenk = 0;
 
+	oki_copy_bank[0] = oki_copy_bank[1] = firehawk_bank = -1;
+
 	return 0;
 }
 
@@ -5571,6 +5582,9 @@ static INT32 DrvFrame() // tharrier, manybloc
 	return 0;
 }
 
+static INT32 raphero_bank = -1; // not mapped yet
+static void raphero_sound_bankswitch(INT32 data);
+
 static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 {
 	struct BurnArea ba;
@@ -5593,6 +5607,13 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SekScan(nAction);
 		if (strcmp(BurnDrvGetTextA(DRV_NAME), "raphero") == 0 || strcmp(BurnDrvGetTextA(DRV_NAME), "rapheroa") == 0 || strcmp(BurnDrvGetTextA(DRV_NAME), "arcadian") == 0) {
 			tlcs90Scan(nAction);
+			SCAN_VAR(raphero_bank);
+
+			if ((nAction & ACB_WRITE) && raphero_bank != -1) {
+				tlcs90Open(0);
+				raphero_sound_bankswitch(raphero_bank);
+				tlcs90Close();
+			}
 		}
 
 		if (AFEGA_SYS) {
@@ -5630,12 +5651,24 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		}
 
 		SCAN_VAR(nExtraCycles);
+		if (Tharriermode) {
+			SCAN_VAR(prot_count);
+			SCAN_VAR(oki_copy_bank);
+		}
+
+		if (AFEGA_SYS) {
+			SCAN_VAR(firehawk_bank);
+		}
 	}
 
 	if (nAction & ACB_WRITE) {
 		if (MSM6295x1_only) { // S.S. Mission, Dolmen & Twin Action
 			ssmissin_okibank(*okibank);
 		}
+
+		if (oki_copy_bank[0] != -1) tharrier_sound_bankswitch(DrvSndROM0, oki_copy_bank[0]);
+		if (oki_copy_bank[1] != -1) tharrier_sound_bankswitch(DrvSndROM1, oki_copy_bank[1]);
+		if (firehawk_bank != -1) firehawk_okibank(firehawk_bank);
 
 		if (Macross2Sound || Tomagicmode) {
 			ZetOpen(0);
@@ -10968,6 +11001,8 @@ static UINT16 __fastcall raphero_main_read_word(UINT32 address)
 
 static void raphero_sound_bankswitch(INT32 data)
 {
+	raphero_bank = data & 0x07;
+
 	INT32 nBank = ((data & 0x07) * 0x4000) + 0x10000;
 
 	tlcs90MapMemory(DrvZ80ROM + nBank, 0x8000, 0xbfff, MAP_ROM);
@@ -11112,6 +11147,8 @@ static INT32 RapheroInit()
 	SekClose();
 
 	tlcs90Init(0, 8000000);
+	raphero_bank = -1;
+
 	tlcs90Open(0);
 	tlcs90MapMemory(DrvZ80ROM,	0x0000, 0x7fff, MAP_ROM);
 	tlcs90MapMemory(DrvZ80RAM,	0xe000, 0xffff, MAP_RAM);

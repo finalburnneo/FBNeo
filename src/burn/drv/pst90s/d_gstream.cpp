@@ -494,7 +494,9 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_WRITE) {
-		set_okibank(okibank);
+		UINT8 bank = okibank;
+		okibank = ~bank; // force the banks to be set
+		set_okibank(bank);
 	}
 
 	if (nAction & ACB_NVRAM) {

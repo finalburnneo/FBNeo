@@ -641,11 +641,12 @@ static INT32 DrvScan(INT32 nAction,INT32 *pnMin)
 		MSM6295Scan(nAction, pnMin);
 
 		KonamiICScan(nAction);
-		K051316Scan(nAction);
 
 		SCAN_VAR(bank0);
 		SCAN_VAR(bank1);
 		SCAN_VAR(bank2);
+
+		K051316Scan(nAction); // redraws its tiles on load, needs the banks above
 	}
 
 	return 0;

@@ -59,6 +59,8 @@ static INT32 nCyclesSegment;
 
 static INT32 Snowbro3MusicPlaying;
 static INT32 Snowbro3Music;
+static INT32 Snowbro3MusicBank = 0;
+static INT32 TwinadvOkiBank = 0;
 
 static struct BurnInputInfo HyperpacInputList[] = {
 	{"P1 Coin"           , BIT_DIGITAL  , HyperpacInputPort2 + 2, "p1 coin"   },
@@ -1512,6 +1514,13 @@ static INT32 HoneydolSynchroniseStream(INT32 nSoundRate)
 	return (INT64)ZetTotalCycles() * nSoundRate / 4000000;
 }
 
+static void Snowbro3SetMusicBank(INT32 offset)
+{
+	Snowbro3MusicBank = offset;
+
+	if (offset) memcpy(MSM6295ROM + 0x20000, MSM6295ROM + offset, 0x20000);
+}
+
 static void Snowbro3PlayMusic(INT32 data)
 {
 	Snowbro3Music = data;
@@ -1520,25 +1529,25 @@ static void Snowbro3PlayMusic(INT32 data)
 
 	switch (data) {
 		case 0x23: {
-			memcpy(MSM6295ROM + 0x20000, MSM6295ROM + 0x80000, 0x20000);
+			Snowbro3SetMusicBank(0x80000);
 			Snowbro3MusicPlaying = 1;
 			break;
 		}
 
 		case 0x24: {
-			memcpy(MSM6295ROM + 0x20000, MSM6295ROM + 0xa0000, 0x20000);
+			Snowbro3SetMusicBank(0xa0000);
 			Snowbro3MusicPlaying = 1;
 			break;
 		}
 
 		case 0x25: {
-			memcpy(MSM6295ROM + 0x20000, MSM6295ROM + 0xc0000, 0x20000);
+			Snowbro3SetMusicBank(0xc0000);
 			Snowbro3MusicPlaying = 1;
 			break;
 		}
 
 		case 0x26: {
-			memcpy(MSM6295ROM + 0x20000, MSM6295ROM + 0x80000, 0x20000);
+			Snowbro3SetMusicBank(0x80000);
 			Snowbro3MusicPlaying = 1;
 			break;
 		}
@@ -1550,7 +1559,7 @@ static void Snowbro3PlayMusic(INT32 data)
 		case 0x2b:
 		case 0x2c:
 		case 0x2d: {
-			memcpy(MSM6295ROM + 0x20000, MSM6295ROM + 0xc0000, 0x20000);
+			Snowbro3SetMusicBank(0xc0000);
 			Snowbro3MusicPlaying = 1;
 			break;
 		}
@@ -1923,6 +1932,13 @@ static UINT8 __fastcall TwinadvZ80PortRead(UINT16 a)
 	return 0;
 }
 
+static void TwinadvSetOkiBank(INT32 data)
+{
+	TwinadvOkiBank = data & 0x02;
+
+	MSM6295SetBank(0, MSM6295ROM + (TwinadvOkiBank ? 0x40000 : 0), 0x00000, 0x3ffff);
+}
+
 static void __fastcall TwinadvZ80PortWrite(UINT16 a, UINT8 d)
 {
 	a &= 0xff;
@@ -1934,8 +1950,7 @@ static void __fastcall TwinadvZ80PortWrite(UINT16 a, UINT8 d)
 		}
 
 		case 0x04: {
-			INT32 bank = (d &0x02) >> 1;
-			memcpy(MSM6295ROM + 0x00000, MSM6295ROM + (0x40000 * bank), 0x40000);
+			TwinadvSetOkiBank(d);
 			return;
 		}
 
@@ -3169,6 +3184,8 @@ static INT32 HyperpacExit()
 	Snowbro3 = 0;
 	ballboy3p = 0;
 
+	TwinadvOkiBank = 0;
+
 	return 0;
 }
 
@@ -3192,6 +3209,8 @@ static INT32 SnowbrosExit()
 	Snowbro3Music = 0;
 	Snowbro3MusicPlaying = 0;
 	Snowbro3 = 0;
+
+	Snowbro3MusicBank = 0;
 
 	return 0;
 }
@@ -4187,6 +4206,14 @@ static INT32 HyperpacScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(HyperpacDip);
 	}
 
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(TwinadvOkiBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (Twinadv) TwinadvSetOkiBank(TwinadvOkiBank);
+	}
+
 	return 0;
 }
 
@@ -4250,6 +4277,14 @@ static INT32 Snowbro3Scan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(HyperpacDip);
 		SCAN_VAR(Snowbro3Music);
 		SCAN_VAR(Snowbro3MusicPlaying);
+	}
+
+	if (nAction & ACB_DRIVER_DATA) {
+		SCAN_VAR(Snowbro3MusicBank);
+	}
+
+	if (nAction & ACB_WRITE) {
+		Snowbro3SetMusicBank(Snowbro3MusicBank);
 	}
 
 	return 0;

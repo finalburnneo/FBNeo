@@ -245,5 +245,12 @@ INT32 Sf2mdtScanSound(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(Sf2mdtSoundPos);
 	}
 
+	if (nAction & ACB_WRITE) {
+		ZetOpen(0);
+		ZetMapArea(0x8000, 0xbfff, 0, CpsZRom + Sf2mdtZ80BankAddress);
+		ZetMapArea(0x8000, 0xbfff, 2, CpsZRom + Sf2mdtZ80BankAddress);
+		ZetClose();
+	}
+
 	return 0;
 }

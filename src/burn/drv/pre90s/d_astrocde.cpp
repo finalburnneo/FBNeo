@@ -88,6 +88,7 @@ static INT32 ram_write_enable;
 static INT32 trackball_select;
 
 static UINT8 profpac_bankdata;
+static INT32 has_bank = 0; // 1: profpac, 2: demndrgn
 static UINT8 profpac_readshift;
 static UINT8 profpac_readpage;
 static UINT8 profpac_vispage;
@@ -2134,6 +2135,8 @@ static INT32 RobbyInit()
 
 static INT32 ProfpacInit()
 {
+	has_bank = 1;
+
 	BurnAllocMemIndex();
 
 	{
@@ -2195,6 +2198,8 @@ static INT32 ProfpacInit()
 
 static INT32 DemndrgnInit()
 {
+	has_bank = 2;
+
 	BurnAllocMemIndex();
 
 	{
@@ -2259,6 +2264,7 @@ static INT32 DrvExit()
 	has_stars = 0;
 	has_tball = 0;
 	has_outputs = 0;
+	has_bank = 0;
 
 	y_offset = 0;
 
@@ -2560,6 +2566,13 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		if (nAction & ACB_WRITE) {
 			outputs_refresh(); // restore the artwork lamps / leds
+
+			if (has_bank) {
+				ZetOpen(0);
+				if (has_bank == 1) profpac_bank(profpac_bankdata);
+				if (has_bank == 2) demndrgn_bank(profpac_bankdata);
+				ZetClose();
+			}
 		}
 	}
 

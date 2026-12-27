@@ -1120,6 +1120,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(nCyclesExtra);
 	}
 
+	if (nAction & ACB_WRITE) {
+		M6502Open(0);
+		bankswitch(input_bank);
+		M6502Close();
+	}
+
 	return 0;
 }
 

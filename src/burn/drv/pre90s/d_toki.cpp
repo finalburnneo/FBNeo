@@ -47,6 +47,7 @@ static UINT8 *soundlatch;
 static INT32 is_bootleg = 0;
 
 static UINT8 TokibMSM5205Next = 0;
+static UINT8 TokibZ80Bank = 0;
 static UINT8 TokibMSM5205Toggle = 0;
 
 static INT32 nCyclesExtra;
@@ -406,14 +407,19 @@ static UINT16 __fastcall toki_read_word(UINT32 address)
 	return 0;
 }
 
-static void toki_adpcm_control_w(INT32 data)
+static void tokib_bankswitch(INT32 data)
 {
-	INT32 bankaddress = data & 1;
+	TokibZ80Bank = data & 1;
 
-	UINT8 *RAM = DrvZ80ROM + 0x8000 + bankaddress * 0x4000;
+	UINT8 *RAM = DrvZ80ROM + 0x8000 + TokibZ80Bank * 0x4000;
 
 	ZetMapArea(0x8000, 0xbfff, 0, RAM);
 	ZetMapArea(0x8000, 0xbfff, 2, RAM);
+}
+
+static void toki_adpcm_control_w(INT32 data)
+{
+	tokib_bankswitch(data);
 
 	MSM5205ResetWrite(0, data & 0x08);
 }
@@ -990,6 +996,8 @@ static INT32 DrvExit()
 	TokibMSM5205Toggle = 0;
 	is_bootleg = 0;
 
+	TokibZ80Bank = 0;
+
 	return 0;
 }
 
@@ -1416,9 +1424,18 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		}
 
 		SCAN_VAR(TokibMSM5205Next);
+		SCAN_VAR(TokibZ80Bank);
 		SCAN_VAR(TokibMSM5205Toggle);
 
 		SCAN_VAR(nCyclesExtra);
+	}
+
+	if (nAction & ACB_WRITE) {
+		if (is_bootleg) {
+			ZetOpen(0);
+			tokib_bankswitch(TokibZ80Bank);
+			ZetClose();
+		}
 	}
 
 	return 0;

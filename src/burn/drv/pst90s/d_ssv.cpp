@@ -4042,15 +4042,17 @@ static INT32 eaglshtScan(INT32 nAction, INT32 *pnMin)
 		BurnAcb(&ba);
 	}
 
-	if (nAction & ACB_WRITE)
+	INT32 nRet = DrvScan(nAction,pnMin);
+
+	if (nAction & ACB_WRITE) // after DrvScan(), the banks are in its ram
 	{
 		v60Open(0);
 		eaglshot_gfxram_bank(eaglshot_bank[0]);
-		eaglshot_gfxram_bank(eaglshot_bank[1]);
+		eaglshot_gfxrom_bank(eaglshot_bank[1]);
 		v60Close();
 	}
 
-	return DrvScan(nAction,pnMin);
+	return nRet;
 }
 
 

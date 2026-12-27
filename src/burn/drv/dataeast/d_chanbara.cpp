@@ -537,6 +537,12 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(bankdata);
 	}
 
+	if (nAction & ACB_WRITE) {
+		M6809Open(0);
+		bankswitch(bankdata);
+		M6809Close();
+	}
+
 	return 0;
 }
 

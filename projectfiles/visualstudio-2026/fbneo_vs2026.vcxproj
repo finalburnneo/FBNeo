@@ -130,7 +130,9 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_akkaarrh.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_arcadecl.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarig1.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarig42.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarigt.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarigx2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarisy1.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarisy2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_badlands.cpp" />
@@ -1542,6 +1544,7 @@ del %(Filename).exe
     <ClCompile Include="..\..\src\burn\burn_artwork.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atari2600.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_tunhunt.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_videopin.cpp" />
     <ClCompile Include="..\..\src\burn\drv\konami\d_konamigx.cpp" />
     <ClCompile Include="..\..\src\burn\drv\megadrive\d_sega32x.cpp" />
     <ClCompile Include="..\..\src\burn\drv\megadrive\s32x.cpp" />

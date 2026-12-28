@@ -298,7 +298,13 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarig1.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarig42.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarigt.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarigx2.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarisy1.cpp">
@@ -3986,6 +3992,9 @@
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_tunhunt.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_videopin.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\konami\d_konamigx.cpp">

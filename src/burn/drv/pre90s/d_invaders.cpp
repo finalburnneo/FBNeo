@@ -5,6 +5,7 @@
 
 #include "tiles_generic.h"
 #include "z80_intf.h"
+#include "i8085_intf.h"
 #include "m6800_intf.h"
 #include "ay8910.h"
 #include "samples.h"
@@ -141,6 +142,7 @@ enum {
 	SND_BOOTHILL,	// discrete (stereo)
 	SND_MWMUSIC,	// midway tone generator only (+ samples)
 	SND_SPCENCTR,	// discrete + SN76477
+	SND_STEELWKR,	// invaders type board with different parts (matched to a pcb recording)
 };
 
 struct mw_config {
@@ -154,6 +156,7 @@ struct mw_config {
 	INT32 irq_type;		// 0 = midway (rst 08/10), 1 = darthvdr (vblank, rst 38)
 	INT32 watchdog;		// frames, 0 = none
 	void (*frame_cb)();	// per-frame input processing (analog controls etc.)
+	INT32 i8080;		// 1 = run on the i8080 core, 0 = z80 core
 };
 
 static const mw_config *cfg;
@@ -1690,8 +1693,152 @@ struct invaders_board {
 	}
 };
 
+// SN76477 as wired on the invaders boards: VCO swept by the SLF, no noise, no envelope.
+// Uses the measured charge rates and thresholds from MAME's sn76477 core. Both
+// oscillators are always running on the real board, the game only gates the output.
+#define SAUCER_OVERSAMPLE	8
+
+struct d_saucer {
+	INT32 enable, slf_falling, vco_falling;
+	double slf_v, vco_v, slf_up, slf_down, vco_rate, vco_offset, level;
+
+	void reset(double slf_cap, double slf_res, double vco_cap, double vco_res, double amp_res, double feedback_res) {
+		double dt = disc_dt / SAUCER_OVERSAMPLE;
+		enable = slf_falling = vco_falling = 0;
+		slf_v = vco_v = 0.33;
+		slf_up   = (2.37 - 0.33) / (0.5885 * slf_res * slf_cap + 0.001300) * dt;
+		slf_down = (2.37 - 0.33) / (0.5413 * slf_res * slf_cap + 0.001343) * dt;
+		vco_rate = 0.64 * 2 * (2.72 - 0.33) / (vco_res * vco_cap) * dt;
+		vco_offset = 0.35;
+		level = (3.818 * (feedback_res / amp_res) + 0.03) / (2.57 - 0.715) * 0x7fff;
+	}
+	double step() {
+		INT32 high = 0;
+		for (INT32 i = 0; i < SAUCER_OVERSAMPLE; i++) {
+			slf_v += slf_falling ? -slf_down : slf_up;
+			if (slf_v >= 2.37) { slf_v = 2.37; slf_falling = 1; }
+			else if (slf_v <= 0.33) { slf_v = 0.33; slf_falling = 0; }
+
+			double vco_max = slf_v + vco_offset;
+			vco_v += vco_falling ? -vco_rate : vco_rate;
+			if (vco_v >= vco_max) { vco_v = vco_max; vco_falling = 1; }
+			else if (vco_v <= 0.33) { vco_v = 0.33; vco_falling = 0; }
+			high += vco_falling;
+		}
+		return enable ? level * (2.0 * high / SAUCER_OVERSAMPLE - 1.0) : 0;
+	}
+};
+
 static d_lfsr inv_noise;
 static invaders_board inv_board[2];
+static d_saucer saucer[2];
+static INT32 saucer_chips;
+
+// Steel Worker: same circuits and triggers as the invaders board, but the parts differ enough
+// to give it a sound of its own. All values below are measured from a recording of the pcb.
+struct steelwkr_board {
+	d_lfsr noise;
+	d_rc fleet_rc, explosion_rc, fall_rc, fall_noise_rc;
+	double fleet_phase, bonus_phase;
+	double hit_phase, hit_lfo, hit_time, explosion_time;
+	double slf_v, vco_phase, shot_phase, fall_time;
+	INT32 slf_falling, hit_last, explosion_last, fall_last;
+
+	void reset() {
+		noise.reset(7515, 2, 0, 0x1ffff, 4, 16, 12);
+		fleet_rc.reset(1, 1.0 / (2 * M_PI * 713));
+		explosion_rc.reset(1, 1.0 / (2 * M_PI * 500));
+		fall_rc.reset(1, 1.0 / (2 * M_PI * 5000));
+		fall_noise_rc.reset(1, 1.0 / (2 * M_PI * 60));
+		fleet_phase = bonus_phase = hit_phase = hit_lfo = 0;
+		hit_time = explosion_time = 10;	// long finished
+		slf_v = vco_phase = shot_phase = fall_time = 0;
+		slf_falling = hit_last = explosion_last = fall_last = 0;
+	}
+
+	static void advance(double &phase, double freq) { phase += freq * disc_dt; phase -= floor(phase); }
+
+	// one triangular pulse per cycle, w = half width (in cycles)
+	static double pulse(double phase, double w) {
+		phase -= floor(phase);
+		if (phase > 0.5) phase = 1.0 - phase;
+		return (phase < w) ? 1.0 - phase / w : 0;
+	}
+
+	double step(INT32 fleet_en, INT32 bonus_en, INT32 hit_en, INT32 explosion_en, INT32 fall_en) {
+		double out = 0;
+		double n = noise.step(1, 0);
+
+		// walking: narrow 75hz pulse
+		double v = 0;
+		if (fleet_en) { v = ((fleet_phase < 0.272) ? 1.0 : 0.0) - 0.272; advance(fleet_phase, 74.95); }
+		else fleet_phase = 0;
+		out += fleet_rc.step(v) * 1950;
+
+		// goal reached
+		advance(bonus_phase, 480);
+		if (bonus_en) out += (bonus_phase < 0.5) ? 800 : -800;
+
+		// hurt: a free running falling sweep. Each cycle has two pulses, which slide together
+		// after the trigger while the second one fades. This makes the phasing effect.
+		if (hit_en && !hit_last) hit_time = 0;
+		hit_last = hit_en;
+		hit_lfo += disc_dt / 0.1914;
+		if (hit_lfo >= 1.0) hit_lfo -= 1.0;
+		advance(hit_phase, 1803.0 - 1631.0 * hit_lfo);
+		if (hit_time < 0.309) {
+			double q = hit_time / 0.263;
+			double w = 0.113 + 0.004 * q;
+			double second = (q < 1.0) ? 0.86 * (1.0 - q) : 0;
+			double distance = 0.431 - ((hit_time > 0.019) ? 0.967 * (hit_time - 0.019) : 0);
+			if (distance < 0) distance = 0;
+			double level = (hit_time > 0.179) ? 1.0 - 7.687 * (hit_time - 0.179) : 1.0;
+
+			v = pulse(hit_phase, w) + second * pulse(hit_phase + distance, w) - w * (1.0 + second);
+			out += (v * (1.0 + n * 0.15) * 3450 + n * 27) * level;	// with a bit of noise bleed
+			hit_time += disc_dt;
+		}
+
+		// girder finished
+		if (explosion_en && !explosion_last) explosion_time = 0;
+		explosion_last = explosion_en;
+		v = explosion_rc.step(n);
+		if (explosion_time < 0.66) {
+			out += v * (1.0 - explosion_time / 0.66) * 6400;
+			explosion_time += disc_dt;
+		}
+
+		// falling: saucer warble (sn76477) and shot whistle, which overdrive the mixer and so
+		// also give their sum and difference tones
+		slf_v += (slf_falling ? -1.0 : 1.0) * disc_dt / 0.085;
+		if (slf_v >= 1.0) { slf_v = 1.0; slf_falling = 1; }
+		else if (slf_v <= 0.0) { slf_v = 0.0; slf_falling = 0; }
+		advance(vco_phase, 18210.0 / (3.834 + 2.04 * slf_v));
+
+		double wobble = fall_noise_rc.step(n);
+		if (fall_en) {
+			if (!fall_last) fall_time = 0;
+			double freq = 4955.0 + 2000.0 * ((fall_time < 0.1) ? fall_time : 0.1);
+			advance(shot_phase, freq + wobble * 1200.0);
+			fall_time += disc_dt;
+
+			double a = (vco_phase < 0.5) ? 1.0 : -1.0;
+			double b = (shot_phase < 0.5) ? 1.0 : -1.0;
+			v = a * 0.8 + b * 0.5 + a * b;
+		} else v = 0;
+		fall_last = fall_en;
+		out += fall_rc.step(v) * 1150;
+
+		return out;
+	}
+};
+
+static steelwkr_board steelwkr;
+
+static void saucer_enable_w(INT32 chip, INT32 data)	// active low
+{
+	saucer[chip].enable = data ? 0 : 1;
+}
 
 static void invaders_sound_reset(INT32 boards)
 {
@@ -2712,6 +2859,7 @@ static INT32 uses_inv_samples_board(INT32 snd)
 {
 	switch (snd) {
 		case SND_SAMPLES:
+		case SND_STEELWKR:
 		case SND_SPCEWARS:
 		case SND_SCHASERCV:
 		case SND_BALLBOMB:
@@ -2739,11 +2887,21 @@ static void snd_stream_update(INT16 **streams, INT32 samples)
 	for (INT32 i = 0; i < samples; i++)
 	{
 		double l = 0, r = 0;
-		double sn0 = sn_chips > 0 ? sn_buf[0][i * 2] : 0;
-		double inv = inv_extra ? inv_board[0].step(inv_noise.step(1, 0)) * inv_gain : 0;
+		double sn0 = 0, sn1 = 0;
+		if (saucer_chips > 0) sn0 = saucer[0].step();
+		else if (sn_chips > 0) sn0 = sn_buf[0][i * 2];
+		if (saucer_chips > 1) sn1 = saucer[1].step();
+		double inv = 0;
+		if (inv_extra && cfg->sound != SND_STEELWKR) inv = inv_board[0].step(inv_noise.step(1, 0)) * inv_gain;
 
 		switch (cfg->sound)
 		{
+			case SND_STEELWKR: {
+				const invaders_board &b = inv_board[0];	// only used for its inputs here
+				l = r = steelwkr.step(b.fleet_data, b.bonus_en, b.invader_hit_en, b.explosion_en, b.missile_en) * 3.0;
+			}
+			break;
+
 			case SND_INVADERS: {
 				double noise = inv_noise.step(1, 0);
 				l = inv_board[0].step(noise) * disc_gain + sn0 * sn_gain;
@@ -2754,7 +2912,7 @@ static void snd_stream_update(INT16 **streams, INT32 samples)
 			case SND_INVAD2CT: {
 				double noise = inv_noise.step(1, 0);
 				l = inv_board[0].step(noise) * disc_gain + sn0 * sn_gain;
-				r = inv_board[1].step(noise) * disc_gain + sn_buf[1][i * 2] * sn_gain;
+				r = inv_board[1].step(noise) * disc_gain + sn1 * sn_gain;
 			}
 			break;
 
@@ -2814,21 +2972,9 @@ static void snd_stream_update(INT16 **streams, INT32 samples)
 	}
 }
 
-static void sn76477_invaders_saucer(INT32 chip, double vco_cap, double vco_res)
+static INT32 mwcpuTotalCycles()
 {
-	SN76477_set_noise_params(chip, 0, 0, 0);
-	SN76477_set_decay_res(chip, 0);
-	SN76477_set_attack_params(chip, 0, RES_K(100));
-	SN76477_set_amplitude_res(chip, RES_K(56));
-	SN76477_set_feedback_res(chip, RES_K(10));
-	SN76477_set_vco_params(chip, 0, vco_cap, vco_res);
-	SN76477_set_pitch_voltage(chip, 5.0);
-	SN76477_set_slf_params(chip, CAP_U(1.0), RES_K(120));
-	SN76477_set_oneshot_params(chip, 0, 0);
-	SN76477_set_vco_mode(chip, 1);
-	SN76477_set_mixer_params(chip, 0, 0, 0);
-	SN76477_set_envelope_params(chip, 1, 0);
-	SN76477_set_enable(chip, 1);
+	return cfg->i8080 ? i8080TotalCycles() : ZetTotalCycles();
 }
 
 static void sound_init()
@@ -2836,6 +2982,7 @@ static void sound_init()
 	disc_set_rate(nBurnSoundRate ? nBurnSoundRate : 44100);
 
 	sn_chips = 0;
+	saucer_chips = 0;
 	sn_gain = 1.0;
 	disc_gain = 1.0;
 
@@ -2843,32 +2990,18 @@ static void sound_init()
 	{
 		case SND_INVADERS:
 		case SND_SAMPLES:
+		case SND_STEELWKR:
 		case SND_SPCEWARS:
 		case SND_SCHASERCV:
 		case SND_LUPIN3:
 		case SND_BALLBOMB:
 		case SND_INDIANBT:
-			SN76477_init(0);
-			SN76477_set_mastervol(0, 4.5);
-			sn76477_invaders_saucer(0, CAP_U(0.1), RES_K(8.2));
-			sn_chips = 1;
+		case SND_SPCENCTR:
+			saucer_chips = 1;
 		break;
 
 		case SND_INVAD2CT:
-			SN76477_init(0);
-			SN76477_init(1);
-			SN76477_set_mastervol(0, 3.5);
-			sn76477_invaders_saucer(0, CAP_U(0.1), RES_K(8.2));
-			sn76477_invaders_saucer(1, CAP_U(0.047), RES_K(39));
-			sn_chips = 2;
-		break;
-
-		case SND_SPCENCTR:
-			SN76477_init(0);
-			SN76477_set_mastervol(0, 4.5);
-			sn76477_invaders_saucer(0, CAP_U(0.047), RES_K(56));
-			SN76477_set_slf_params(0, CAP_U(1.0), RES_K(150));
-			sn_chips = 1;
+			saucer_chips = 2;
 		break;
 
 		case SND_SCHASER:
@@ -2916,7 +3049,7 @@ static void sound_init()
 	inv_gain = 2500 * 0.5;
 
 	snd_stream.init(nBurnSoundRate, nBurnSoundRate, 2, 1, snd_stream_update);
-	snd_stream.set_buffered(ZetTotalCycles, cfg->cpu_clock);
+	snd_stream.set_buffered(mwcpuTotalCycles, cfg->cpu_clock);
 }
 
 static void sound_reset()
@@ -2941,10 +3074,20 @@ static void sound_reset()
 	}
 
 	if (inv_extra) invaders_sound_reset(1);
+
+	if (cfg->sound == SND_STEELWKR) steelwkr.reset();
+
 	inv_lines[0] = inv_lines[1] = inv_lines[2] = 0;
 
 	// saucer etc. off until the game says otherwise
 	for (INT32 c = 0; c < sn_chips; c++) SN76477_enable_w(c, 1);
+
+	if (cfg->sound == SND_SPCENCTR) {
+		saucer[0].reset(CAP_U(1.0), RES_K(150), CAP_U(0.047), RES_K(56), RES_K(56), RES_K(10));
+	} else {
+		saucer[0].reset(CAP_U(1.0), RES_K(120), CAP_U(0.1), RES_K(8.2), RES_K(56), RES_K(10));
+	}
+	saucer[1].reset(CAP_U(1.0), RES_K(120), CAP_U(0.047), RES_K(39), RES_K(56), RES_K(10));	// invad2ct board 2
 
 	if (cfg->sound == SND_SCHASER) {
 		schaser_sh_port_1_write(0);
@@ -2998,6 +3141,7 @@ static void sound_exit()
 	if (sn_chips) SN76477_exit();
 	for (INT32 c = 0; c < 2; c++) { BurnFree(sn_buf[c]); sn_buf[c] = NULL; }
 	sn_chips = 0;
+	saucer_chips = 0;
 }
 
 // Sound / misc output ports
@@ -3012,7 +3156,7 @@ static inline INT32 is_cocktail()
 static void invaders_audio_p1_w(UINT8 data, INT32 board)
 {
 	snd_sync();
-	SN76477_enable_w(board, (~data) & 1);		// saucer sound
+	saucer_enable_w(board, (~data) & 1);		// saucer sound
 	inv_board[board].missile_en = data & 0x02;
 	inv_board[board].explosion_en = data & 0x04;
 	inv_board[board].invader_hit_en = data & 0x08;
@@ -3071,7 +3215,7 @@ static void invaders_p2_w(UINT8 data)
 static void invadpt2_sh_port_1_w(UINT8 data)
 {
 	snd_sync();
-	SN76477_enable_w(0, (~data) & 1);			// saucer sound
+	saucer_enable_w(0, (~data) & 1);			// saucer sound
 
 	inv_lines_w(0,
 		INV(0, data & 0x02) |	// missile
@@ -3117,7 +3261,7 @@ static void spacerng_sh_port_2_w(UINT8 data)
 static void spcewars_sh_port_w(UINT8 data)
 {
 	snd_sync();
-	SN76477_enable_w(0, (~data) & 1);
+	saucer_enable_w(0, (~data) & 1);
 
 	inv_lines_w(0,
 		INV(0, data & 0x02) |
@@ -3324,7 +3468,7 @@ static void lupin3_sh_port_1_w(UINT8 data)
 	}
 
 	snd_sync();
-	SN76477_enable_w(0, (data >> 1) & 1);	// helicopter
+	saucer_enable_w(0, (~data >> 1) & 1);	// helicopter
 
 	if (rising & 0x04) SPL(1, 4);		// translocate
 	if (rising & 0x08) SPL(0, 0);		// jail
@@ -3440,7 +3584,7 @@ static void yosakdon_sh_port_2_w(UINT8 data)
 		INV(7, data & 0x10));	// game over
 
 	snd_sync();
-	SN76477_enable_w(0, (data >> 3) & 1);	// big bird
+	saucer_enable_w(0, (~data >> 3) & 1);	// big bird
 
 	flipscreen = ((data >> 5) & 1) & is_cocktail();
 
@@ -3454,7 +3598,7 @@ static void shuttlei_sh_port_1_w(UINT8 data)
 		INV(8, data & 0x02));	// extra tank
 
 	snd_sync();
-	SN76477_enable_w(0, (data & 0x04) ? 0 : 1);	// UFO
+	saucer_enable_w(0, (data & 0x04) ? 0 : 1);	// UFO
 
 	port_1_last = data;
 }
@@ -3476,7 +3620,7 @@ static void darthvdr_08_w(UINT8 data)
 	snd_sync();
 	sound_mute = (~data) & 1;
 
-	SN76477_enable_w(0, (~data >> 5) & 1);	// UFO
+	saucer_enable_w(0, (~data >> 5) & 1);	// UFO
 
 	// fleet move in 4 steps: each new pulse on bit 3 selects the next fleet tone
 	if (rising & 0x08) {
@@ -4739,7 +4883,7 @@ static void __fastcall spcenctr_out(UINT16 port, UINT8 data)
 		sec.strobe_enable = (data >> 2) & 1;
 		sec.lamp = (data >> 3) & 1;
 		sec.bonus = (data >> 4) & 1;
-		SN76477_enable_w(0, (data >> 5) & 1);
+		saucer_enable_w(0, (data >> 5) & 1);
 	}
 	else if ((port & 0x07) == 0x02) BurnWatchdogWrite();
 	else if ((port & 0x07) == 0x03) trench_slope[BITSWAP08(port, 0, 0, 0, 0, 7, 6, 4, 3) & 0x0f] = data;
@@ -4806,15 +4950,81 @@ static void __fastcall blueshrk_out(UINT16 port, UINT8 data)
 	}
 }
 
+// The boards use an i8080. Most code also runs fine on the z80 core, but not code that
+// tests the parity flag after add / subtract, there the z80 returns overflow instead.
+static UINT8 irq_vector;
+
+static void i8080_write(UINT16 address, UINT8 data) { mw_write(address, data); }
+static UINT8 i8080_read(UINT16 address) { return mw_read(address); }
+static void i8080_out(UINT16 port, UINT8 data) { cfg->out(port, data); }
+static UINT8 i8080_in(UINT16 port) { return cfg->in(port); }
+static INT32 i8080_irq_vector(INT32) { return irq_vector; }
+
+static void mwcpuInit()
+{
+	if (cfg->i8080) i8080Init(); else ZetInit(0);
+}
+
+static void mwcpuExit()
+{
+	if (cfg->i8080) i8080Exit(); else ZetExit();
+}
+
+static void mwcpuOpen(INT32 cpu)
+{
+	if (cfg->i8080) i8080Open(cpu); else ZetOpen(cpu);
+}
+
+static void mwcpuClose()
+{
+	if (cfg->i8080) i8080Close(); else ZetClose();
+}
+
+static void mwcpuReset()
+{
+	if (cfg->i8080) i8080Reset(); else ZetReset();
+}
+
+static void mwcpuNewFrame()
+{
+	if (cfg->i8080) i8080NewFrame(); else ZetNewFrame();
+}
+
+static INT32 mwcpuRun(INT32 cycles)
+{
+	if (!cfg->i8080) return ZetRun(cycles);
+
+	INT32 ran = i8080Run(cycles);
+	// an interrupt that arrives while interrupts are disabled is lost, not kept pending
+	i8080SetIRQLine(0, CPU_IRQSTATUS_NONE);
+	return ran;
+}
+
+static void mwcpuMapMemory(UINT8 *ptr, INT32 start, INT32 end, INT32 flags)
+{
+	if (cfg->i8080) i8080MapMemory(ptr, start, end, flags); else ZetMapMemory(ptr, start, end, flags);
+}
+
+static void mwcpuInterrupt(UINT8 vector)
+{
+	if (cfg->i8080) {
+		irq_vector = vector;
+		i8080SetIRQLine(0, CPU_IRQSTATUS_HOLD);
+	} else {
+		ZetSetVector(vector);
+		ZetSetIRQLine(0, CPU_IRQSTATUS_HOLD);
+	}
+}
+
 static INT32 DrvDoReset(INT32 clear_mem)
 {
 	if (clear_mem) {
 		memset(AllRam, 0, RamEnd - AllRam);
 	}
 
-	ZetOpen(0);
-	ZetReset();
-	ZetClose();
+	mwcpuOpen(0);
+	mwcpuReset();
+	mwcpuClose();
 
 	if (cfg->sound == SND_INVRVNGE) {
 		M6800Open(0);
@@ -4966,59 +5176,67 @@ static INT32 DrvLoadRoms()
 
 static void DrvMapMemory()
 {
-	ZetOpen(0);
+	mwcpuOpen(0);
 
 	switch (cfg->map)
 	{
 		case 0: // midway main_map (global mask 0x7fff, ram mirrored at 0x6000)
 			for (INT32 i = 0; i < 0x10000; i += 0x8000) {
-				ZetMapMemory(DrvI8080ROM,			0x0000 + i, 0x1fff + i, MAP_ROM);
-				ZetMapMemory(DrvMainRAM,			0x2000 + i, 0x3fff + i, MAP_RAM);
-				ZetMapMemory(DrvI8080ROM + 0x4000,	0x4000 + i, 0x5fff + i, MAP_ROM);
-				ZetMapMemory(DrvMainRAM,			0x6000 + i, 0x7fff + i, MAP_RAM);
+				mwcpuMapMemory(DrvI8080ROM,			0x0000 + i, 0x1fff + i, MAP_ROM);
+				mwcpuMapMemory(DrvMainRAM,			0x2000 + i, 0x3fff + i, MAP_RAM);
+				mwcpuMapMemory(DrvI8080ROM + 0x4000,	0x4000 + i, 0x5fff + i, MAP_ROM);
+				mwcpuMapMemory(DrvMainRAM,			0x6000 + i, 0x7fff + i, MAP_RAM);
 			}
 		break;
 
 		case 1: // schaser_map (+ scattered color ram at 0xc000)
 		case 2: // rollingc
-			ZetMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
-			ZetMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
-			ZetMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x5fff, MAP_ROM);
+			mwcpuMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
+			mwcpuMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x5fff, MAP_ROM);
 		break;
 
 		case 3: // cosmo
-			ZetMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
-			ZetMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
-			ZetMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x57ff, MAP_ROM);
-			ZetMapMemory(DrvColorRAM,			0x5c00, 0x5fff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
+			mwcpuMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x57ff, MAP_ROM);
+			mwcpuMapMemory(DrvColorRAM,			0x5c00, 0x5fff, MAP_RAM);
 		break;
 
 		case 4: // rom + ram only (yosakdon, cane, spacecom, escmars)
-			ZetMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
-			ZetMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
-			ZetMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x57ff, MAP_ROM);
+			mwcpuMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
+			mwcpuMapMemory(DrvMainRAM,			0x2000, 0x3fff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM + 0x4000,	0x4000, 0x57ff, MAP_ROM);
 		break;
 
 		case 5: // shuttlei / skylove
-			ZetMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
-			ZetMapMemory(DrvMainRAM,			0x2000, 0x37ff, MAP_RAM);
-			ZetMapMemory(DrvExtraRAM,			0x3800, 0x3fff, MAP_RAM);
-			ZetMapMemory(DrvExtraRAM + 0x800,	0x4000, 0x43ff, MAP_RAM);
-			ZetMapMemory(DrvExtraRAM + 0x800,	0x6000, 0x63ff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM,			0x0000, 0x1fff, MAP_ROM);
+			mwcpuMapMemory(DrvMainRAM,			0x2000, 0x37ff, MAP_RAM);
+			mwcpuMapMemory(DrvExtraRAM,			0x3800, 0x3fff, MAP_RAM);
+			mwcpuMapMemory(DrvExtraRAM + 0x800,	0x4000, 0x43ff, MAP_RAM);
+			mwcpuMapMemory(DrvExtraRAM + 0x800,	0x6000, 0x63ff, MAP_RAM);
 		break;
 
 		case 6: // darthvdr
-			ZetMapMemory(DrvI8080ROM,			0x0000, 0x17ff, MAP_ROM);
-			ZetMapMemory(DrvExtraRAM,			0x1800, 0x1fff, MAP_RAM);
-			ZetMapMemory(DrvMainRAM,			0x4000, 0x5fff, MAP_RAM);
+			mwcpuMapMemory(DrvI8080ROM,			0x0000, 0x17ff, MAP_ROM);
+			mwcpuMapMemory(DrvExtraRAM,			0x1800, 0x1fff, MAP_RAM);
+			mwcpuMapMemory(DrvMainRAM,			0x4000, 0x5fff, MAP_RAM);
 		break;
 	}
 
-	ZetSetWriteHandler(mw_write);
-	ZetSetReadHandler(mw_read);
-	ZetSetOutHandler(cfg->out);
-	ZetSetInHandler(cfg->in);
-	ZetClose();
+	if (cfg->i8080) {
+		i8080SetWriteHandler(i8080_write);
+		i8080SetReadHandler(i8080_read);
+		i8080SetOutHandler(i8080_out);
+		i8080SetInHandler(i8080_in);
+		i8080SetIRQCallback(i8080_irq_vector);
+	} else {
+		ZetSetWriteHandler(mw_write);
+		ZetSetReadHandler(mw_read);
+		ZetSetOutHandler(cfg->out);
+		ZetSetInHandler(cfg->in);
+	}
+	mwcpuClose();
 }
 
 static INT32 DrvInit(const mw_config *config, const ovl_layout *ovl, void (*decrypt)() = NULL)
@@ -5032,7 +5250,7 @@ static INT32 DrvInit(const mw_config *config, const ovl_layout *ovl, void (*decr
 
 	if (decrypt) decrypt();
 
-	ZetInit(0); // really i8080
+	mwcpuInit();
 	DrvMapMemory();
 
 	if (cfg->sound == SND_INVRVNGE)
@@ -5083,7 +5301,7 @@ static INT32 DrvExit()
 {
 	GenericTilesExit();
 
-	ZetExit();
+	mwcpuExit();
 
 	if (cfg->sound == SND_INVRVNGE) {
 		M6800Exit();
@@ -5153,7 +5371,7 @@ static INT32 DrvFrame()
 		DrvDoReset(1);
 	}
 
-	ZetNewFrame();
+	mwcpuNewFrame();
 	if (cfg->sound == SND_INVRVNGE) M6800NewFrame();
 
 	{
@@ -5182,14 +5400,14 @@ static INT32 DrvFrame()
 	INT32 nCyclesTotal[2] = { (INT32)((INT64)cfg->cpu_clock * 100 / nBurnFPS), (INT32)((INT64)1000000 * 100 / nBurnFPS) };
 	INT32 nCyclesDone[2] = { 0, 0 };
 
-	ZetOpen(0);
+	mwcpuOpen(0);
 	if (cfg->sound == SND_INVRVNGE) M6800Open(0);
 
 	vblank = 0;
 
 	for (INT32 i = 0; i < nInterleave; i++)
 	{
-		CPU_RUN(0, Zet);
+		CPU_RUN(0, mwcpu);
 
 		if (cfg->sound == SND_INVRVNGE)
 		{
@@ -5204,21 +5422,12 @@ static INT32 DrvFrame()
 
 		if (cfg->irq_type == 0)
 		{
-			if (i == 95 && ZetIFF1()) {
-				ZetSetVector(0xcf);		// rst 08h
-				ZetSetIRQLine(0, CPU_IRQSTATUS_HOLD);
-			}
-			if (i == 223 && ZetIFF1()) {
-				ZetSetVector(0xd7);		// rst 10h
-				ZetSetIRQLine(0, CPU_IRQSTATUS_HOLD);
-			}
+			if (i == 95 && (cfg->i8080 || ZetIFF1())) mwcpuInterrupt(0xcf);		// rst 08h
+			if (i == 223 && (cfg->i8080 || ZetIFF1())) mwcpuInterrupt(0xd7);	// rst 10h
 		}
 		else
 		{
-			if (i == 223) {
-				ZetSetVector(0xff);		// rst 38h
-				ZetSetIRQLine(0, CPU_IRQSTATUS_HOLD);
-			}
+			if (i == 223) mwcpuInterrupt(0xff);		// rst 38h
 		}
 
 		if (i == 223) {
@@ -5250,7 +5459,7 @@ static INT32 DrvFrame()
 		sound_mute_ramp(pBurnSoundOut, nBurnSoundLen);
 	}
 
-	ZetClose();
+	mwcpuClose();
 
 	return 0;
 }
@@ -5264,7 +5473,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 	if (nAction & ACB_VOLATILE) {
 		ScanVar(AllRam, RamEnd - AllRam, "All Ram");
 
-		ZetScan(nAction);
+		if (cfg->i8080) i8080Scan(nAction);
+		else ZetScan(nAction);
 		if (cfg->sound == SND_INVRVNGE) {
 			M6800Scan(nAction);
 			AY8910Scan(nAction, pnMin);
@@ -5273,6 +5483,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		BurnWatchdogScan(nAction);
 		BurnSampleScan(nAction, pnMin);
 		if (sn_chips) SN76477_scan(nAction, pnMin);
+		if (saucer_chips) SCAN_VAR(saucer);
+		snd_stream.scan(nAction);
 		if (cfg->in == claybust_in || cfg->in == desertgu_in || cfg->in == seawolf_in || cfg->in == shuffle_in || cfg->in == bowler_in) BurnGunScan();
 
 		SCAN_VAR(shift_data);
@@ -5321,6 +5533,11 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 			case SND_INVAD2CT:
 				SCAN_VAR(inv_noise);
 				SCAN_VAR(inv_board);
+			break;
+			case SND_STEELWKR:
+				SCAN_VAR(inv_board);
+				SCAN_VAR(steelwkr);
+				SCAN_VAR(inv_lines);
 			break;
 			case SND_SAMPLES:
 			case SND_SPCEWARS:
@@ -7895,7 +8112,7 @@ static const mw_config cfg_spacerng   = { VID_INVADPT2, SND_SAMPLES,   0, spacer
 static const mw_config cfg_spcewars   = { VID_MW,       SND_SPCEWARS,  2, spcewars_out,    invadpt2_in,     0, MW_CLOCK,  0, 0, NULL };
 static const mw_config cfg_spcewarla  = { VID_INVADPT2, SND_SPCEWARS,  0, spcewarla_out,   spcewarla_in,    0, MW_CLOCK,  0, 255, NULL };
 static const mw_config cfg_starw1     = { VID_INVADPT2, SND_SAMPLES,   0, starw1_out,      starw1_in,       0, MW_CLOCK,  0, 255, NULL };
-static const mw_config cfg_steelwkr   = { VID_INVADPT2, SND_SAMPLES,   0, steelwkr_out,    steelwkr_in,     0, MW_CLOCK,  0, 0, NULL };
+static const mw_config cfg_steelwkr   = { VID_INVADPT2, SND_STEELWKR,  0, steelwkr_out,    steelwkr_in,     0, 1620000,   0, 0, NULL, 1 };	// 1.9968MHz less wait states, timed from a pcb recording
 static const mw_config cfg_cosmo      = { VID_COSMO,    SND_SAMPLES,   4, cosmo_out,       cosmo_in,        3, MW_CLOCK,  0, 255, NULL };
 static const mw_config cfg_lrescue    = { VID_INVADPT2, SND_LRESCUE,   0, lrescue_out,     invadpt2_in,     0, MW_CLOCK,  0, 0, NULL };
 static const mw_config cfg_escmars    = { VID_MW,       SND_LRESCUE,   2, lrescue_out,     invadpt2_in,     4, 1800000,   0, 0, NULL };

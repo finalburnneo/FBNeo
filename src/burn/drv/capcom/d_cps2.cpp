@@ -18549,6 +18549,92 @@ struct BurnDriver BurnDrvCpsXmcotarej = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// X-Men: Children of the Atom EX (Hack, USA RC1)
+// 2026-12-28
+static struct BurnRomInfo XmcotaexRomDesc[] = {
+	{ "xmnex.03e",		0x080000, 0x72368e1e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnex.04e",		0x080000, 0x2429c3ec, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnex.05a",		0x080000, 0x42a4e65f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnex.06a",		0x080000, 0xb24d7554, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmn.07a",		0x080000, 0x2c142a44, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmn.08a",		0x080000, 0xf712d44f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnex.09a",		0x080000, 0xab83746b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnex.10a",		0x080000, 0x170cd7b8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "xmnex.13m",		0x400000, 0x57a03606, CPS2_GFX | BRF_GRA },
+	{ "xmnex.15m",		0x400000, 0x39037517, CPS2_GFX | BRF_GRA },
+	{ "xmnex.17m",		0x400000, 0x91f193f5, CPS2_GFX | BRF_GRA },
+	{ "xmnex.19m",		0x400000, 0x3b57bb65, CPS2_GFX | BRF_GRA },
+	{ "xmn.14m",		0x400000, 0x778237b7, CPS2_GFX | BRF_GRA },
+	{ "xmn.16m",		0x400000, 0x67b36948, CPS2_GFX | BRF_GRA },
+	{ "xmn.18m",		0x400000, 0x015a7c4c, CPS2_GFX | BRF_GRA },
+	{ "xmn.20m",		0x400000, 0x9dde2758, CPS2_GFX | BRF_GRA },
+
+	{ "xmnex.01a",		0x020000, 0x4ac0f16f, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "xmn.02a",		0x020000, 0x39d9b5ad, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "xmnex.11m",		0x200000, 0x24efbeee, CPS2_QSND | BRF_SND },
+	{ "xmnex.12m",		0x200000, 0xdceb97a6, CPS2_QSND | BRF_SND },
+	
+	{ "xmcotaj.key",		0x000014, 0xd278b4ac, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Xmcotaex)
+STD_ROM_FN(Xmcotaex)
+
+struct BurnDriver BurnDrvCpsXmcotaex = {
+	"xmcotaex", "xmcota", NULL, NULL, "2026",
+	"X-Men: Children of the Atom EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, 0,
+	NULL, XmcotaexRomInfo, XmcotaexRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	XmcotaInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// X-Men: Children of the Atom EX (Hack, Japan RC1)
+// 2026-12-28
+static struct BurnRomInfo XmcotaexjRomDesc[] = {
+	{ "xmnexj.03e",		0x080000, 0x9a4e0bce, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnexj.04e",		0x080000, 0x625305ff, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnexj.05a",		0x080000, 0x173ca16c, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnexj.06a",		0x080000, 0xf7bbf198, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmn.07a",		0x080000, 0x2c142a44, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmn.08a",		0x080000, 0xf712d44f, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnexj.09a",		0x080000, 0xeb1ad41d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "xmnexj.10a",		0x080000, 0x3d826563, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "xmnexj.13m",		0x400000, 0xe8e3356b, CPS2_GFX | BRF_GRA },
+	{ "xmnexj.15m",		0x400000, 0x30446de2, CPS2_GFX | BRF_GRA },
+	{ "xmnexj.17m",		0x400000, 0xa127d4e7, CPS2_GFX | BRF_GRA },
+	{ "xmnexj.19m",		0x400000, 0x33ac3270, CPS2_GFX | BRF_GRA },
+	{ "xmn.14m",		0x400000, 0x778237b7, CPS2_GFX | BRF_GRA },
+	{ "xmn.16m",		0x400000, 0x67b36948, CPS2_GFX | BRF_GRA },
+	{ "xmn.18m",		0x400000, 0x015a7c4c, CPS2_GFX | BRF_GRA },
+	{ "xmn.20m",		0x400000, 0x9dde2758, CPS2_GFX | BRF_GRA },
+
+	{ "xmnex.01a",		0x020000, 0x4ac0f16f, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "xmn.02a",		0x020000, 0x39d9b5ad, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "xmnex.11m",		0x200000, 0x24efbeee, CPS2_QSND | BRF_SND },
+	{ "xmnex.12m",		0x200000, 0xdceb97a6, CPS2_QSND | BRF_SND },
+	
+	{ "xmcotaj.key",		0x000014, 0xd278b4ac, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Xmcotaexj)
+STD_ROM_FN(Xmcotaexj)
+
+struct BurnDriver BurnDrvCpsXmcotaexj = {
+	"xmcotaexj", "xmcota", NULL, NULL, "2026",
+	"X-Men: Children of the Atom EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, 0,
+	NULL, XmcotaexjRomInfo, XmcotaexjRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	XmcotaInit, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // X-Men Vs. Street Fighter (Hack, English Restoration RC1)
 // 2026-11-16
 static struct BurnRomInfo XmvsfreRomDesc[] = {

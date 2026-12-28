@@ -85,6 +85,10 @@ void CpuCheatRegister(INT32 nCPU, cpu_core_config *config)
 	s_ptr->write_logical = NULL;
 	s_ptr->read_physical = NULL;
 	s_ptr->write_physical = NULL;
+	s_ptr->read_opcode = NULL;
+	s_ptr->write_opcode = NULL;
+	s_ptr->read_data = NULL;
+	s_ptr->write_data = NULL;
 
 #ifndef __LIBRETRO__
 	bprintf(0, _T("CPU-registry: %S cpu #%d ...\n"), s_ptr->cpuconfig->cpu_name, nCPU);
@@ -105,6 +109,10 @@ static void CpuCheatRegisterInit()
 		s_ptr->write_logical = NULL;
 		s_ptr->read_physical = NULL;
 		s_ptr->write_physical = NULL;
+		s_ptr->read_opcode = NULL;
+		s_ptr->write_opcode = NULL;
+		s_ptr->read_data = NULL;
+		s_ptr->write_data = NULL;
 	}
 	cheat_core_init_pointer = 0;
 }
@@ -114,7 +122,7 @@ static cheat_core* CpuCheatViewEntry(INT32 nCheatCpu)
 	if (nCheatCpu == CHEAT_CPU_LAST) nCheatCpu = cheat_core_init_pointer - 1;
 
 	if (nCheatCpu < 0 || nCheatCpu >= cheat_core_init_pointer) {
-		bprintf(0, _T("CpuCheatSetLogical/Physical: no cheat cpu #%d\n"), nCheatCpu);
+		bprintf(0, _T("CpuCheatSetLogical/Physical/Opcode/Data: no cheat cpu #%d\n"), nCheatCpu);
 		return NULL;
 	}
 
@@ -139,6 +147,24 @@ void CpuCheatSetPhysical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(U
 	s_ptr->write_physical = write;
 }
 
+void CpuCheatSetOpcode(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8))
+{
+	cheat_core* s_ptr = CpuCheatViewEntry(nCheatCpu);
+	if (s_ptr == NULL) return;
+
+	s_ptr->read_opcode = read;
+	s_ptr->write_opcode = write;
+}
+
+void CpuCheatSetData(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8))
+{
+	cheat_core* s_ptr = CpuCheatViewEntry(nCheatCpu);
+	if (s_ptr == NULL) return;
+
+	s_ptr->read_data = read;
+	s_ptr->write_data = write;
+}
+
 // MAME xml cheat scripts
 //
 // Each cheat holds up to four scripts (on, off, run, change). A script is a list of
@@ -147,6 +173,8 @@ void CpuCheatSetPhysical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(U
 // [tag.][l|p]<space><size>@address, e.g. maincpu.pb@ff8049=3c or temp0=maincpu.pw@(a0+param).
 // "lpb@" is logical (through the cpu's banking / mmu), "ppb@" physical (bypassing it), plain
 // "pb@" uses the cpu's cheat read / write as it always has (see CpuCheatSetLogical / Physical).
+// On encrypted games "pb@" is the data the game reads and "ob@" the opcodes it fetches
+// (see CpuCheatSetData / Opcode).
 // Expressions are compiled into a node tree when the cheat file is loaded and
 // evaluated every frame from CheatApply().
 
@@ -163,6 +191,7 @@ enum {
 #define EXMEM_BITADDRESS	0x02	// tms34010: MAME addresses are bit addresses
 #define EXMEM_LOGICAL		0x04	// "lpb@": through the cpu's banking / mmu
 #define EXMEM_PHYSICAL		0x08	// "ppb@": physical address, no banking / mmu
+#define EXMEM_OPCODE		0x10	// "ob@": what the cpu fetches (decrypted opcodes)
 
 struct CheatExpr {
 	UINT8 nOp;
@@ -648,10 +677,12 @@ static void ScriptMemToken(ScriptParser* ps, const char* pszWord)
 	ScriptCpuTagName(szTag[0] == ':' ? szTag + 1 : szTag, szName);
 
 	switch (space) {
-		case 'p':	// program
-		case 'r':	// ram (direct)
 		case 'o':	// opcodes (direct)
 		case '3':	// opcodes
+			if (nView == 0) nView = EXMEM_OPCODE;
+			// fall through
+		case 'p':	// program
+		case 'r':	// ram (direct)
 			if (ScriptIsMainTag(szName)) {
 				ps->nMemCpu = 0;
 			} else {
@@ -1101,6 +1132,14 @@ static void ScriptMemAccessors(CheatExpr* e, UINT8 (**ppRead)(UINT32), void (**p
 		*ppRead = pCore->read_physical;
 		*ppWrite = pCore->write_physical;
 		*pbView = 1;
+	} else if (e->nFlags & EXMEM_OPCODE) {
+		// same address space as the cpu's read / write, so the usual address mirroring applies
+		if (pCore->read_opcode) *ppRead = pCore->read_opcode;
+		if (pCore->write_opcode) *ppWrite = pCore->write_opcode;
+	} else if ((e->nFlags & (EXMEM_LOGICAL | EXMEM_PHYSICAL)) == 0) {
+		// "pb@": the data side, when the cpu keeps it apart from its opcodes
+		if (pCore->read_data) *ppRead = pCore->read_data;
+		if (pCore->write_data) *ppWrite = pCore->write_data;
 	}
 }
 

@@ -1085,6 +1085,37 @@ UINT8 SekCheatRead(UINT32 a)
 	return SekReadByte(a);
 }
 
+// MAME xml cheats: "ob@" is the fetch map (the decrypted code on cps2 / fd1094 etc), "pb@" the
+// data the game reads. SekWriteByteROM (the .ini cheats) patches the fetch map instead.
+static UINT8 SekCheatFetch(UINT32 a)
+{
+	return FetchByte(a);
+}
+
+static void SekCheatWriteFetch(UINT32 a, UINT8 d)
+{
+	a &= nSekAddressMaskActive;
+
+	UINT8* pr = FIND_F(a);
+	if ((uintptr_t)pr >= SEK_MAXHANDLER) pr[(a ^ 1) & SEK_PAGEM] = d;
+}
+
+static void SekCheatWriteData(UINT32 a, UINT8 d)
+{
+	a &= nSekAddressMaskActive;
+
+	// ram, else rom (read-only memory: patch what the game reads), else the write handler
+	UINT8* pr = FIND_W(a);
+	if ((uintptr_t)pr < SEK_MAXHANDLER) {
+		pr = FIND_R(a);
+		if ((uintptr_t)pr < SEK_MAXHANDLER) {
+			WriteByte(a, d);
+			return;
+		}
+	}
+	pr[(a ^ 1) & SEK_PAGEM] = d;
+}
+
 #if defined (BUILD_WIN32) || defined (BUILD_QT)
 static void CallLuaExec(unsigned int newPC)
 {
@@ -1248,6 +1279,8 @@ INT32 SekInit(INT32 nCount, INT32 nCPUType)
 	nSekCyclesScanline = 0;
 
 	CpuCheatRegister(nCount, &SekConfig);
+	CpuCheatSetOpcode(CHEAT_CPU_LAST, SekCheatFetch, SekCheatWriteFetch);
+	CpuCheatSetData(CHEAT_CPU_LAST, NULL, SekCheatWriteData);
 
 	pstacknum = 0;
 

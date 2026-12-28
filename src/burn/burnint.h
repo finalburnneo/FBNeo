@@ -183,6 +183,10 @@ struct cheat_core {
 	void (*write_logical)(UINT32, UINT8);
 	UINT8 (*read_physical)(UINT32);
 	void (*write_physical)(UINT32, UINT8);
+	UINT8 (*read_opcode)(UINT32);
+	void (*write_opcode)(UINT32, UINT8);
+	UINT8 (*read_data)(UINT32);
+	void (*write_data)(UINT32, UINT8);
 };
 
 // cpu_core_config -> nAddressFlags
@@ -197,6 +201,12 @@ cheat_core *GetCpuCheatRegister(INT32 nCPU);
 #define CHEAT_CPU_LAST		-1
 void CpuCheatSetLogical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
 void CpuCheatSetPhysical(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
+// On games with decrypted opcodes kept apart from the data the cpu reads (cps2, fd1094, kabuki etc)
+// "pb@" is the data side and "ob@" the opcode side, as in MAME. CpuCheatSetData gives the data
+// side (a rom patch has to reach the data the game reads), CpuCheatSetOpcode what the cpu fetches.
+// NULL = the cpu's cheat read / write (which .ini cheats keep using).
+void CpuCheatSetOpcode(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
+void CpuCheatSetData(INT32 nCheatCpu, UINT8 (*read)(UINT32), void (*write)(UINT32, UINT8));
 cpu_core_config *GetCpuCoreConfig(INT32 nCPU);
 
 // Setup callbacks for systems which internalize the cheat system, ie: nes & snes GameGenie codes

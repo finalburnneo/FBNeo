@@ -496,12 +496,12 @@ static void check_irqs(adsp2100_state *adsp)
 			return;
 
 		/* check IRQ1/SPORT1 transmit */
-		check = (adsp->icntl & 2) ? adsp->irq_latch[ADSP2101_IRQ1] : adsp->irq_state[ADSP2101_IRQ1];
+		check = ((adsp->icntl & 2) || adsp->sport1_serial) ? adsp->irq_latch[ADSP2101_IRQ1] : adsp->irq_state[ADSP2101_IRQ1];
 		if (check && adsp2101_generate_irq(adsp, ADSP2101_IRQ1, 3))
 			return;
 
 		/* check IRQ0/SPORT1 receive */
-		check = (adsp->icntl & 1) ? adsp->irq_latch[ADSP2101_IRQ0] : adsp->irq_state[ADSP2101_IRQ0];
+		check = ((adsp->icntl & 1) || adsp->sport1_serial) ? adsp->irq_latch[ADSP2101_IRQ0] : adsp->irq_state[ADSP2101_IRQ0];
 		if (check && adsp2101_generate_irq(adsp, ADSP2101_IRQ0, 4))
 			return;
 
@@ -960,6 +960,14 @@ int adsp21xx_execute(adsp2100_state *adsp, int cycles)
 
 	/* count cycles and interrupt cycles */
 	adsp->icount = cycles;
+
+	/* still waiting for an interrupt */
+	if (adsp->idle && adsp->idle_until_irq)
+	{
+		adsp->total_cycles += cycles;
+		adsp->cycles_start = adsp->icount = 0;
+		return cycles;
+	}
 
 	do
 	{

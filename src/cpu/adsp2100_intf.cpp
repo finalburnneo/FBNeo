@@ -24,16 +24,23 @@ struct Adsp2100MemoryMap
     pAdsp2100WriteLongHandler prgWriteLong[ADSP_MAXHANDLER];
     pAdsp2100ReadWordHandler dataReadWord[ADSP_MAXHANDLER];
     pAdsp2100WriteWordHandler dataWriteWord[ADSP_MAXHANDLER];
+
+    pAdsp2100RxCallback pRxCallback;
+    pAdsp2100TxCallback pTxCallback;
+    pAdsp2100TimerCallback pTimerCallback;
 };
+
+#define ADSP_MAXCPU     4
+
+// all of the functions work on the open cpu, Adsp2100Init() and Adsp2181Init() leave cpu 0 open
+static Adsp2100MemoryMap *pMaps[ADSP_MAXCPU];
+static adsp2100_state *pStates[ADSP_MAXCPU];
+static int nActiveCPU = -1;
 
 static Adsp2100MemoryMap *pMemMap;
 UINT8 **adsp21xx_prg_map = NULL;
 UINT8 **adsp21xx_data_map = NULL;
 static adsp2100_state *pADSP;
-
-static pAdsp2100RxCallback pRxCallback;
-static pAdsp2100TxCallback pTxCallback;
-static pAdsp2100TimerCallback pTimerCallback;
 
 #if ENABLE_TRACE
 static FILE *pTrace;
@@ -66,45 +73,60 @@ static void ResetMemoryMap()
 
 static int RxCallback(adsp2100_state *adsp, int port)
 {
-    if (pRxCallback)
-        return pRxCallback(port);
+    if (pMemMap->pRxCallback)
+        return pMemMap->pRxCallback(port);
     return 0;
 }
 
 static void TxCallback(adsp2100_state *adsp, int port, int data)
 {
-    if (pTxCallback)
-        pTxCallback(port, data);
+    if (pMemMap->pTxCallback)
+        pMemMap->pTxCallback(port, data);
 }
 
 static void TimerCallback(adsp2100_state *adsp, int enable)
 {
-    if (pTimerCallback)
-        pTimerCallback(enable);
+    if (pMemMap->pTimerCallback)
+        pMemMap->pTimerCallback(enable);
 }
 
 
-static int Adsp21xxInit(int is2181)
+void Adsp2100Open(int nCpu)
 {
-    pMemMap = new Adsp2100MemoryMap;
+    nActiveCPU = nCpu;
+    pMemMap = pMaps[nCpu];
+    pADSP = pStates[nCpu];
     adsp21xx_prg_map = pMemMap->PrgMap;
     adsp21xx_data_map = pMemMap->DataMap;
+}
+
+int Adsp2100GetActive()
+{
+    return nActiveCPU;
+}
+
+int Adsp2100InitCPU(int nCpu, int nChipType)
+{
+    pMaps[nCpu] = new Adsp2100MemoryMap;
+    pStates[nCpu] = (adsp2100_state*) BurnMalloc(sizeof(adsp2100_state));
+    Adsp2100Open(nCpu);
     ResetMemoryMap();
-    pADSP = (adsp2100_state*) BurnMalloc(sizeof(adsp2100_state));
-    if (is2181) {
+    if (nChipType == CHIP_TYPE_ADSP2181) {
         adsp2181_init(pADSP, NULL);
         pADSP->pmovlay = pADSP->dmovlay = 0;
         pADSP->bdma_latch = 0;
     } else {
         adsp2105_init(pADSP, NULL);
+        pADSP->chip_type = nChipType;
     }
+    pADSP->idle_until_irq = 1;
     pADSP->sport_rx_callback = RxCallback;
     pADSP->sport_tx_callback = TxCallback;
     pADSP->timer_fired = TimerCallback;
 
-    pTimerCallback = NULL;
-    pTxCallback = NULL;
-    pRxCallback = NULL;
+    pMemMap->pTimerCallback = NULL;
+    pMemMap->pTxCallback = NULL;
+    pMemMap->pRxCallback = NULL;
 
 #if ENABLE_TRACE
     pTrace = fopen("adsp21xx.txt", "w");
@@ -114,7 +136,9 @@ static int Adsp21xxInit(int is2181)
 
 int Adsp2100Init()
 {
-    return Adsp21xxInit(0);
+    Adsp2100InitCPU(0, CHIP_TYPE_ADSP2105);
+    pADSP->idle_until_irq = 0; // the dcs boards were tuned without it
+    return 0;
 }
 
 // the ADSP-2181 (I/O space, overlays and BDMA interrupt as used by the Acclaim RAX board)
@@ -124,7 +148,9 @@ extern void (*adsp21xx_dmovlay_cb)(INT32 data);
 
 int Adsp2181Init()
 {
-    return Adsp21xxInit(1);
+    Adsp2100InitCPU(0, CHIP_TYPE_ADSP2181);
+    pADSP->idle_until_irq = 0;
+    return 0;
 }
 
 void Adsp2100SetIOHandlers(UINT16 (*read)(UINT32 addr), void (*write)(UINT32 addr, UINT16 data))
@@ -144,10 +170,16 @@ int Adsp2100Exit()
     adsp21xx_io_write = NULL;
     adsp21xx_dmovlay_cb = NULL;
 
-    adsp21xx_exit(pADSP);
-    BurnFree(pADSP);
-    delete pMemMap;
+    for (int i = 0; i < ADSP_MAXCPU; i++) {
+        if (pStates[i] == NULL) continue;
+        adsp21xx_exit(pStates[i]);
+        BurnFree(pStates[i]);
+        delete pMaps[i];
+        pMaps[i] = NULL;
+    }
+    pADSP = NULL;
     pMemMap = NULL;
+    nActiveCPU = -1;
     adsp21xx_prg_map = NULL;
     adsp21xx_data_map = NULL;
 #if ENABLE_TRACE
@@ -190,22 +222,24 @@ int Adsp2100Idle(int cycles)
 
 void Adsp2100Scan(INT32 nAction)
 {
-	adsp21xx_scan(pADSP, nAction);
+	for (int i = 0; i < ADSP_MAXCPU; i++) {
+		if (pStates[i]) adsp21xx_scan(pStates[i], nAction);
+	}
 }
 
 void Adsp2100SetRxCallback(pAdsp2100RxCallback cb)
 {
-    pRxCallback = cb;
+    pMemMap->pRxCallback = cb;
 }
 
 void Adsp2100SetTxCallback(pAdsp2100TxCallback cb)
 {
-    pTxCallback = cb;
+    pMemMap->pTxCallback = cb;
 }
 
 void Adsp2100SetTimerCallback(pAdsp2100TimerCallback cb)
 {
-    pTimerCallback = cb;
+    pMemMap->pTimerCallback = cb;
 }
 
 void Adsp2100SetIRQCallback(int (*cb)(int))

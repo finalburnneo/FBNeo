@@ -44693,24 +44693,6 @@ struct BurnDriver BurnDrvmd_switchblad = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Star Wars SVP (HB)
-static struct BurnRomInfo md_swsvpRomDesc[] = {
-	{ "Star Wars SVP (2026)(Jako).bin", 2097152, 0x7e1a324a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_swsvp)
-STD_ROM_FN(md_swsvp)
-
-struct BurnDriver BurnDrvmd_swsvp = {
-	"md_swsvp", NULL, NULL, NULL, "2026",
-	"Star Wars SVP (HB)\0", "SVP (Sega Virtua Processor) enhancement chip", "Jako", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_SHOOT, 0,
-	MegadriveGetZipName, md_swsvpRomInfo, md_swsvpRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
 // Tanglewood (HB, v1.0)
 static struct BurnRomInfo md_tnglwdRomDesc[] = {
 	{ "TangleWood v1.0 (2018)(Big Evil Corp.).bin", 0x400000, 0x1a91c419, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },

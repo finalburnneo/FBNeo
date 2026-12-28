@@ -64,7 +64,10 @@ static INT32 nFlags = 0;
 static char  szArchive[MAX_PATH * 2];
 static char  szFolder[MAX_PATH * 2];
 static BurnSampleSource OstSource;
-static void  (*pOstSend)(UINT32) = NULL;
+static INT32 (*pOstSend)(UINT32) = NULL;
+static char  szTitle[128];
+static double fPlayerVolume = 1.0;	// BurnOstSetVolume()
+static INT32 bOstOn = 1;		// 0: loaded, but the player listens to another soundtrack
 
 static double fOptVolume = 1.0;
 static INT32  nOptSilence = -1;		// default replacement for a replaced command, -1 = drop
@@ -79,6 +82,12 @@ static double fMusicVolume = 1.0, fMusicVolumeTarget = 1.0, fMusicVolumeStep = 0
 static double fLatchVolume = 1.0;
 static INT32  nLastIn = -1, nLastOut = -1;
 static INT32  nPendingSend = -1;	// "then=native"/"then=<code>": sent from BurnOstFrame()
+
+// the music the game last asked for, kept up to date while off too: this is what switching needs
+static INT32  nCue = -1;		// command, -1 = none
+static INT32  nCueRule = -1;		// its "play" rule
+static INT32  bMatchCue = 0;		// a state was loaded: compare the above with bOstOn
+static INT32  bCueNative = 0;		// 1: the sound cpu has the command, 0: this pack replaced it
 
 // ---------------------------------------------------------------------------
 // .ost parsing
@@ -137,7 +146,7 @@ static INT32 OstYes(const char *v) { return v[0] == 'y' || v[0] == '1' || v[0] =
 
 static void OstParseOption(char *key, char *val)
 {
-	static const char *known[] = { "volume", "silence", "trigger", "follow_fade", "preload", "log", "audio" };
+	static const char *known[] = { "volume", "silence", "trigger", "follow_fade", "preload", "log", "audio", "title" };
 	INT32 k;
 	for (k = 0; k < (INT32)(sizeof(known) / sizeof(known[0])); k++) if (!strcmp(key, known[k])) break;
 	if (k == (INT32)(sizeof(known) / sizeof(known[0]))) bprintf(PRINT_ERROR, _T("OST: unknown option \"%S\"\n"), key);
@@ -147,6 +156,7 @@ static void OstParseOption(char *key, char *val)
 	if (!strcmp(key, "trigger"))     bOptTriggerChange = (strcmp(val, "write") != 0);
 	if (!strcmp(key, "follow_fade")) nOptFollowFade = !strcmp(val, "inverted") ? -1 : OstYes(val);
 	if (!strcmp(key, "preload"))     bOptPreload = OstYes(val);
+	if (!strcmp(key, "title"))       snprintf(szTitle, sizeof(szTitle), "%s", val);
 	if (!strcmp(key, "log"))         bBurnOstLog |= OstYes(val);
 	if (!strcmp(key, "audio")) {
 		snprintf(szArchive, sizeof(szArchive), "%s%s", TCHARToANSI(szAppOstPath, NULL, 0), val);
@@ -269,6 +279,8 @@ static INT32 OstLoadFile(const char *name)
 	snprintf(szArchive, sizeof(szArchive), "%s%s", TCHARToANSI(szAppOstPath, NULL, 0), name);
 	snprintf(szFolder, sizeof(szFolder), "%s%s/", TCHARToANSI(szAppOstPath, NULL, 0), name);
 
+	snprintf(szTitle, sizeof(szTitle), "OST pack (%s.ost)", name);
+
 	char line[1024];
 	while (fgets(line, sizeof(line), fp)) {
 		char *p, *d;
@@ -323,7 +335,7 @@ static void OstVoiceApplyGain(OstVoice *v)
 {
 	if (v->track < 0) return;
 
-	double gain = v->fade * Rules[v->rule].volume * fOptVolume * fMusicVolume * fLatchVolume;
+	double gain = v->fade * Rules[v->rule].volume * fOptVolume * fPlayerVolume * fMusicVolume * fLatchVolume;
 
 	BurnSampleSetRoute(v->track, BURN_SND_SAMPLE_ROUTE_1, gain, BURN_SND_ROUTE_LEFT);
 	BurnSampleSetRoute(v->track, BURN_SND_SAMPLE_ROUTE_2, gain, BURN_SND_ROUTE_RIGHT);
@@ -401,6 +413,42 @@ static INT32 OstForward(OstRule *r, UINT32 code)
 	return nOptSilence;	// FWD_DEFAULT: option silence=, or drop
 }
 
+static void OstMatchCue();
+
+static void OstSetCue(INT32 code, INT32 rule, INT32 native)
+{
+	nCue = code;
+	nCueRule = rule;
+	bCueNative = native;
+}
+
+// off: the game plays its own music, only remember which
+static void OstFollow(UINT32 code)
+{
+	for (INT32 i = 0; i < nRules; i++) {
+		OstRule *r = &Rules[i];
+		if (r->code != code || (nFlagBits & r->if_flags) != r->if_flags || (nFlagBits & r->if_not_flags)) continue;
+
+		nFlagBits = (nFlagBits | r->set_flags) & ~r->clear_flags;
+
+		if (r->action == ACT_PLAY && !(r->then == THEN_RESUME && !r->loop)) OstSetCue(code, i, 1);
+		if (r->action == ACT_STOP || r->action == ACT_FADE) OstSetCue(-1, -1, 0);
+		return;
+	}
+}
+
+// the command that silences the game's own music, -1 = the pack doesn't say
+static INT32 OstNativeStop()
+{
+	if (nOptSilence >= 0) return nOptSilence;
+
+	for (INT32 i = 0; i < nRules; i++) {
+		if (Rules[i].action == ACT_STOP && Rules[i].forward == FWD_ORIG) return Rules[i].code;
+	}
+
+	return -1;
+}
+
 static INT32 OstDoCommand(UINT32 code)
 {
 	INT32 i;
@@ -442,6 +490,7 @@ static INT32 OstDoCommand(UINT32 code)
 
 			if (OstStart(i, 0) == 0) {
 				OstVoiceClear(&Cur);
+				OstSetCue(code, i, 1);
 				return code;			// missing file: let the game play its own music
 			}
 			break;
@@ -457,6 +506,7 @@ static INT32 OstDoCommand(UINT32 code)
 				}
 			}
 			if (Prev.track >= 0) OstVoiceStop(&Prev);
+			OstSetCue(-1, -1, 0);
 			break;
 
 		case ACT_PAUSE:
@@ -473,7 +523,12 @@ static INT32 OstDoCommand(UINT32 code)
 			break;
 	}
 
-	return OstForward(r, code);
+	INT32 nOut = OstForward(r, code);
+
+	// a parked track comes back after the jingle, so it stays the one to switch to
+	if (r->action == ACT_PLAY && Prev.track < 0) OstSetCue(code, i, nOut == (INT32)code);
+
+	return nOut;
 }
 
 INT32 BurnOstCommand(UINT32 nCode)
@@ -484,7 +539,8 @@ INT32 BurnOstCommand(UINT32 nCode)
 		return nLastOut;			// same value re-written: same answer, no new action
 	}
 
-	INT32 nOut = OstDoCommand(nCode);
+	INT32 nOut = nCode;
+	if (bOstOn) nOut = OstDoCommand(nCode); else OstFollow(nCode);
 
 	if (bBurnOstLog && (INT32)nCode != nLastIn) {
 		bprintf(0, _T("OST: frame %6d  cmd %04x -> %s %04x  %S\n"), nCurrentFrame, nCode,
@@ -527,10 +583,16 @@ void BurnOstFrame()
 {
 	if (!bOstActive) return;
 
-	if (nPendingSend >= 0) {
-		if (pOstSend) pOstSend(nPendingSend);
-		nPendingSend = -1;
+	if (bMatchCue) {
+		bMatchCue = 0;
+		OstMatchCue();
 	}
+
+	if (nPendingSend >= 0) {
+		if (pOstSend == NULL || pOstSend(nPendingSend)) nPendingSend = -1;	// 0 = busy, try again
+	}
+
+	if (!bOstOn) return;
 
 	if (fMusicVolume != fMusicVolumeTarget) {
 		fMusicVolume += fMusicVolumeStep;
@@ -564,6 +626,7 @@ void BurnOstFrame()
 		UINT32 then_code = (then == THEN_CODE) ? r->then_code : r->code;
 
 		OstVoiceClear(&Cur);
+		if (Prev.track < 0) OstSetCue(-1, -1, 0);
 
 		switch (then) {
 			case THEN_RESUME:
@@ -575,6 +638,7 @@ void BurnOstFrame()
 				break;
 			case THEN_NATIVE:			// hand the original command to the sound cpu after all
 				nPendingSend = then_code;
+				OstSetCue(then_code, -1, 1);
 				break;
 			case THEN_CODE: {			// act as if the game sent then_code
 				INT32 nOut = OstDoCommand(then_code);
@@ -583,6 +647,59 @@ void BurnOstFrame()
 			}
 		}
 	}
+}
+
+// ---------------------------------------------------------------------------
+// switching while the game runs
+
+INT32 BurnOstHasTracks() { return bOstActive && bOstSamples; }
+const char *BurnOstTitle() { return szTitle; }
+void  BurnOstSetVolume(INT32 nPercent) { fPlayerVolume = nPercent / 100.0; }
+INT32 BurnOstOn() { return bOstActive && bOstOn; }
+INT32 BurnOstCue() { return bOstActive ? nCue : -1; }
+INT32 BurnOstCueNative() { return bCueNative; }
+void  BurnOstForgetCue() { OstSetCue(-1, -1, 0); nPendingSend = -1; }
+INT32 BurnOstCanSwitch() { return bOstActive && OstNativeStop() >= 0; }
+
+// make what is heard match bOstOn: start the cue's track, or give the cue to the sound cpu
+static void OstMatchCue()
+{
+	if (nCue < 0) return;
+
+	if (!bOstOn) {
+		if (!bCueNative) {
+			nPendingSend = nCue;
+			bCueNative = 1;
+		}
+		return;
+	}
+
+	// a one-shot may already be over, so only looping music is taken over
+	if (!bCueNative || nCueRule < 0 || !Rules[nCueRule].loop || Cur.track >= 0) return;
+	if (OstNativeStop() < 0 || OstStart(nCueRule, 0) == 0) return;
+
+	INT32 nOut = OstForward(&Rules[nCueRule], nCue);
+	if (nOut != nCue) {
+		nPendingSend = (nOut == OST_DROP) ? OstNativeStop() : nOut;
+		bCueNative = 0;
+		if (nLastIn == nCue) nLastOut = OST_DROP;	// still in the latch, don't start it again
+	}
+}
+
+void BurnOstSwitch(INT32 bOn)
+{
+	if (!bOstActive || bOstOn == bOn) return;
+
+	bOstOn = bOn;
+	nPendingSend = -1;
+
+	if (!bOn) {
+		OstVoiceStop(&Out);
+		OstVoiceStop(&Prev);
+		OstVoiceStop(&Cur);
+	}
+
+	OstMatchCue();
 }
 
 void BurnOstRender(INT16 *pSoundBuf, INT32 nLen)
@@ -609,11 +726,13 @@ void BurnOstReset()
 	fLatchVolume = 1.0;
 	nLastIn = nLastOut = -1;
 	nPendingSend = -1;
+	OstSetCue(-1, -1, 0);
 }
 
-INT32 BurnOstInit(const char *szSetName, const char *szParentName, INT32 nType, void (*pSendCommand)(UINT32 nCode))
+INT32 BurnOstInit(const char *szSetName, const char *szParentName, INT32 nType, INT32 (*pSendCommand)(UINT32 nCode))
 {
 	bOstActive = bOstSamples = 0;
+	bOstOn = 1;
 	nTracks = nRules = nFlags = 0;
 	fOptVolume = 1.0;
 	nOptSilence = -1;
@@ -691,11 +810,25 @@ void BurnOstScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(nLastOut);
 		SCAN_VAR(nPendingSend);
 
+		if (nAction & ACB_WRITE) OstSetCue(-1, -1, 0);	// not in older states
+		SCAN_VAR(nCue);
+		SCAN_VAR(nCueRule);
+		SCAN_VAR(bCueNative);
+
 		if (nAction & ACB_WRITE) {
 			// guard against states made with a different .ost
 			if (Cur.track >= nTracks || Cur.rule >= nRules)   OstVoiceClear(&Cur);
 			if (Out.track >= nTracks || Out.rule >= nRules)   OstVoiceClear(&Out);
 			if (Prev.track >= nTracks || Prev.rule >= nRules) OstVoiceClear(&Prev);
+			if (nCueRule >= nRules) OstSetCue(-1, -1, 0);
+
+			// the state may come from another soundtrack: the player's choice stays
+			if (!bOstOn) {
+				OstVoiceStop(&Out);
+				OstVoiceStop(&Prev);
+				OstVoiceStop(&Cur);
+			}
+			bMatchCue = 1;
 		}
 	}
 }

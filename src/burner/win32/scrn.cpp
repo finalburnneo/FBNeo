@@ -1,5 +1,6 @@
 // Screen Window
 #include "burner.h"
+#include "burn_soundtrack.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include "psxcdlist.h"
@@ -2466,14 +2467,14 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 
 		// PGM2 per-slot card operations (IDs 10040..10055)
 		default:
-			if (id >= MENU_CPS_SOUNDTRACK && id < MENU_CPS_SOUNDTRACK + CpsPlusChoiceCount()) {
-				int index = id - MENU_CPS_SOUNDTRACK;
-				CpsPlusSelectIndex(index);
-				nGameSoundtrackRecording = CpsPlusChoiceRecording(index);
+			if (id >= MENU_SOUNDTRACK && id < MENU_SOUNDTRACK + 64) {
+				if (bDrvOkay && !BurnSoundtrackSelect(id - MENU_SOUNDTRACK)) {
+					VidSNewShortMsg(_T("Soundtrack changes at the next reset"));
+				}
 				break;
 			}
-			if (id >= MENU_CPS_VOLUME && id < MENU_CPS_VOLUME + 4) {
-				CpsPlusSetPackVolume(75 + 25 * (id - MENU_CPS_VOLUME));
+			if (id >= MENU_SOUNDTRACK_VOLUME && id < MENU_SOUNDTRACK_VOLUME + 4) {
+				if (bDrvOkay) BurnSoundtrackSetVolume(75 + 25 * (id - MENU_SOUNDTRACK_VOLUME));
 				break;
 			}
 

@@ -25,6 +25,7 @@ fbneo_burner_sources = [
     '../burn/burn_hdd.cpp',
     '../burn/snd/burn_ost.cpp',
     '../burn/snd/burn_cpsplus.cpp',
+    '../burn/snd/burn_soundtrack.cpp',
     '../intf/input/inp_interface.cpp',
     '../intf/interface.cpp',
     '../intf/video/vid_interface.cpp',

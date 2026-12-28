@@ -1416,9 +1416,9 @@ BEGIN
     	    MENUITEM "WASAPI",						MENU_AUD_PLUGIN_3
     	END
     	MENUITEM "Plugin &options",					MENU_AUDIO_OPTIONS, GRAYED
-		POPUP "CPS+ &Soundtrack"
+		POPUP "&Soundtrack"
 		BEGIN
-			MENUITEM "(no soundtrack loaded)",			MENU_CPS_SOUNDTRACK, GRAYED
+			MENUITEM "(no soundtrack loaded)",			MENU_SOUNDTRACK_NONE, GRAYED
 		END
 		POPUP "&Audio Volume"
 		BEGIN

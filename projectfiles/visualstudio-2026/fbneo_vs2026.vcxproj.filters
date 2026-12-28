@@ -4036,6 +4036,9 @@
     <ClCompile Include="..\..\src\burn\snd\burn_cpsplus.cpp">
       <Filter>burn\snd</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\snd\burn_soundtrack.cpp">
+      <Filter>burn\snd</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\snd\cem3394.cpp">
       <Filter>burn\snd</Filter>
     </ClCompile>

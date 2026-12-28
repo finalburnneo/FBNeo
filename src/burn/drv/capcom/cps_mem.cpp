@@ -162,13 +162,16 @@ void __fastcall CPSQSoundC0WriteByte(UINT32 sekAddress, UINT8 byteValue)
 		if (sekAddress != 0x001F) QsndSyncZ80();
 #endif
 		// CPS+ withholds a command that a pack replaces.
-		if (CpsPlusGameWrite(sekAddress, byteValue, CpsPlusPos(SekTotalCycles(), nCpsCycles)))
-			CpsZRamC0[sekAddress >> 1] = byteValue;
-		return;
+		if (!CpsPlusGameWrite(sekAddress, byteValue, CpsPlusPos(SekTotalCycles(), nCpsCycles))) return;
 	}
 #endif
 	if (sekAddress == 0x001F && BurnOstActive()) {
-		if (CpsOstQsndMailbox(byteValue) == 0) return;	// OST replaced it with nothing
+		if (CpsOstQsndMailbox(byteValue) == 0) {	// OST replaced it with nothing
+#ifdef FBNEO_CPS_SOUNDTRACK
+			CpsPlusSoundWrite(0x00f, CpsZRamC0[0x00f], CpsPlusPos(SekTotalCycles(), nCpsCycles));
+#endif
+			return;
+		}
 	}
 
 	CpsZRamC0[sekAddress >> 1] = byteValue;

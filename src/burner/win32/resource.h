@@ -1212,8 +1212,9 @@
 #define MENU_ARTWORK_SCALE					12210	// 12210 - 12215: size mode (auto, 1x - 4x, fit max. height)
 #define MENU_ARTWORK_MAXH					12220	// 12220 - 12224: max. height
 
-#define MENU_CPS_SOUNDTRACK					12230	// 12230 - 12261: Original and up to 31 recordings
-#define MENU_CPS_VOLUME						12262	// 12262 - 12265: 75%, 100%, 125%, 150%
+#define MENU_SOUNDTRACK_NONE				12230
+#define MENU_SOUNDTRACK_VOLUME				12231	// 12231 - 12234: 75%, 100%, 125%, 150%
+#define MENU_SOUNDTRACK						12240	// 12240 - 12303: BurnSoundtrackSelect()
 
 // Next default values for new objects
 //

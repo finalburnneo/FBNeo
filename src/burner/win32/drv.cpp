@@ -4,6 +4,7 @@
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include "psxcdlist.h"
+#include "burn_ost.h"
 
 int bDrvOkay = 0;						// 1 if the Driver has been initted okay, and it's okay to use the BurnDrv functions
 
@@ -249,6 +250,7 @@ int DrvInit(int nDrvNum, bool bRestore)
 		nBurnCPUSpeedAdjust = 0x0100;
 	}
 
+	bBurnOstEnable = !kNetGame;		// every player must hear, and send, the same
 	szCpsPlusPath[0] = 0;
 	if (!kNetGame) {
 		char* szPath = utf8_from_tstring(szAppOstPath);
@@ -284,8 +286,6 @@ int DrvInit(int nDrvNum, bool bRestore)
 	}
 
 	BurnExtLoadRom = DrvLoadRom;
-
-	if (nGameSoundtrackRecording >= 0) CpsPlusSelectRecording(nGameSoundtrackRecording);
 
 	bDrvOkay = 1;						// Okay to use all BurnDrv functions
 

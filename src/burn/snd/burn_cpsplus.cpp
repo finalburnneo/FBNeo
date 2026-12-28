@@ -45,7 +45,7 @@ void Advance(INT32 nPos)
 
 }
 
-INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam)
+INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam, void (*pMailbox)(UINT8))
 {
 	CpsPlusExit();
 	// Like OST packs: off when the frontend says so (netplay).
@@ -71,7 +71,10 @@ INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam)
 	shared = pSharedRam;
 	if (family != CPSPLUS_CPS1) {
 		UINT32 const home = cpsplus2::default_mailbox(family);
-		s->host.poke = [home](UINT32 address, UINT8 value) { shared[(address - home) >> 1] = value; };
+		s->host.poke = [home, pMailbox](UINT32 address, UINT8 value) {
+			if (pMailbox && address - home == 0x1f) pMailbox(value);
+			else shared[(address - home) >> 1] = value;
+		};
 	}
 	s->pack_volume_step = volume_step;
 	cursor = 0;
@@ -190,6 +193,14 @@ void CpsPlusScan(INT32 nAction, INT32 *pnMin)
 	}
 }
 
+INT32 CpsPlusCue()
+{
+	return (session && session->host.cue && session->host.cue->live) ? INT32(session->host.cue->command) : -1;
+}
+
+INT32 CpsPlusCueWithheld() { return CpsPlusCue() >= 0 && session->host.cue->blocked; }
+void CpsPlusSetCueWithheld(INT32 bWithheld) { if (CpsPlusCue() >= 0) session->host.cue->blocked = bWithheld != 0; }
+
 INT32 CpsPlusChoiceCount()
 {
 	// A companion recording plays by itself and has no menu.
@@ -222,14 +233,6 @@ void CpsPlusSelectIndex(INT32 nIndex)
 	if (!session || session->automatic()) return;
 	if (nIndex <= 0 || nIndex > INT32(session->choices.size())) session->select(0);
 	else session->select(session->choices[nIndex - 1].key);
-}
-
-void CpsPlusSelectRecording(INT32 nRecording)
-{
-	if (!session || session->automatic()) return;
-	for (size_t i = 0; i < session->choices.size(); ++i)
-		if (nRecording > 0 && session->choices[i].recording == nRecording) { session->select(session->choices[i].key); return; }
-	session->select(0);
 }
 
 INT32 CpsPlusPackVolume() { return percent[volume_step & 3]; }

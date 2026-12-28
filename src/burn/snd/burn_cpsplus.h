@@ -19,7 +19,9 @@
 extern char szCpsPlusPath[512];
 
 // driver: after sound init. Returns 1 when a launcher was derived.
-INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam);
+// pMailbox gets the last byte of a QSound command that CPS+ sends itself, after the others
+// are in shared RAM.
+INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam, void (*pMailbox)(UINT8));
 void  CpsPlusExit();
 void  CpsPlusReset();
 INT32 CpsPlusActive();
@@ -40,7 +42,13 @@ void  CpsPlusFrame();				// once per frame, after the sound chips rendered
 void  CpsPlusRender(INT16 *pSoundBuf, INT32 nLen);	// mix the frame into pSoundBuf (adds, stereo)
 void  CpsPlusScan(INT32 nAction, INT32 *pnMin);
 
-// frontend menu. Index 0 is Original, then the admitted packs in menu order
+// The music the game last asked for, for BurnSoundtrack: another pack can hold
+// back a command that CPS+ let through.
+INT32 CpsPlusCue();				// its command, -1 when none plays
+INT32 CpsPlusCueWithheld();			// 1 when the sound CPU does not have it
+void  CpsPlusSetCueWithheld(INT32 bWithheld);
+
+// for BurnSoundtrack. Index 0 is Original, then the admitted packs in menu order
 // (catalog order for a game without a music menu). A saved choice is a
 // recording ID (0 Original), which installing another pack does not move.
 INT32 CpsPlusChoiceCount();
@@ -48,7 +56,6 @@ const char *CpsPlusChoiceName(INT32 nIndex);
 INT32 CpsPlusChoiceRecording(INT32 nIndex);
 INT32 CpsPlusSelectedIndex();
 void  CpsPlusSelectIndex(INT32 nIndex);
-void  CpsPlusSelectRecording(INT32 nRecording);
 INT32 CpsPlusPackVolume();			// 75, 100, 125 or 150
 void  CpsPlusSetPackVolume(INT32 nPercent);
 

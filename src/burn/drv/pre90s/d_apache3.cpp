@@ -18,7 +18,7 @@ static UINT8 *RamEnd;
 static UINT8 *MemEnd;
 static UINT8 *DrvV30ROM;
 static UINT8 *Drv68KROM;
-static UINT8 *DrvSubROM; // V20 (apache3) or Z80 (roundup5) sound cpu
+static UINT8 *DrvSubROM;
 static UINT8 *DrvSprROM[2];
 static UINT8 *DrvSprGfx[2];
 static UINT8 *DrvTxtGfx;
@@ -50,6 +50,11 @@ static UINT16 rotate_ctrl[12];
 static INT32 rotate_idx;
 static UINT8 road_z;
 static UINT8 adc_channel;
+
+static INT32 wheel_count;
+static INT32 wheel_hold;
+
+static ButtonToggle Diag;
 
 static UINT16 bg_scrollx;
 static UINT16 bg_scrolly;
@@ -300,17 +305,15 @@ static struct BurnDIPInfo Roundup5DIPList[]=
 	{0x01, 0x01, 0x80, 0x80, "Off"					},
 	{0x01, 0x01, 0x80, 0x00, "On"					},
 
-	{0   , 0xfe, 0   ,    2, "Unknown"				},
-	{0x02, 0x01, 0x20, 0x20, "Off"					},
-	{0x02, 0x01, 0x20, 0x00, "On"					},
-
-	{0   , 0xfe, 0   ,    2, "Unknown"				},
-	{0x02, 0x01, 0x40, 0x40, "Off"					},
-	{0x02, 0x01, 0x40, 0x00, "On"					},
-
-	{0   , 0xfe, 0   ,    2, "Unknown"				},
-	{0x02, 0x01, 0x80, 0x80, "Off"					},
-	{0x02, 0x01, 0x80, 0x00, "On"					},
+	{0   , 0xfe, 0   ,    8, "Wheel Travel"			},
+	{0x02, 0x01, 0xe0, 0xe0, "34 (Default)"			},
+	{0x02, 0x01, 0xe0, 0x20, "21"					},
+	{0x02, 0x01, 0xe0, 0x40, "24"					},
+	{0x02, 0x01, 0xe0, 0x60, "29"					},
+	{0x02, 0x01, 0xe0, 0x80, "38"					},
+	{0x02, 0x01, 0xe0, 0xa0, "43"					},
+	{0x02, 0x01, 0xe0, 0xc0, "48"					},
+	{0x02, 0x01, 0xe0, 0x00, "64"					},
 };
 
 STDDIPINFO(Roundup5)
@@ -329,7 +332,6 @@ static void crtc_write(INT32 offset, UINT8 data)
 	}
 }
 
-// V30 window into the 68K's shared RAM or ROM
 static UINT16 v30_68k_window_read(UINT32 address)
 {
 	if ((control_word & 0x1f) == 0x18) {
@@ -345,7 +347,6 @@ static void v30_68k_window_write(UINT32 address, UINT16 data, UINT16 mask)
 	*p = BURN_ENDIAN_SWAP_INT16((BURN_ENDIAN_SWAP_INT16(*p) & ~mask) | (data & mask));
 }
 
-// each V20 byte maps to a V30 word
 static UINT8 apache3_v20_window_read(UINT32 address)
 {
 	UINT32 offset = (address & 0xffff) / 2;
@@ -834,7 +835,7 @@ static UINT8 __fastcall roundup5_sound_read(UINT16 address)
 			return ppi8255_r(0, address & 3);
 
 		case 0xfffc:
-			return AnalogVal[0];
+			return wheel_count & 0xff;
 	}
 
 	return 0;
@@ -914,6 +915,8 @@ static INT32 DrvDoReset(INT32 clear_mem)
 	rotate_idx = 0;
 	road_z = 0;
 	adc_channel = 0;
+	wheel_count = 0;
+	wheel_hold = 120;
 	ym2151_busy = 0;
 	bg_scrollx = 0;
 	bg_scrolly = 0;
@@ -1271,6 +1274,7 @@ static INT32 DrvExit()
 	BurnFreeMemIndex();
 
 	MSM6295ROM = NULL;
+	Diag = ButtonToggle();
 	is_roundup5 = 0;
 
 	return 0;
@@ -1646,6 +1650,9 @@ static INT32 Roundup5Draw()
 
 	// Pixels under a shadow sprite take their color from the second half of the palette. In a tunnel the game puts the
 	// scenery colors there, so that the tunnel mouth (a shadow sprite) reveals the scenery beyond it.
+
+	// The flash that happens after entering the cave -is PCB accurate!-  (dink)
+
 	if (nSpriteEnable & 1) draw_sprites(0xe0, 1);
 
 	for (INT32 i = 0; i < nScreenWidth * nScreenHeight; i++) {
@@ -1668,6 +1675,26 @@ static INT32 Roundup5Draw()
 	return 0;
 }
 
+static void roundup5_wheel_update()
+{
+	static const UINT8 lock[8] = { 0x40, 0x15, 0x18, 0x1d, 0x26, 0x2b, 0x30, 0x22 }; // from the Z80 rom, selected with SW3:2-4
+	const INT32 max_step = 0x20;
+
+	// wheel needs to stay centered for 100 frames after reset
+	if (wheel_hold > 0) {
+		wheel_hold--;
+		return;
+	}
+
+	INT32 target = ((ProcessAnalog(Analog[0], 0, INPUT_DEADZONE, 0x00, 0xff) - 0x80) * lock[DrvDips[2] >> 5] * 4) / 0x7f;
+	INT32 step = target - wheel_count;
+
+	if (step >  max_step) step =  max_step;
+	if (step < -max_step) step = -max_step;
+
+	wheel_count += step;
+}
+
 static INT32 Apache3Frame()
 {
 	if (DrvReset) {
@@ -1675,6 +1702,8 @@ static INT32 Apache3Frame()
 	}
 
 	{
+		Diag.Toggle(DrvJoy1[0]);
+
 		DrvInputs[0] = 0xff;
 		for (INT32 i = 0; i < 8; i++) {
 			DrvInputs[0] ^= (DrvJoy1[i] & 1) << i;
@@ -1752,6 +1781,8 @@ static INT32 Roundup5Frame()
 	}
 
 	{
+		Diag.Toggle(DrvJoy2[0]);
+
 		DrvInputs[0] = 0xff;
 		DrvInputs[1] = DrvDips[2] | 0x0f;
 		for (INT32 i = 0; i < 8; i++) {
@@ -1763,7 +1794,7 @@ static INT32 Roundup5Frame()
 			DrvInputs[0] ^= 0x08;
 		}
 
-		AnalogVal[0] = ProcessAnalog(Analog[0], 0, INPUT_DEADZONE, 0x00, 0xff);
+		roundup5_wheel_update();
 	}
 
 	VezNewFrame();
@@ -1844,6 +1875,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 
 		if (is_roundup5) BurnShiftScan(nAction);
 
+		Diag.Scan();
+
 		SCAN_VAR(control_word);
 		SCAN_VAR(last_control);
 		SCAN_VAR(crtc_address);
@@ -1852,6 +1885,8 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(rotate_idx);
 		SCAN_VAR(road_z);
 		SCAN_VAR(adc_channel);
+		SCAN_VAR(wheel_count);
+		SCAN_VAR(wheel_hold);
 		SCAN_VAR(ym2151_busy);
 		SCAN_VAR(bg_scrollx);
 		SCAN_VAR(bg_scrolly);

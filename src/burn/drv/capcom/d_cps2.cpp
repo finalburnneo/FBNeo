@@ -16023,6 +16023,49 @@ struct BurnDriver BurnDrvCpsMvschr = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Marvel Vs. Capcom: Clash of Super Heroes Restoration (Hack, USA RC1)
+// 2026-12-28
+static struct BurnRomInfo MvscreRomDesc[] = {
+	{ "mvcre.03a",		0x080000, 0x52a40b8d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvcre.04a",		0x080000, 0xc08f799d, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvc.05a",		0x080000, 0x2d8c8e86, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvc.06a",		0x080000, 0x8528e1f5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvc.07",		0x080000, 0xc3baa32b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvc.08",		0x080000, 0xbc002fcd, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvc.09",		0x080000, 0xc67b26df, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "mvcre.10",		0x080000, 0xd998c5f0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "mvcre.13m",		0x400000, 0x9aa7df22, CPS2_GFX | BRF_GRA },
+	{ "mvcre.15m",		0x400000, 0x2d55e4d7, CPS2_GFX | BRF_GRA },
+	{ "mvcre.17m",		0x400000, 0x1b13ab24, CPS2_GFX | BRF_GRA },
+	{ "mvcre.19m",		0x400000, 0x5e341b08, CPS2_GFX | BRF_GRA },
+	{ "mvc.14m",		0x400000, 0x7f1df4e4, CPS2_GFX | BRF_GRA },
+	{ "mvc.16m",		0x400000, 0x90bd3203, CPS2_GFX | BRF_GRA },
+	{ "mvc.18m",		0x400000, 0x67aaf727, CPS2_GFX | BRF_GRA },
+	{ "mvc.20m",		0x400000, 0x8b0bade8, CPS2_GFX | BRF_GRA },
+
+	{ "mvc.01",		0x020000, 0x41629e95, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "mvc.02",		0x020000, 0x963abf6b, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "mvc.11m",		0x400000, 0x850fe663, CPS2_QSND | BRF_SND },
+	{ "mvc.12m",		0x400000, 0x7ccb1896, CPS2_QSND | BRF_SND },
+	
+	{ "mvscj.key",		0x000014, 0x9dedbcaf, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Mvscre)
+STD_ROM_FN(Mvscre)
+
+struct BurnDriver BurnDrvCpsMvscre = {
+	"mvscre", "mvsc", NULL, NULL, "2026",
+	"Marvel Vs. Capcom: Clash of Super Heroes Restoration (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK | BDF_HISCORE_SUPPORTED, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, MvscreRomInfo, MvscreRomName, NULL, NULL, NULL, NULL, Cps2FightingInputInfo, NULL,
+	Cps2Init, DrvExit, Cps2Frame, CpsRedraw, CpsAreaScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // X-Men Vs. Street Fighter (Easy Moves, Hack)
 // Modified by Blackheart
 // 20090422

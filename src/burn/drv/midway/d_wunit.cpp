@@ -2007,7 +2007,8 @@ struct BurnDriver BurnDrvNbamhtx = {
 };
 
 // NBA Super Maximum Hangtime (Legends hack 10/25/26)
-// Asure rebuild + Giannis Antetokounmpo replacing Vin Baker (personal build)
+// Asure's NBA Hangtime Rebuild repo + Legends roster custom build
+// https://github.com/bradfordwcollins-afk/nba-hangtime-rebuild
 
 static struct BurnRomInfo nbamhtgRomDesc[] = {
 	{ "l1.03_maximum_hangtime_u54_l_version.u54",	0x080000, 0xdbcc8e6f, 1 | BRF_PRG | BRF_ESS }, //  0 TMS34010 CPU

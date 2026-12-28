@@ -144,6 +144,8 @@ void exidy440_scan(INT32 nAction, INT32 *pnMin)
 
 	SCAN_VAR(m_channel_frequency);
 
+	m_stream.scan(nAction); // the dma counters / end flags are clocked by the stream
+
 	if (nAction & ACB_WRITE) {
 		reset_sound_cache();
 		cache_cvsd(0);

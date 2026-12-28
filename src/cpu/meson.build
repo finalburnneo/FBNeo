@@ -58,6 +58,7 @@ all_cpu = {
     'tms32031': {'desc': 'TI TMS32031 DSP', 'sources': ['tms32031/tms32031.cpp'], 'inc': ['tms32031']},
     'tms34010': {'desc': 'TI TMS34010 GSP', 'sources': ['tms34/tms34010.cpp', 'tms34_intf.cpp'], 'inc': ['tms34']},
     'tms57002': {'desc': 'TI TMS57002 audio DSP', 'sources': ['tms57002/tms57002.cpp', 'tms57002/tms57kdec.cpp'], 'inc': ['tms57002']},
+    'tms9900': {'desc': 'TI TMS9900 / TMS9980A / TMS9995', 'sources': ['tms9900/tms9900.cpp'], 'inc': ['tms9900']},
     'upd7725': {'desc': 'NEC uPD7725 DSP', 'sources': ['upd7725/upd7725.cpp'], 'inc': ['upd7725']},
     'upd7810': {'desc': 'NEC uPD7810', 'sources': ['upd7810/upd7810.cpp'], 'inc': ['upd7810']},
     'z8000': {'desc': 'Zilog Z8000 / Z8002', 'sources': ['z8000/z8000.cpp'], 'inc': ['z8000']},

@@ -9,6 +9,7 @@
 #include <QWindow>
 
 #include <QImage>
+#include <QIcon>
 #include "burner.h"
 #include "scrn_qt.h"
 #include "version.h"
@@ -189,6 +190,30 @@ extern TCHAR szPlaceHolder[MAX_PATH];
 extern bool uiOwnerDrawActive;
 extern UINT32 nUiColorTheme;
 unsigned int nQtSplashBorderColour = 0;
+QIcon QtAppIcon()
+{
+	QImage Image;
+	Image.loadFromData(app_ico, app_ico_size, "ICO");
+	return Image.isNull() ? QIcon() : QIcon(QPixmap::fromImage(Image));
+}
+
+QPixmap QtCDImageIcon(INT32 nIcon, INT32 nSize)
+{
+	QImage Image;
+	if (nIcon == 0) {
+		Image.loadFromData(cd_cue_ico, cd_cue_ico_size, "ICO");
+	} else if (nIcon == 1) {
+		Image.loadFromData(cd_chd_ico, cd_chd_ico_size, "ICO");
+	}
+	if (Image.isNull()) {
+		return QPixmap();
+	}
+	if (Image.width() != nSize || Image.height() != nSize) {
+		Image = Image.scaled(nSize, nSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+	}
+	return QPixmap::fromImage(Image);
+}
+
 bool QtSplashImage(UINT8** ppRGB, INT32* pnWidth, INT32* pnHeight)
 {
 	QImage Image;

@@ -4,6 +4,8 @@ INT32 MediaInit()
 {
 	if (ScrnInit()) {
 		bprintf(PRINT_ERROR, _T("*** Couldn't create the game window.\n"));
+		FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_UI_WINDOW));
+		FBAPopupDisplay(PUF_TYPE_ERROR);
 		return 1;
 	}
 
@@ -45,6 +47,8 @@ INT32 MediaInit()
 
 		if (!bVidOkay) {
 			bprintf(PRINT_ERROR, _T("*** Couldn't initialise the video output (%s).\n"), VidGetModuleName());
+			FBAPopupAddText(PUF_TEXT_DEFAULT, MAKEINTRESOURCE(IDS_ERR_UI_VID_MODULE), VidGetModuleName());
+			FBAPopupDisplay(PUF_TYPE_ERROR);
 		}
 
 		if (bVidOkay && ((bRunPause && bAltPause) || !bDrvOkay)) {

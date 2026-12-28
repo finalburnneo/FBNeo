@@ -896,6 +896,11 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 			return 0;
 		}
 
+		if (Id == IDC_INPD_MACROS && Notify == BN_CLICKED) {
+			MacroRecDlgCreate();
+			return 0;
+		}
+
 		if (Id == IDC_INPD_SAVE_AS_PRESET && Notify == BN_CLICKED) {
 			SaveHardwarePreset();
 			return 0;

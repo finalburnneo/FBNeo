@@ -171,6 +171,9 @@ static int GetInput(bool bCopy)
 
 	// Update Input Set dialog
 	InpsUpdate();
+
+	// Update the input macro editor (playhead, live inputs, hotkey capture)
+	MacroRecDlgUpdate();
 	return 0;
 }
 
@@ -585,6 +588,7 @@ int RunFrame(int bDraw, int bPause)
 				}
 			} else {
 				GetInput(true);					// Update inputs
+				MacroRecFrame();				// Input macros: hotkeys, playback, recording
 			}
 		}
 
@@ -1130,6 +1134,10 @@ int RunMessageLoop()
 				if (Msg.message == (WM_APP + 0)) {										// Restart video
 					bRestartVideo = 1;
 					break;
+				}
+
+				if (MacroRecCaptureMessage(&Msg)) {										// Macro editor is waiting for a hotkey
+					continue;
 				}
 
 				if (bKeyboardGrab && !bDrvOkay) {										// game was closed: give the keyboard back

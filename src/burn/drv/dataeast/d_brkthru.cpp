@@ -121,12 +121,65 @@ static struct BurnDIPInfo BrkthruDIPList[]=
 	{0x01, 0x01, 0x0c, 0x0c, "20000/30000 Points"	},
 	{0x01, 0x01, 0x0c, 0x08, "20000/40000 Points"	},
 
+	{0   , 0xfe, 0   ,    2, "Service Mode"	},
+	{0x01, 0x01, 0x10, 0x00, "On"			},
+	{0x01, 0x01, 0x10, 0x10, "Off"			},
+};
+
+STDDIPINFO(Brkthru)
+
+static struct BurnDIPInfo BrkthruuDIPList[]=
+{
+	DIP_OFFSET(0x12)
+	{0x00, 0xff, 0xff, 0x3f, NULL			},
+	{0x01, 0xff, 0xff, 0x1f, NULL			},
+
+	{0   , 0xfe, 0   ,    4, "Coin A"		},
+	{0x00, 0x01, 0x03, 0x00, "2 Coins 1 Credits"	},
+	{0x00, 0x01, 0x03, 0x03, "1 Coin  1 Credits"	},
+	{0x00, 0x01, 0x03, 0x02, "1 Coin  2 Credits"	},
+	{0x00, 0x01, 0x03, 0x01, "1 Coin  3 Credits"	},
+
+	{0   , 0xfe, 0   ,    4, "Coin B"		},
+	{0x00, 0x01, 0x0c, 0x00, "2 Coins 1 Credits"	},
+	{0x00, 0x01, 0x0c, 0x0c, "1 Coin  1 Credits"	},
+	{0x00, 0x01, 0x0c, 0x08, "1 Coin  2 Credits"	},
+	{0x00, 0x01, 0x0c, 0x04, "1 Coin  3 Credits"	},
+
+	{0   , 0xfe, 0   ,    2, "Enemy Vehicles"	},
+	{0x00, 0x01, 0x10, 0x10, "Slow"			},
+	{0x00, 0x01, 0x10, 0x00, "Fast"			},
+
+	{0   , 0xfe, 0   ,    2, "Enemy Bullets"	},
+	{0x00, 0x01, 0x20, 0x20, "Slow"			},
+	{0x00, 0x01, 0x20, 0x00, "Fast"			},
+
+	{0   , 0xfe, 0   ,    2, "Control Panel"	},
+	{0x00, 0x01, 0x40, 0x40, "1 Player"		},
+	{0x00, 0x01, 0x40, 0x00, "2 Players"		},
+
+	{0   , 0xfe, 0   ,    2, "Cabinet"		},
+	{0x00, 0x01, 0x80, 0x00, "Upright"		},
+	{0x00, 0x01, 0x80, 0x80, "Cocktail"		},
+
+	{0   , 0xfe, 0   ,    4, "Lives"		},
+	{0x01, 0x01, 0x03, 0x02, "2"			},
+	{0x01, 0x01, 0x03, 0x03, "3"			},
+	{0x01, 0x01, 0x03, 0x01, "5"			},
+	{0x01, 0x01, 0x03, 0x00, "99 (Cheat)"		},
+
+	{0   , 0xfe, 0   ,    4, "Bonus Life"		},
+	{0x01, 0x01, 0x0c, 0x00, "20000 Points Only"	},
+	{0x01, 0x01, 0x0c, 0x04, "10000/20000 Points"	},
+	{0x01, 0x01, 0x0c, 0x0c, "20000/30000 Points"	},
+	{0x01, 0x01, 0x0c, 0x08, "20000/40000 Points"	},
+
 	{0   , 0xfe, 0   ,    2, "Allow Continue"	},
 	{0x01, 0x01, 0x10, 0x00, "No"			},
 	{0x01, 0x01, 0x10, 0x10, "Yes"			},
 };
 
-STDDIPINFO(Brkthru)
+STDDIPINFO(Brkthruu)
 
 
 static struct BurnDIPInfo BrkthrujDIPList[]=
@@ -718,7 +771,7 @@ static INT32 DrvFrame()
 static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 {
 	struct BurnArea ba;
-	
+
 	if (pnMin != NULL) {
 		*pnMin = 0x029706;
 	}
@@ -829,7 +882,7 @@ struct BurnDriver BurnDrvBrkthruu = {
 	"Break Thru (US)\0", NULL, "Data East USA", "Miscellaneous",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HISCORE_SUPPORTED, 2, HARDWARE_PREFIX_DATAEAST, GBF_HORSHOOT, 0,
-	NULL, brkthruuRomInfo, brkthruuRomName, NULL, NULL, NULL, NULL, BrkthruInputInfo, BrkthruDIPInfo,
+	NULL, brkthruuRomInfo, brkthruuRomName, NULL, NULL, NULL, NULL, BrkthruInputInfo, BrkthruuDIPInfo,
 	DrvInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0x100,
 	240, 240, 4, 3
 };

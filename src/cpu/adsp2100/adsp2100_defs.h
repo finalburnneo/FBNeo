@@ -200,6 +200,13 @@ typedef struct ADSP2100STATE
     UINT16		pmovlay;
     UINT16		dmovlay;
     UINT8		bdma_latch;
+
+    /* idle lasts until an interrupt, otherwise only until the end of the slice */
+    int			idle_until_irq;
+
+    /* SPORT1 is used as a serial port, its interrupts are always latched then */
+    int			sport1_serial;
+
     int			mstat_mask;
     int			imask_mask;
 

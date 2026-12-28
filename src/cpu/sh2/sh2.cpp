@@ -192,9 +192,17 @@ typedef struct
 	int dreq[2];
 	int dreq_pulse[2];
 	UINT32 wdt_csr, wdt_cnt, wdt_base, wdt_next;
+	UINT32 wdt_ovf_unread;	// OVF set since WTCSR was last read: writing 0 doesn't clear it
+	UINT32 frt_unread;		// FTCSR flags set since FTCSR was last read: writing 0 doesn't clear them
 
 	// serial interface status / receive data (only with Sh2SetSciLink())
 	UINT8 sci_ssr, sci_rdr;
+
+	UINT16 last_op;			// last instruction run: an interrupt waits after some (sh2_irq_inhibit)
+
+	// external interrupt vector (ICR.VECMD = 1), autovector when NULL
+	int (*irq_vector_cb)(int line);
+	INT32 is_slave; // BCR1.MASTER, the MD5 pin
 
 	// idle loop detection, see sh2_idle_check()
 	SH2IDLE idle[SH2_IDLE_SLOTS];
@@ -207,6 +215,7 @@ typedef struct
 } SH2EXT;
 
 static SH2EXT * pSh2Ext;
+static INT32 sh2_in_exception = 0; // inside an external vector callback
 static SH2EXT * Sh2Ext = NULL;
 static int nSh2Count = 0;
 static int sci_link = 0; // the serial interfaces of cpu 0 and 1 are wired together (32x)
@@ -241,7 +250,7 @@ cpu_core_config Sh2Config =
 	Sh2Scan,
 	Sh2Exit,
 	0xffffffff,
-	0
+	1 // big endian
 };
 
 /* SH-2 Memory Map:
@@ -636,6 +645,7 @@ void Sh2Reset(unsigned int pc, unsigned r15)
 
 	pSh2Ext->sci_ssr = 0x84; // TDRE, TEND
 	pSh2Ext->sci_rdr = 0;
+	pSh2Ext->last_op = 0;
 }
 
 //----------------------------------------------------------------
@@ -848,7 +858,14 @@ SH2_INLINE void sh2_exception(/*const char *message,*/ int irqline)
 		}
 		else
 		{
-			if(sh2->m[0x38] & 0x00010000)
+			if((sh2->m[0x38] & 0x00010000) && pSh2Ext->irq_vector_cb)
+			{
+				// external vector (ICR.VECMD), the device may change its irq lines meanwhile
+				sh2_in_exception = 1;
+				vector = pSh2Ext->irq_vector_cb(irqline) & 0x7f;
+				sh2_in_exception = 0;
+			}
+			else if(sh2->m[0x38] & 0x00010000)
 			{
 				//vector = sh2->irq_callback(irqline);
 				//LOG(("SH-2 #%d exception #%d (external vector: $%x) after [%s]\n", cpu_getactivecpu(), irqline, vector, message));
@@ -911,6 +928,7 @@ do {											\
 	if (sh2->pending_irq & (1 << 14)) irq = 14;	\
 	if (sh2->pending_irq & (1 << 15)) irq = 15;	\
 	if ((sh2->internal_irq_level != -1) && (sh2->internal_irq_level > irq)) irq = sh2->internal_irq_level; \
+	if (sh2->pending_irq & (1 << 16)) irq = 16;	\
 	if (irq >= 0)								\
 		sh2_exception(/*message,*/irq); 			\
 } while(0)
@@ -1578,6 +1596,8 @@ SH2_INLINE void JMP(UINT32 m)
 {
 	sh2->delay = sh2->pc;
 	sh2->pc = sh2->ea = sh2->r[m];
+	sh2->sh2_icount--;
+	sh2->sh2_total_cycles += 1;
 }
 
 /*  JSR     @Rm */
@@ -2297,8 +2317,11 @@ SH2_INLINE void SHLR16(UINT32 n)
 }
 
 /*  SLEEP */
+static void sh2_standby();
+
 SH2_INLINE void SLEEP(void)
 {
+	if (sh2->m[0x24] & 0x800000) sh2_standby(); // SBYCR.SBY
 	sh2->pc -= 2;
 	sh2->sh2_icount -= 2;
 	sh2->sh2_total_cycles += 2;
@@ -3173,6 +3196,15 @@ static void sh2_recalc_irq(void)
 		}
 	}
 
+	// division unit overflow
+	if ((sh2->m[0x42] & 3) == 3) {
+		level = (sh2->m[0x38] >> 12) & 15;
+		if (level > irq) {
+			irq = level;
+			vector = sh2->m[0x43] & 0x7f;
+		}
+	}
+
 	// DMA irqs
 	if((sh2->m[0x63] & 6) == 6) {
 		level = (sh2->m[0x38] >> 8) & 15;
@@ -3243,6 +3275,29 @@ static void sh2_sci_transmit()
 	sh2 = &cur->sh2;
 }
 
+// software standby initializes the free-running timer, the dma channel controls and part of the watchdog
+// (SH7604 manual table 14.3): a capture flag left set must not come back as an interrupt afterwards
+static void sh2_standby()
+{
+	if (!(sh2->m[4] | (sh2->m[5] & 0xffff) | sh2->m[0x63] | sh2->m[0x67] | sh2->m[0x6c])) return;
+
+	sh2_timer_resync();
+	sh2->m[4] = 0;
+	sh2->m[5] = 0xffff0000;
+	sh2->m[6] = 0;
+	sh2->frc = 0;
+	sh2->ocra = sh2->ocrb = 0xffff;
+	sh2->icr = 0;
+	pSh2Ext->frt_unread = 0;
+	sh2_timer_activate();
+
+	sh2->m[0x63] = 0;
+	sh2->m[0x67] = 0;
+	sh2->m[0x6c] = 0;
+	pSh2Ext->wdt_csr = (pSh2Ext->wdt_csr & 0x07) | 0x18;
+	sh2_recalc_irq();
+}
+
 static void sh2_wdt_sync()
 {
 	static const UINT32 wdt_div[8] = { 2, 64, 128, 256, 512, 1024, 4096, 8192 };
@@ -3258,11 +3313,18 @@ static void sh2_wdt_sync()
 	pSh2Ext->wdt_base += ticks * div;
 
 	if (pSh2Ext->wdt_cnt + ticks > 0xff) {
+		if (~pSh2Ext->wdt_csr & 0x80) pSh2Ext->wdt_ovf_unread = 0x80;
 		pSh2Ext->wdt_csr |= 0x80;
 		sh2_recalc_irq();
 	}
 	pSh2Ext->wdt_cnt = (pSh2Ext->wdt_cnt + ticks) & 0xff;
 	pSh2Ext->wdt_next = pSh2Ext->wdt_base + (0x100 - pSh2Ext->wdt_cnt) * div;
+}
+
+static void sh2_frt_flag(UINT32 f)
+{
+	pSh2Ext->frt_unread |= f & ~sh2->m[4];
+	sh2->m[4] |= f;
 }
 
 static void sh2_timer_callback()
@@ -3276,14 +3338,14 @@ static void sh2_timer_callback()
 	frc = sh2->frc;
 
 	if(frc == sh2->ocrb)
-		sh2->m[4] |= OCFB;
+		sh2_frt_flag(OCFB);
 
 	if(frc == 0x0000)
-		sh2->m[4] |= OVF;
+		sh2_frt_flag(OVF);
 
 	if(frc == sh2->ocra)
 	{
-		sh2->m[4] |= OCFA;
+		sh2_frt_flag(OCFA);
 
 		if(sh2->m[4] & 0x010000)
 			sh2->frc = 0;
@@ -3341,6 +3403,37 @@ static void sh2_dmac_unit(int dma)
 	}
 }
 
+// overflow: the quotient is the maximum value if positive, the minimum if negative (SH7604 manual 10.3.3).
+// the partial results left when the interrupt is enabled aren't emulated.
+static void sh2_div_overflow(INT32 negative)
+{
+	sh2->m[0x42] |= 1;
+	sh2->m[0x44] = 0x7fffffff;
+	sh2->m[0x45] = negative ? 0x80000000 : 0x7fffffff;
+	sh2_recalc_irq();
+}
+
+static void sh2_div64()
+{
+	INT32 divisor = (INT32)sh2->m[0x40];
+	INT64 dividend = (INT64)(((UINT64)sh2->m[0x44] << 32) | sh2->m[0x45]);
+	INT32 neg = ((INT32)(sh2->m[0x44] ^ (UINT32)divisor)) < 0;
+
+	// the second case doesn't fit in 64 bits, the host cpu would fault
+	if (divisor == 0 || ((UINT64)dividend == ((UINT64)1 << 63) && divisor == -1)) {
+		sh2_div_overflow(neg);
+		return;
+	}
+
+	INT64 q = dividend / divisor;
+	if (q != (INT32)q) {
+		sh2_div_overflow(neg);
+		return;
+	}
+	sh2->m[0x44] = (UINT32)(dividend % divisor);
+	sh2->m[0x45] = (UINT32)q;
+}
+
 static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 {
 	UINT32 old = sh2->m[offset];
@@ -3375,7 +3468,10 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		if((mem_mask & 0x00ffffff) != 0xffffff)
 			sh2_timer_resync();
 		//bprintf(0, _T("SH2: TIER write %04x @ %04x\n"), data >> 16, mem_mask>>16);
-		sh2->m[4] = (sh2->m[4] & ~(ICF|OCFA|OCFB|OVF)) | (old & sh2->m[4] & (ICF|OCFA|OCFB|OVF));
+		// a flag is cleared by writing 0 after it was read as 1 (SH7604 manual 11.2.4): one set in
+		// between survives (daytona: the slave's input capture lands inside an ocfa handler's
+		// read-modify-write of FTCSR)
+		sh2->m[4] = (sh2->m[4] & ~(ICF|OCFA|OCFB|OVF)) | (old & (sh2->m[4] | pSh2Ext->frt_unread) & (ICF|OCFA|OCFB|OVF));
 		COMBINE_DATA(&sh2->frc);
 		if((mem_mask & 0x00ffffff) != 0xffffff)
 			sh2_timer_activate();
@@ -3411,7 +3507,9 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 			UINT32 w = (data >> 16) & 0xffff;
 			sh2_wdt_sync();
 			if ((w >> 8) == 0xa5) {
-				pSh2Ext->wdt_csr = (pSh2Ext->wdt_csr & w & 0x80) | (w & 0x67) | 0x18; // OVF can only be cleared
+				// OVF is cleared by reading it as 1, then writing 0 (SH7604 manual 12.2.2)
+				pSh2Ext->wdt_csr = (pSh2Ext->wdt_csr & (pSh2Ext->wdt_ovf_unread | w) & 0x80) | (w & 0x67) | 0x18;
+				if (~w & 0x20) pSh2Ext->wdt_cnt = 0; // TME = 0: the counter is cleared
 				pSh2Ext->wdt_base = sh2_GetTotalCycles();
 				sh2_wdt_sync();
 				sh2_recalc_irq();
@@ -3436,27 +3534,23 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		// Division box
 	case 0x40: // DVSR
 		break;
-	case 0x41: // DVDNT
+	case 0x41: // DVDNT: 32/32 division
 		{
 			INT32 a = sh2->m[0x41];
 			INT32 b = sh2->m[0x40];
-//			LOG(("SH2 #%d div+mod %d/%d\n", cpu_getactivecpu(), a, b));
-			if (b)
-			{
+			if (b == 0) {
+				sh2_div_overflow(a < 0);
+			} else if (a == (INT32)0x80000000 && b == -1) {
+				sh2_div_overflow(0); // the host cpu would fault
+			} else {
 				sh2->m[0x45] = a / b;
 				sh2->m[0x44] = a % b;
-			}
-			else
-			{
-				sh2->m[0x42] |= 0x00010000;
-				sh2->m[0x45] = 0x7fffffff;
-				sh2->m[0x44] = 0x7fffffff;
-				sh2_recalc_irq();
 			}
 			break;
 		}
 	case 0x42: // DVCR
-		sh2->m[0x42] = (sh2->m[0x42] & ~0x00001000) | (old & sh2->m[0x42] & 0x00010000);
+		// OVF (bit 0) can only be cleared, OVFIE is bit 1 (manual 10.2.3)
+		sh2->m[0x42] = (sh2->m[0x42] & 2) | (old & sh2->m[0x42] & 1);
 		sh2_recalc_irq();
 		break;
 	case 0x43: // VCRDIV
@@ -3464,36 +3558,9 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x44: // DVDNTH
 		break;
-	case 0x45: // DVDNTL
-		{
-			INT64 a = sh2->m[0x45] | ((UINT64)(sh2->m[0x44]) << 32);
-			INT64 b = (INT32)sh2->m[0x40];
-//			LOG(("SH2 #%d div+mod %lld/%lld\n", cpu_getactivecpu(), a, b));
-			if (b)
-			{
-				INT64 q = a / b;
-				if (q != (INT32)q)
-				{
-					sh2->m[0x42] |= 0x00010000;
-					sh2->m[0x45] = 0x7fffffff;
-					sh2->m[0x44] = 0x7fffffff;
-					sh2_recalc_irq();
-				}
-				else
-				{
-					sh2->m[0x45] = q;
-					sh2->m[0x44] = a % b;
-				}
-			}
-			else
-			{
-				sh2->m[0x42] |= 0x00010000;
-				sh2->m[0x45] = 0x7fffffff;
-				sh2->m[0x44] = 0x7fffffff;
-				sh2_recalc_irq();
-			}
-			break;
-		}
+	case 0x45: // DVDNTL: 64/32 division
+		sh2_div64();
+		break;
 
 		// DMA controller
 	case 0x60: // SAR0
@@ -3504,6 +3571,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x63: // CHCR0
 		sh2->m[0x63] = (sh2->m[0x63] & ~2) | (old & sh2->m[0x63] & 2);
+		sh2_recalc_irq();
 		break;
 	case 0x64: // SAR1
 	case 0x65: // DAR1
@@ -3513,6 +3581,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x67: // CHCR1
 		sh2->m[0x67] = (sh2->m[0x67] & ~2) | (old & sh2->m[0x67] & 2);
+		sh2_recalc_irq();
 		break;
 	case 0x68: // VCRDMA0
 	case 0x6a: // VCRDMA1
@@ -3538,7 +3607,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 	}
 }
 
-static UINT32 sh2_internal_r(UINT32 offset, UINT32 /*mem_mask*/)
+static UINT32 sh2_internal_r(UINT32 offset, UINT32 mask)
 {
 	pSh2Ext->slow = 1;
 	//  logerror("sh2_internal_r:  Read %08x (%x) @ %08x\n", 0xfffffe00+offset*4, offset, mem_mask);
@@ -3552,6 +3621,7 @@ static UINT32 sh2_internal_r(UINT32 offset, UINT32 /*mem_mask*/)
 
 	case 0x04: // TIER, FTCSR, FRC
 		sh2_timer_resync();
+		if ((mask & 0x00ff0000) == 0) pSh2Ext->frt_unread = 0;
 		return (sh2->m[4] & 0xffff0000) | sh2->frc;
 	case 0x05: // OCRx, TCR, TOCR
 		if(sh2->m[5] & 0x10)
@@ -3566,7 +3636,7 @@ static UINT32 sh2_internal_r(UINT32 offset, UINT32 /*mem_mask*/)
 		return (sh2->m[0x38] & 0x7fffffff) | 0x80000000;
 
 	case 0x78: // BCR1
-		return /*(m_is_slave ? 0x00008000 : 0)*/ 0 | (sh2->m[0x78] & 0x7fff);
+		return (pSh2Ext->is_slave ? 0x00008000 : 0) | (sh2->m[0x78] & 0x7fff);
 		//return 0;
 
 	case 0x41: // dvdntl mirrors
@@ -3578,12 +3648,28 @@ static UINT32 sh2_internal_r(UINT32 offset, UINT32 /*mem_mask*/)
 
 	case 0x20: // WTCSR, WTCNT, RSTCSR
 		sh2_wdt_sync();
+		if ((mask & 0xff000000) == 0) pSh2Ext->wdt_ovf_unread = 0;
 		return (pSh2Ext->wdt_csr << 24) | (pSh2Ext->wdt_cnt << 16) | 0x1f;
 	}
 	return sh2->m[offset];
 }
 
 // -------------------------------------------------------
+
+// no interrupt is taken right after LDC, LDC.L, LDS, LDS.L, STC, STC.L, STS or STS.L: the next instruction
+// runs first (SH-1/SH-2 programming manual, interrupt disabled instructions)
+static inline INT32 sh2_irq_inhibit(UINT16 op)
+{
+	if ((op & 0xf000) == 0x0000) {
+		UINT32 lo = op & 0xf0ff;
+		return lo == 0x0002 || lo == 0x0012 || lo == 0x0022 || lo == 0x000a || lo == 0x001a || lo == 0x002a;
+	}
+	if ((op & 0xf000) == 0x4000 && ((op >> 4) & 0xf) <= 2) {
+		UINT32 l = op & 0xf;
+		return l == 0x2 || l == 0x3 || l == 0x6 || l == 0x7 || l == 0xa || l == 0xe;
+	}
+	return 0;
+}
 
 static inline int sh2_is_branch(UINT16 op)
 {
@@ -3791,6 +3877,7 @@ int Sh2Run(int cycles)
 	for (;;)
 	{
 		if (pSh2Ext->slow && pSh2Ext->suspend) {
+			pSh2Ext->last_op = 0;
 			if (!sh2->test_irq) {
 				INT32 skip = sh2_suspend_skip();
 				if (skip > 0) {
@@ -3815,6 +3902,7 @@ int Sh2Run(int cycles)
 			}
 
 			sh2->ppc = sh2->pc;
+			pSh2Ext->last_op = opcode;
 
 			if (in_slot && sh2_is_branch(opcode)) {
 				// the delayed branch target is saved, the handler returns there
@@ -3980,7 +4068,7 @@ int Sh2Run(int cycles)
 			}
 		}
 
-		if(sh2->test_irq && !sh2->delay)
+		if(sh2->test_irq && !sh2->delay && !sh2_irq_inhibit(pSh2Ext->last_op))
 		{
 			CHECK_PENDING_IRQ(/*"mame_sh2_execute"*/);
 			sh2->test_irq = 0;
@@ -4050,7 +4138,7 @@ static void Sh2SetIRQLine_Internal(const int line, int state)
 		sh2->pending_irq |= 1 << line;
 		sh2->irq_line_hold[line] = hold;
 
-		if(sh2->delay) {
+		if(sh2->delay || sh2_in_exception || sh2_irq_inhibit(pSh2Ext->last_op)) {
 			sh2->test_irq = 1;
 			pSh2Ext->slow = 1;
 		} else
@@ -4099,6 +4187,60 @@ void Sh2PulseDreq(int i, int channel)
 {
 	Sh2Ext[i].dreq_pulse[channel] = 1;
 	Sh2Ext[i].slow = 1;
+}
+
+// FTI edge: FRC is copied to ICR and ICF is set
+static void sh2_frt_capture()
+{
+	sh2_timer_resync();
+	sh2->icr = sh2->frc;
+	sh2_frt_flag(ICF);
+	sh2_recalc_irq();
+
+	if (sh2->m[4] & 0x80000000) // TIER.ICIE
+		pSh2Ext->suspend = 0;
+}
+
+static void sh2_frt_input(int i, int state, int pulse)
+{
+	SH2EXT *cur = pSh2Ext;
+	pSh2Ext = Sh2Ext + i;
+	sh2 = &pSh2Ext->sh2;
+
+	if (pulse) {
+		// a pulse holds both edges, whatever TCR.IEDG selects
+		sh2_frt_capture();
+	} else {
+		state = state ? 1 : 0;
+		if (sh2->frt_input != state) {
+			sh2->frt_input = state;
+			if (state == (INT32)((sh2->m[5] >> 15) & 1)) // TCR.IEDG: 0 falling, 1 rising
+				sh2_frt_capture();
+		}
+	}
+
+	pSh2Ext = cur;
+	sh2 = (cur) ? &cur->sh2 : NULL;
+}
+
+void Sh2SetFTI(int i, int state)
+{
+	sh2_frt_input(i, state, 0);
+}
+
+void Sh2PulseFTI(int i)
+{
+	sh2_frt_input(i, 0, 1);
+}
+
+void Sh2SetSlaveMode(int i, int slave)
+{
+	Sh2Ext[i].is_slave = slave;
+}
+
+void Sh2SetIRQVectorCallback(int i, int (*cb)(int line))
+{
+	Sh2Ext[i].irq_vector_cb = cb;
 }
 
 void Sh2SetSciLink(int link)
@@ -4233,6 +4375,9 @@ int Sh2Scan(int nAction)
 			SCAN_VAR (Sh2Ext[i].wdt_cnt);
 			SCAN_VAR (Sh2Ext[i].wdt_base);
 			SCAN_VAR (Sh2Ext[i].wdt_next);
+			SCAN_VAR (Sh2Ext[i].wdt_ovf_unread);
+			SCAN_VAR (Sh2Ext[i].frt_unread);
+			SCAN_VAR (Sh2Ext[i].last_op);
 			SCAN_VAR (Sh2Ext[i].sci_ssr);
 			SCAN_VAR (Sh2Ext[i].sci_rdr);
 

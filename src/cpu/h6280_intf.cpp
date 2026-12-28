@@ -28,6 +28,9 @@ struct h6280_handler
 static struct h6280_handler sHandler[MAX_H6280];
 static struct h6280_handler *sPointer;
 
+static UINT8 h6280CheatReadLogical(UINT32 address);
+static void h6280CheatWriteLogical(UINT32 address, UINT8 data);
+
 INT32 nh6280CpuCount = 0;
 INT32 nh6280CpuActive = -1;
 
@@ -144,6 +147,16 @@ void h6280SetReadHandler(UINT8 (*read)(UINT32))
 #endif
 
 	sPointer->h6280Read = read;
+}
+
+static UINT8 h6280CheatReadLogical(UINT32 address)
+{
+	return h6280Read(h6280_logical_to_physical(address));
+}
+
+static void h6280CheatWriteLogical(UINT32 address, UINT8 data)
+{
+	h6280_write_rom(h6280_logical_to_physical(address), data);
 }
 
 void h6280_write_rom(UINT32 address, UINT8 data)
@@ -298,6 +311,7 @@ void h6280Init(INT32 nCpu)
 	h6280SetVDCPenalty(1); // default on
 
 	CpuCheatRegister(nCpu, &H6280Config);
+	CpuCheatSetLogical(CHEAT_CPU_LAST, h6280CheatReadLogical, h6280CheatWriteLogical);	// read / write are physical (21-bit)
 }
 
 void h6280Exit()

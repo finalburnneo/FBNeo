@@ -104,6 +104,25 @@ extern bool bStreetFighterLayout;
 extern bool bLeftAltkeyMapped;
 extern bool bResetDrv;
 
+#define MAX_INPUT_PLAYERS (10)
+
+// player (1-based) of an input name or info ("P1 ...", "p10 ..."), 0 if none, pnLen: length of the "P1" / "P10" part
+template <class T> static inline INT32 InputNameToPlayer(const T* szName, INT32* pnLen = NULL)
+{
+	INT32 nPlayer = 0, nLen = 0;
+	if ((szName[0] == 'P' || szName[0] == 'p') && szName[1] >= '1' && szName[1] <= '9') {
+		nPlayer = szName[1] - '0';
+		nLen = 2;
+		if (szName[2] >= '0' && szName[2] <= '9' && szName[3] == ' ') {
+			nPlayer = nPlayer * 10 + szName[2] - '0';
+			nLen = 3;
+		}
+		if (nPlayer > MAX_INPUT_PLAYERS) nPlayer = nLen = 0;
+	}
+	if (pnLen) *pnLen = nLen;
+	return nPlayer;
+}
+
 INT32 GameInpInit();
 INT32 GameInpExit();
 TCHAR* InputCodeDesc(INT32 c);
@@ -145,8 +164,8 @@ void GetHistoryDatHardwareToken(char *to_string);
 extern INT32 nAutoFireRate;
 
 // Player Default Controls
-extern INT32 nPlayerDefaultControls[8];
-extern TCHAR szPlayerDefaultIni[5][MAX_PATH];
+extern INT32 nPlayerDefaultControls[MAX_INPUT_PLAYERS];
+extern TCHAR szPlayerDefaultIni[MAX_INPUT_PLAYERS][MAX_PATH];
 
 // mappable System Macros for the Input Dialogue
 extern UINT8 macroSystemPause;
@@ -191,7 +210,7 @@ INT32 GamcPlayer(struct GameInp* pgi, char* szi, INT32 nPlayer, INT32 nDevice);
 INT32 GamcPlayerHotRod(struct GameInp* pgi, char* szi, INT32 nPlayer, INT32 nFlags, INT32 nSlide);
 
 // misc.cpp
-#define QUOTE_MAX (128)															// Maximum length of "quoted strings"
+#define QUOTE_MAX (256)															// Maximum length of "quoted strings"
 INT32 QuoteRead(TCHAR** ppszQuote, TCHAR** ppszEnd, TCHAR* pszSrc);					// Read a quoted string from szSrc and poINT32 to the end
 TCHAR* LabelCheck(TCHAR* s, TCHAR* pszLabel);
 

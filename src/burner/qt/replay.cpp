@@ -45,8 +45,8 @@ TCHAR szCurrentMovieFilename[MAX_PATH] = _T("");
 UINT32 nTotalFrames = 0;
 UINT32 nReplayCurrentFrame;
 
-extern INT32 nReplayExternalDataCount;
-extern UINT8 *ReplayExternalData;
+INT32 nReplayExternalDataCount = 0;
+UINT8 *ReplayExternalData = NULL;
 
 #define MOVIE_FLAG_FROM_POWERON			(1<<1)
 #define MOVIE_FLAG_WITH_NVRAM			(1<<2)
@@ -1318,9 +1318,8 @@ static INT32 RecordDialog()
 	QObject::connect(pReset, &QCheckBox::toggled, &Dlg, [pNvram](bool bOn) { pNvram->setEnabled(bOn); });
 	QObject::connect(pBrowse, &QPushButton::clicked, &Dlg, [&] {
 		const QString szStart = QDir(QStringLiteral("recordings")).absoluteFilePath(QString::fromUtf8(GetDrvName()) + QStringLiteral(".fr"));
-		QString szFile = QFileDialog::getSaveFileName(&Dlg, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_REPLAY_RECORD, true)), szStart, RecordingsFilter());
+		const QString szFile = QtGetSaveFileName(&Dlg, QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_REPLAY_RECORD, true)), szStart, RecordingsFilter(), QStringLiteral("fr"), true);
 		if (!szFile.isEmpty()) {
-			if (QFileInfo(szFile).suffix().isEmpty()) szFile += QStringLiteral(".fr");
 			pFilename->setText(szFile);
 		}
 	});

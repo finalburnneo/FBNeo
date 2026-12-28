@@ -213,6 +213,7 @@ int Mips3Init(int nType)
 	mips3_init(nType);
 
 	CpuCheatRegister(0, &Mips3Config);
+	CpuCheatSetPhysical(CHEAT_CPU_LAST, mips3_cheat_read8_physical, mips3_cheat_write8_physical);	// read / write go through the tlb
 
 	bMips3IntfInitted = 1;
 	return 0;

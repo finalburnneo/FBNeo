@@ -215,6 +215,33 @@ UINT8 ZetCheatRead(UINT32 a)
 	return ZetReadByte(a);
 }
 
+// MAME xml cheats: "ob@" is the opcode map (the decrypted code on kabuki etc), "pb@" the data the
+// game reads. ZetCheatWriteROM (the .ini cheats) patches the opcode / argument maps and data writes.
+static UINT8 ZetCheatReadOp(UINT32 a)
+{
+	return ZetReadOp(a & 0xffff);
+}
+
+static void ZetCheatWriteOp(UINT32 a, UINT8 d)
+{
+	UINT8* pr = ZetCPUContext[nOpenedCPU]->pZetMemMap[0x200 | ((a & 0xffff) >> 8)];
+	if (pr != NULL) pr[a & 0xff] = d;
+}
+
+static void ZetCheatWriteData(UINT32 a, UINT8 d)
+{
+	a &= 0xffff;
+
+	// ram, else rom (read-only memory: patch what the game reads), else the write handler
+	UINT8* pr = ZetCPUContext[nOpenedCPU]->pZetMemMap[0x100 | (a >> 8)];
+	if (pr == NULL) pr = ZetCPUContext[nOpenedCPU]->pZetMemMap[0x000 | (a >> 8)];
+	if (pr == NULL) {
+		ZetWriteByte(a, d);
+		return;
+	}
+	pr[a & 0xff] = d;
+}
+
 INT32 ZetInit(INT32 nCPU)
 {
 	DebugCPU_ZetInitted = 1;
@@ -258,6 +285,8 @@ INT32 ZetInit(INT32 nCPU)
 	nHasZet = nCPU+1;
 
 	CpuCheatRegister(nCPU, &ZetConfig);
+	CpuCheatSetOpcode(CHEAT_CPU_LAST, ZetCheatReadOp, ZetCheatWriteOp);
+	CpuCheatSetData(CHEAT_CPU_LAST, NULL, ZetCheatWriteData);
 
 	return 0;
 }

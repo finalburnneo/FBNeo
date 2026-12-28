@@ -56,6 +56,7 @@
     <ClCompile Include="..\..\src\burn\devices\8257dma.cpp" />
     <ClCompile Include="..\..\src\burn\devices\ad59mc07.cpp" />
     <ClCompile Include="..\..\src\burn\devices\alpha8201.cpp" />
+    <ClCompile Include="..\..\src\burn\devices\asic65.cpp" />
     <ClCompile Include="..\..\src\burn\devices\atariic.cpp" />
     <ClCompile Include="..\..\src\burn\devices\atarijsa.cpp" />
     <ClCompile Include="..\..\src\burn\devices\atarimo.cpp" />
@@ -84,6 +85,7 @@
     <ClCompile Include="..\..\src\burn\devices\kaneko_tmap.cpp" />
     <ClCompile Include="..\..\src\burn\devices\mathbox.cpp" />
     <ClCompile Include="..\..\src\burn\devices\mb87078.cpp" />
+    <ClCompile Include="..\..\src\burn\devices\mc68681.cpp" />
     <ClCompile Include="..\..\src\burn\devices\mc8123.cpp" />
     <ClCompile Include="..\..\src\burn\devices\mermaid.cpp" />
     <ClCompile Include="..\..\src\burn\devices\midcsd.cpp" />
@@ -105,6 +107,7 @@
     <ClCompile Include="..\..\src\burn\devices\qs1000.cpp" />
     <ClCompile Include="..\..\src\burn\devices\resnet.cpp" />
     <ClCompile Include="..\..\src\burn\devices\rtc9701.cpp" />
+    <ClCompile Include="..\..\src\burn\devices\s2636.cpp" />
     <ClCompile Include="..\..\src\burn\devices\seibucop.cpp" />
     <ClCompile Include="..\..\src\burn\devices\seibusnd.cpp" />
     <ClCompile Include="..\..\src\burn\devices\serflash.cpp" />
@@ -119,6 +122,7 @@
     <ClCompile Include="..\..\src\burn\devices\tms9928a.cpp" />
     <ClCompile Include="..\..\src\burn\devices\v3021.cpp" />
     <ClCompile Include="..\..\src\burn\devices\vdc.cpp" />
+    <ClCompile Include="..\..\src\burn\devices\via6522.cpp" />
     <ClCompile Include="..\..\src\burn\devices\watchdog.cpp" />
     <ClCompile Include="..\..\src\burn\devices\x2212.cpp" />
     <ClCompile Include="..\..\src\burn\devices\cxd1095.cpp" />
@@ -126,6 +130,9 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_akkaarrh.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_arcadecl.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarig1.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarig42.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarigt.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_atarigx2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarisy1.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atarisy2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_badlands.cpp" />
@@ -134,6 +141,7 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_eprom.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_gauntlet.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_klax.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_liberatr.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_marblmd2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_missile.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_offtwall.cpp" />
@@ -248,6 +256,7 @@
     <ClCompile Include="..\..\src\burn\drv\galaxian\gal_stars.cpp" />
     <ClCompile Include="..\..\src\burn\drv\gba\d_gba.cpp" />
     <ClCompile Include="..\..\src\burn\drv\gba\gba.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\irem\d_bkungfu.cpp" />
     <ClCompile Include="..\..\src\burn\drv\irem\d_m107.cpp" />
     <ClCompile Include="..\..\src\burn\drv\irem\d_m52.cpp" />
     <ClCompile Include="..\..\src\burn\drv\irem\d_m57.cpp" />
@@ -401,6 +410,7 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_alpha68k2.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ambush.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_amspdwy.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_apache3.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_arabian.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_argus.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_armedf.cpp" />
@@ -432,6 +442,7 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_carjmbre.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cbasebal.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ccastles.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cchasm.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cclimber.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_champbas.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cheekyms.cpp" />
@@ -444,6 +455,7 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_commando.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cop01.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_copsnrob.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_cvs.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_cybertnk.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_dacholer.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_darkmist.cpp" />
@@ -820,7 +832,7 @@
     <ClCompile Include="..\..\src\burn\drv\sega\genesis_vid.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5195.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5292.cpp" />
-    <ClCompile Include="..\..\src\burn\drv\sega\sega_315_5881.cpp" />
+    <ClCompile Include="..\..\src\burn\devices\sega_315_5881.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_dsb.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sega_speech.cpp" />
     <ClCompile Include="..\..\src\burn\drv\sega\sys16_fd1094.cpp" />
@@ -987,6 +999,7 @@
     <ClCompile Include="..\..\src\burn\snd\c140.cpp" />
     <ClCompile Include="..\..\src\burn\snd\c352.cpp" />
     <ClCompile Include="..\..\src\burn\snd\c6280.cpp" />
+    <ClCompile Include="..\..\src\burn\snd\cage.cpp" />
     <ClCompile Include="..\..\src\burn\snd\dac.cpp" />
     <ClCompile Include="..\..\src\burn\snd\digitalk.cpp" />
     <ClCompile Include="..\..\src\burn\snd\es5506.cpp" />
@@ -1057,7 +1070,6 @@
     <ClCompile Include="..\..\src\burner\conc.cpp" />
     <ClCompile Include="..\..\src\burner\cong.cpp" />
     <ClCompile Include="..\..\src\burner\dat.cpp" />
-    <ClCompile Include="..\..\src\burner\dynhuff.cpp" />
     <ClCompile Include="..\..\src\burner\gamc.cpp" />
     <ClCompile Include="..\..\src\burner\gami.cpp">
       <AdditionalOptions>/source-charset:utf-8 /execution-charset:.936</AdditionalOptions>
@@ -1099,6 +1111,7 @@
     <ClCompile Include="..\..\src\burner\win32\localise_download.cpp" />
     <ClCompile Include="..\..\src\burner\win32\localise_gamelist.cpp" />
     <ClCompile Include="..\..\src\burner\win32\luaconsole.cpp" />
+    <ClCompile Include="..\..\src\burner\win32\macrorec.cpp" />
     <ClCompile Include="..\..\src\burner\win32\main.cpp" />
     <ClCompile Include="..\..\src\burner\win32\mbtwc.cpp" />
     <ClCompile Include="..\..\src\burner\win32\media.cpp" />
@@ -1221,7 +1234,6 @@
     <ClCompile Include="..\..\src\cpu\z80\z80daisy.cpp" />
     <ClCompile Include="..\..\src\cpu\z80\z80pio.cpp" />
     <ClCompile Include="..\..\src\dep\kaillera\client\net.cpp" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\7zAlloc.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zArcIn.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zBuf.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zBuf2.c" />
@@ -1230,58 +1242,29 @@
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zDec.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zFile.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\7zStream.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Aes.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\AesOpt.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Alloc.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Bcj2.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Bcj2Enc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Blake2s.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Bra.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Bra86.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\BraIA64.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\BwtSort.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\CpuArch.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Delta.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\DllSecur.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\HuffEnc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\LzFind.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\LzFindMt.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\LzFindOpt.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Lzma2Dec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Lzma2DecMt.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Lzma2Enc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Lzma86Dec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Lzma86Enc.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\LzmaDec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\LzmaEnc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\LzmaLib.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Md5.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\MtCoder.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\MtDec.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd7.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd7aDec.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd7Dec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd7Enc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd8.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd8Dec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Ppmd8Enc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Sha1.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Sha1Opt.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Sha256.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Sha256Opt.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Sha3.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Sha512.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Sha512Opt.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\Sort.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\SwapBytes.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Threads.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Xxh64.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\Xz.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\XzCrc64.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\XzCrc64Opt.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\XzDec.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\XzEnc.c" />
-    <ClCompile Include="..\..\src\dep\libs\lib7z\XzIn.c" />
     <ClCompile Include="..\..\src\dep\libs\lib7z\ZstdDec.c" />
     <ClCompile Include="..\..\src\dep\libs\libchdr\libchdr_bitstream.c" />
     <ClCompile Include="..\..\src\dep\libs\libchdr\libchdr_cdrom.c" />
@@ -1324,7 +1307,6 @@
     <ClCompile Include="..\..\src\dep\libs\lua\ltable.c" />
     <ClCompile Include="..\..\src\dep\libs\lua\ltablib.c" />
     <ClCompile Include="..\..\src\dep\libs\lua\ltm.c" />
-    <ClCompile Include="..\..\src\dep\libs\lua\luac.c" />
     <ClCompile Include="..\..\src\dep\libs\lua\lundump.c" />
     <ClCompile Include="..\..\src\dep\libs\lua\lvm.c" />
     <ClCompile Include="..\..\src\dep\libs\lua\lzio.c" />
@@ -1562,6 +1544,7 @@ del %(Filename).exe
     <ClCompile Include="..\..\src\burn\burn_artwork.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_atari2600.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_tunhunt.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_videopin.cpp" />
     <ClCompile Include="..\..\src\burn\drv\konami\d_konamigx.cpp" />
     <ClCompile Include="..\..\src\burn\drv\megadrive\d_sega32x.cpp" />
     <ClCompile Include="..\..\src\burn\drv\megadrive\s32x.cpp" />
@@ -1587,6 +1570,7 @@ del %(Filename).exe
     <ClCompile Include="..\..\src\cpu\tms32031\tms32031.cpp" />
     <ClCompile Include="..\..\src\cpu\tms57002\tms57002.cpp" />
     <ClCompile Include="..\..\src\cpu\tms57002\tms57kdec.cpp" />
+    <ClCompile Include="..\..\src\cpu\tms9900\tms9900.cpp" />
     <ClCompile Include="..\..\src\cpu\xa\xa.cpp" />
     <ClCompile Include="..\..\src\cpu\xa\xa_ops.cpp" />
     <ClCompile Include="..\..\src\cpu\xa_intf.cpp" />

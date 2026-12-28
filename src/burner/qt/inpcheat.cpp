@@ -9,6 +9,10 @@
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QWindow>
+#include <QToolTip>
+#include <QHelpEvent>
+#include <QMoveEvent>
+#include <functional>
 #include <vector>
 
 #include "burner.h"
@@ -30,11 +34,44 @@ CheatInfo* CheatAt(INT32 nIndex)
 	return pCurrentCheat;
 }
 
+QString CheatComment(INT32 nItem)
+{
+	CheatInfo* pCheat = (nItem >= 0) ? CheatAt(nItem) : NULL;
+	if (pCheat == NULL || pCheat->pszComment == NULL || pCheat->pszComment[0] == 0) {
+		return QString();
+	}
+	return FromA(pCheat->pszComment);
+}
+
+QString CheatTipHtml(const QString& szText)
+{
+	return QStringLiteral("<qt>") + szText.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>")) + QStringLiteral("</qt>");
+}
+
+class CheatValueCombo : public QComboBox
+{
+public:
+	std::function<void()> OnPopup;
+
+	explicit CheatValueCombo(QWidget* pParent) : QComboBox(pParent) {}
+
+	void showPopup() override
+	{
+		if (OnPopup) {
+			OnPopup();
+		}
+		QComboBox::showPopup();
+	}
+};
+
 class CheatDialog : public QDialog
 {
 public:
 	QTreeWidget* pList = NULL;
-	QComboBox* pValue = NULL;
+	CheatValueCombo* pValue = NULL;
+	QLabel* pTip = NULL;
+	INT32 nTipItem = -1;
+	bool bListMaking = false;
 	std::vector<INT32> PrevCheatSettings;
 	INT32 nCurrentCheat = -1;
 	bool bOK = false;
@@ -59,7 +96,19 @@ public:
 		pList->setColumnWidth(1, 220);
 		pList->viewport()->installEventFilter(this);
 
-		pValue = new QComboBox(this);
+		pValue = new CheatValueCombo(this);
+		pValue->OnPopup = [this] { TipHide(); };
+
+		pTip = new QLabel(this, Qt::ToolTip | Qt::WindowTransparentForInput);
+		pTip->setForegroundRole(QPalette::ToolTipText);
+		pTip->setBackgroundRole(QPalette::ToolTipBase);
+		pTip->setAutoFillBackground(true);
+		pTip->setFrameStyle(QFrame::Box | QFrame::Plain);
+		pTip->setTextFormat(Qt::RichText);
+		pTip->setWordWrap(true);
+		pTip->setMargin(6);
+		pTip->setMaximumWidth(360);
+		pTip->hide();
 		QPushButton* pDefaults = new QPushButton(QStringLiteral("Defaults"), this);
 		QPushButton* pCancel = new QPushButton(QStringLiteral("Cancel"), this);
 		QPushButton* pOk = new QPushButton(QStringLiteral("OK"), this);
@@ -88,6 +137,11 @@ public:
 		resize(640, 560);
 
 		connect(pList, &QTreeWidget::itemSelectionChanged, this, [this] { Select(); });
+		connect(pList->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
+			if (!bListMaking) {
+				TipHide();
+			}
+		});
 		connect(pValue, QOverload<int>::of(&QComboBox::activated), this, [this](int nSel) {
 			if (nCurrentCheat >= 0 && nSel >= 0) {
 				CheatEnable(nCurrentCheat, nSel);
@@ -106,9 +160,62 @@ public:
 		connect(pCancel, &QPushButton::clicked, this, [this] { reject(); });
 	}
 
+	void TipHide()
+	{
+		pTip->hide();
+		nTipItem = -1;
+	}
+
+	void TipShow(INT32 nItem)
+	{
+		const QString szComment = CheatComment(nItem);
+		QTreeWidgetItem* pItem = (nItem >= 0) ? pList->topLevelItem(nItem) : NULL;
+		if (szComment.isEmpty() || pItem == NULL) {
+			TipHide();
+			return;
+		}
+
+		const QRect Item = pList->visualItemRect(pItem);
+		const QRect View = pList->viewport()->rect();
+		if (Item.isEmpty() || Item.bottom() <= View.top() || Item.top() >= View.bottom()) {
+			TipHide();
+			return;
+		}
+
+		const QString szTitle = FromA(CheatAt(nItem)->szCheatName).left(99);
+		pTip->setText(QStringLiteral("<qt><b>") + szTitle.toHtmlEscaped() + QStringLiteral("</b><br>") + szComment.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>")) + QStringLiteral("</qt>"));
+		pTip->adjustSize();
+		pTip->move(pList->viewport()->mapToGlobal(QPoint(Item.left() + 24, Item.bottom() - 2)));
+		pTip->show();
+		pTip->raise();
+
+		nTipItem = nItem;
+	}
+
+	void moveEvent(QMoveEvent* pEvent) override
+	{
+		TipHide();
+		QDialog::moveEvent(pEvent);
+	}
+
+	void changeEvent(QEvent* pEvent) override
+	{
+		if (pEvent->type() == QEvent::ActivationChange && !isActiveWindow()) {
+			TipHide();
+		}
+		QDialog::changeEvent(pEvent);
+	}
+
+	void hideEvent(QHideEvent* pEvent) override
+	{
+		TipHide();
+		QDialog::hideEvent(pEvent);
+	}
+
 	void ListMake()
 	{
 		const QSignalBlocker Block(pList);
+		bListMaking = true;
 		const INT32 nSel = pList->currentItem() ? pList->indexOfTopLevelItem(pList->currentItem()) : -1;
 		const INT32 nScroll = pList->verticalScrollBar() ? pList->verticalScrollBar()->value() : 0;
 
@@ -133,6 +240,11 @@ public:
 		if (pList->verticalScrollBar()) {
 			pList->verticalScrollBar()->setValue(nScroll);
 		}
+		bListMaking = false;
+
+		if (nTipItem >= 0) {
+			TipShow(nTipItem);
+		}
 	}
 
 	void Select()
@@ -141,8 +253,9 @@ public:
 		pValue->clear();
 
 		QTreeWidgetItem* pItem = pList->currentItem();
-		if (pItem == NULL) {
+		if (pItem == NULL || !pItem->isSelected()) {
 			nCurrentCheat = -1;
+			TipHide();
 			return;
 		}
 		nCurrentCheat = pList->indexOfTopLevelItem(pItem);
@@ -154,10 +267,24 @@ public:
 			pValue->addItem(FromA(pCurrentCheat->szCheatName) + QStringLiteral(": ") + FromA(pCurrentCheat->pOption[i]->szOptionName));
 		}
 		pValue->setCurrentIndex(pCurrentCheat->nCurrent);
+
+		TipShow(nCurrentCheat);
 	}
 
 	bool eventFilter(QObject* pObj, QEvent* pEvent) override
 	{
+		if (pObj == pList->viewport() && pEvent->type() == QEvent::ToolTip) {
+			QHelpEvent* pHelp = static_cast<QHelpEvent*>(pEvent);
+			QTreeWidgetItem* pItem = pList->itemAt(pHelp->pos());
+			const INT32 nItem = pItem ? pList->indexOfTopLevelItem(pItem) : -1;
+			const QString szComment = (nItem != nTipItem) ? CheatComment(nItem) : QString();
+			if (szComment.isEmpty()) {
+				QToolTip::hideText();
+			} else {
+				QToolTip::showText(pHelp->globalPos(), CheatTipHtml(szComment), pList->viewport(), pList->visualItemRect(pItem), 30000);
+			}
+			return true;
+		}
 		if (pObj == pList->viewport() && pEvent->type() == QEvent::MouseButtonDblClick) {
 			QMouseEvent* pMouse = static_cast<QMouseEvent*>(pEvent);
 			QTreeWidgetItem* pItem = pList->itemAt(pMouse->position().toPoint());

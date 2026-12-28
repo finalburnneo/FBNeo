@@ -411,6 +411,16 @@ UINT8 z180_cheat_read(UINT32 address)
 	return z180_cpu_read_handler(address);
 }
 
+static UINT8 z180_cheat_read_logical(UINT32 address)
+{
+	return z180_cheat_read(z180_logical_to_physical(address));
+}
+
+static void z180_cheat_write_logical(UINT32 address, UINT8 data)
+{
+	z180_cheat_write(z180_logical_to_physical(address), data);
+}
+
 void z180_cheat_write(UINT32 address, UINT8 data)
 {
 	if (Mem[nActiveCPU][FETCHOP][(address >> PROG_PAGE_BITS)]) {
@@ -459,6 +469,7 @@ void Z180Init(UINT32 nCPU)
 	port_read[nActiveCPU] = NULL;
 
 	CpuCheatRegister(nActiveCPU, &Z180Config);
+	CpuCheatSetLogical(CHEAT_CPU_LAST, z180_cheat_read_logical, z180_cheat_write_logical);	// read / write are physical
 
 	nActiveCPU = -1; // default
 }

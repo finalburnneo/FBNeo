@@ -174,16 +174,15 @@ int DIPMenuSelected()
 #define MAX_JOYSTICKS 8
 #define JOYSTICK_DEAD_ZONE 8000
 #define BUTTONS_TO_MAP 8
-#define MAX_PLAYERS 8
 
-struct MenuItem playerAndJoystickMenu[MAX_JOYSTICKS + MAX_PLAYERS + 5];	// 4 player's defaults and 1 for BACK
+struct MenuItem playerAndJoystickMenu[MAX_JOYSTICKS + MAX_INPUT_PLAYERS + 6];	// 4 player's defaults, 1 for the hardware defaults and 1 for BACK
 UINT16 mappingmenucount = 0;
 struct MenuItem mappingJoystickMenu[BUTTONS_TO_MAP * 2 + 4];	// 1 top "help text", 2 lines per button and 3 more for RESET and SAVE and BACK
 UINT16 current_selected_joystick = 0;
 UINT16 default_joystick = 0;
 const char* JoystickNames[MAX_JOYSTICKS];
 
-char playerNames[MAX_PLAYERS][9] = {
+char playerNames[MAX_INPUT_PLAYERS][10] = {
 	"Player 1", 
 	"Player 2", 
 	"Player 3", 
@@ -191,7 +190,9 @@ char playerNames[MAX_PLAYERS][9] = {
 	"Player 5", 
 	"Player 6", 
 	"Player 7", 
-	"Player 8"};
+	"Player 8",
+	"Player 9",
+	"Player 10"};
 
 char buttonsList[BUTTONS_TO_MAP][41] = {
 	"Button A (or weak kick)", 
@@ -405,8 +406,8 @@ struct playerInputInfo PlayerDefaultMacros[4][6] = {
 	}
 };
 
-struct playerInputInfo playerControlsList[128];
-struct MenuItem mappingPlayerInputsMenu[260];	// First line is "help", 2 per input and 3 more for RESET, SAVE and BACK
+struct playerInputInfo playerControlsList[512];
+struct MenuItem mappingPlayerInputsMenu[1028];	// First line is "help", 2 per input and 3 more for RESET, SAVE and BACK
 UINT16 mappingplayerinputsmenucount = 0;
 UINT16 defaultplayerinputsmenucount = 0;
 UINT8 selectedPlayer = 0;		// Player 1
@@ -442,8 +443,8 @@ int getPlayerGameInputs(UINT8 playernum, UINT16 previouscount)
 
 		//	0 == Player 1   ;   255 == all players
 		if (playernum != 255) {
-			if ((bii.szName[0] == 'p' || bii.szName[0] == 'P') && (bii.szName[1] > '0') && (bii.szName[1] < '1' + nMaxPlayers) && (bii.szName[2] == ' ')) {
-				if (bii.szName[1] != '1' + playernum) continue;		// Reject if not "playernum" input
+			if (InputNameToPlayer(bii.szName) && (InputNameToPlayer(bii.szName) <= nMaxPlayers)) {
+				if (InputNameToPlayer(bii.szName) != playernum + 1) continue;		// Reject if not "playernum" input
 			} else if (playernum) continue;		// Reject if not a specific player input and not player 1
 		}
 
@@ -478,8 +479,8 @@ int getPlayerMacros(UINT8 playernum, UINT16 previouscount)
 
 		//	0 == Player 1   ;   255 == all players
 		if (playernum != 255) {
-			if ((pgi->Macro.szName[0] == 'p' || pgi->Macro.szName[0] == 'P') && (pgi->Macro.szName[1] > '0') && (pgi->Macro.szName[1] < '1' + nMaxPlayers) && (pgi->Macro.szName[2] == ' ')) {
-				if (pgi->Macro.szName[1] != '1' + playernum) continue;		// Reject if not "playernum" macro
+			if (InputNameToPlayer(pgi->Macro.szName) && (InputNameToPlayer(pgi->Macro.szName) <= nMaxPlayers)) {
+				if (InputNameToPlayer(pgi->Macro.szName) != playernum + 1) continue;		// Reject if not "playernum" macro
 			} else if (playernum) continue;		// Reject if not a specific player macro and not player 1
 		}
 
@@ -712,8 +713,8 @@ int InitPlayerDefaultInputs(UINT8 selectedPlayer)
 					char* szEnd = NULL;
 					if (QuoteRead(&szQuote, &szEnd, szValue)) continue;
 
-					if ((szQuote[0] == 'p' || szQuote[0] == 'P') && (szQuote[1] > '0') && (szQuote[1] < '1' + nMaxPlayers) && (szQuote[2] == ' ')) {
-						if (szQuote[1] != '1' + selectedPlayer) continue;		// Reject if not "selectedPlayer" input
+					if (InputNameToPlayer(szQuote) && (InputNameToPlayer(szQuote) <= nMaxPlayers)) {
+						if (InputNameToPlayer(szQuote) != selectedPlayer + 1) continue;		// Reject if not "selectedPlayer" input
 					} else if (selectedPlayer) continue;		// Reject if not a player input and not player 1
 
 					// Search for input with same name
@@ -784,8 +785,8 @@ int InitPlayerDefaultInputs(UINT8 selectedPlayer)
 					char* szEnd = NULL;
 					if (QuoteRead(&szQuote, &szEnd, szValue)) continue;
 
-					if ((szQuote[0] == 'p' || szQuote[0] == 'P') && (szQuote[1] > '0') && (szQuote[1] < '1' + nMaxPlayers) && (szQuote[2] == ' ')) {
-						if (szQuote[1] != '1' + selectedPlayer) continue;		// Reject if not "selectedPlayer" macro
+					if (InputNameToPlayer(szQuote) && (InputNameToPlayer(szQuote) <= nMaxPlayers)) {
+						if (InputNameToPlayer(szQuote) != selectedPlayer + 1) continue;		// Reject if not "selectedPlayer" macro
 					} else if (selectedPlayer) continue;		// Reject if not a player macro and not player 1
 
 					// Search for macro with same name
@@ -842,8 +843,8 @@ int InitPlayerDefaultInputs(UINT8 selectedPlayer)
 					char* szEnd = NULL;
 					if (QuoteRead(&szQuote, &szEnd, szValue)) continue;
 
-					if ((szQuote[0] == 'p' || szQuote[0] == 'P') && (szQuote[1] > '0') && (szQuote[1] < '1' + nMaxPlayers) && (szQuote[2] == ' ')) {
-						if (szQuote[1] != '1' + selectedPlayer) continue;		// Reject if not "selectedPlayer" afire
+					if (InputNameToPlayer(szQuote) && (InputNameToPlayer(szQuote) <= nMaxPlayers)) {
+						if (InputNameToPlayer(szQuote) != selectedPlayer + 1) continue;		// Reject if not "selectedPlayer" afire
 					} else if (selectedPlayer) continue;		// Reject if not a player afire and not player 1
 
 					// Search for macro with same name

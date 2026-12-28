@@ -1315,6 +1315,11 @@ static void cmd_rect()
 
 	read_xy(gpu.cmd[idx++], &x, &y);
 
+	// a rectangle's position wraps to 11 bits again once the offset is added
+	// (polygons don't): KKND Krossfire's map is at x = 928 - 1248, offset -928
+	x = sext11(x);
+	y = sext11(y);
+
 	te.tx = gpu.tx; te.ty = gpu.ty; te.tp = (gpu.ti && gpu.tp < 2) ? gpu.tp + 3 : gpu.tp;
 	te.clut_x = te.clut_y = 0;
 

@@ -138,17 +138,40 @@ protected:
 		ScrnArtworkResized();
 	}
 
+	void BurnerKeyCallback(QKeyEvent* pEvent, UINT8 nDown)
+	{
+		if (cBurnerKeyCallback == NULL || (nDown && (pEvent->modifiers() & Qt::AltModifier))) {
+			return;
+		}
+		const UINT32 nScan = pEvent->nativeScanCode() & 0xFF;
+		const QString szText = pEvent->text();
+		if (szText.size() == 1 && szText.at(0).unicode() < 0x100) {
+			nKeyChar[nScan] = (UINT8)szText.at(0).unicode();
+		} else if (nDown) {
+			nKeyChar[nScan] = 0;
+		}
+		if (nKeyChar[nScan]) {
+			cBurnerKeyCallback(nKeyChar[nScan], (pEvent->modifiers() & Qt::ShiftModifier) ? 0xF0 : 0, nDown);
+		}
+	}
+
+	UINT8 nKeyChar[256] = { 0 };
+
 	void keyPressEvent(QKeyEvent* pEvent) override
 	{
 		if (!pEvent->isAutoRepeat()) {
 			QtInputKeyEvent(pEvent->nativeScanCode(), true);
+			nLuaKeyDown[HotkeyVKFromKey(pEvent->key(), pEvent->modifiers(), pEvent->nativeScanCode()) & 0xFF] = 1;
 		}
+		BurnerKeyCallback(pEvent, 1);
 		RunHotkeyKeyDown(HotkeyVKFromKey(pEvent->key(), pEvent->modifiers(), pEvent->nativeScanCode()), HotkeyModsFromQt(pEvent->modifiers()), pEvent->isAutoRepeat());
 	}
 
 	void keyReleaseEvent(QKeyEvent* pEvent) override
 	{
 		if (!pEvent->isAutoRepeat()) {
+			BurnerKeyCallback(pEvent, 0);
+			nLuaKeyDown[HotkeyVKFromKey(pEvent->key(), pEvent->modifiers(), pEvent->nativeScanCode()) & 0xFF] = 0;
 			QtInputKeyEvent(pEvent->nativeScanCode(), false);
 			RunHotkeyKeyUp(HotkeyVKFromKey(pEvent->key(), pEvent->modifiers(), pEvent->nativeScanCode()));
 		}
@@ -174,6 +197,7 @@ protected:
 			startSystemMove();
 		}
 		const QPointF Pos = pEvent->position() * devicePixelRatio();
+		LuaMousePos = pEvent->position();
 		QtInputMousePos((float)Pos.x(), (float)Pos.y());
 		if (bLastMousePos) {
 			QtInputMouseMove((float)(Pos.x() - LastMousePos.x()), (float)(Pos.y() - LastMousePos.y()));
@@ -244,14 +268,17 @@ protected:
 
 	void wheelEvent(QWheelEvent* pEvent) override
 	{
-		const int nSteps = pEvent->angleDelta().y() / 120;
+		nWheelRem += pEvent->angleDelta().y();
+		const int nSteps = nWheelRem / 120;
 		if (nSteps) {
+			nWheelRem -= nSteps * 120;
 			QtInputMouseWheel(nSteps);
 		}
 	}
 
 	QPointF LastMousePos;
 	bool bLastMousePos = false;
+	int nWheelRem = 0;
 	bool bLeftDown = false, bLeftDragged = false, bRightDoubleClick = false;
 	QPointF LeftPressPos;
 	INT32 nMenuClick = 0;
@@ -259,7 +286,12 @@ protected:
 	void focusOutEvent(QFocusEvent*) override
 	{
 		QtInputReleaseAll();
+		memset(nLuaKeyDown, 0, sizeof(nLuaKeyDown));
 	}
+
+public:
+	UINT8 nLuaKeyDown[256] = { 0 };
+	QPointF LuaMousePos;
 };
 
 GameWindow* pScrnWindow = NULL;
@@ -611,10 +643,14 @@ INT32 ScrnTitle()
 		_sntprintf(szText, 1024, _T(APP_TITLE) _T(" v%.20s") _T(SEPERATOR_1) _T("[%s]"), szAppBurnVer, _T("No game loaded"));
 	}
 
+	const QString szTitle = QString::fromUtf8(szText);
 	if (pScrnMain) {
-		pScrnMain->setWindowTitle(QString::fromUtf8(szText));
+		pScrnMain->setWindowTitle(szTitle);
+		if (pScrnMain->windowHandle()) {
+			pScrnMain->windowHandle()->setTitle(szTitle);
+		}
 	} else {
-		pScrnWindow->setTitle(QString::fromUtf8(szText));
+		pScrnWindow->setTitle(szTitle);
 	}
 
 	return 0;
@@ -672,8 +708,15 @@ static void ScrnArtworkResized()
 		pTimer->setSingleShot(true);
 		QObject::connect(pTimer, &QTimer::timeout, [] {
 			INT32 w, h;
+			if (nVidFullscreen) {
+				return;
+			}
 			if (ScrnGetArtworkTarget(&w, &h) && (w != nArtTargetW || h != nArtTargetH)) {
-				POST_INITIALISE_MESSAGE;
+				VidInit();
+				if (bVidOkay && (bRunPause || !bDrvOkay)) {
+					VidRedraw();
+					VidPaint(0);
+				}
 			}
 		});
 	}
@@ -968,6 +1011,33 @@ int ChooseMonitorCreate()
 	return 0;
 }
 
+int QtLuaKeyDown(int nVK)
+{
+	switch (nVK) {
+		case 0x01:	return (QGuiApplication::mouseButtons() & Qt::LeftButton) ? 1 : 0;
+		case 0x02:	return (QGuiApplication::mouseButtons() & Qt::RightButton) ? 1 : 0;
+		case 0x04:	return (QGuiApplication::mouseButtons() & Qt::MiddleButton) ? 1 : 0;
+		case 0x10:	return (QGuiApplication::queryKeyboardModifiers() & Qt::ShiftModifier) ? 1 : 0;
+		case 0x11:	return (QGuiApplication::queryKeyboardModifiers() & Qt::ControlModifier) ? 1 : 0;
+		case 0x12:	return (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier) ? 1 : 0;
+	}
+	if (pScrnWindow == NULL || nVK <= 0 || nVK > 0xFF) {
+		return 0;
+	}
+	return pScrnWindow->nLuaKeyDown[nVK];
+}
+
+void QtLuaMouse(INT32* pX, INT32* pY, INT32* pW, INT32* pH)
+{
+	if (pScrnWindow == NULL) {
+		return;
+	}
+	*pX = (INT32)pScrnWindow->LuaMousePos.x();
+	*pY = (INT32)pScrnWindow->LuaMousePos.y();
+	*pW = pScrnWindow->width();
+	*pH = pScrnWindow->height();
+}
+
 bool ScrnHasFocus()
 {
 	return QGuiApplication::applicationState() == Qt::ApplicationActive;
@@ -975,7 +1045,7 @@ bool ScrnHasFocus()
 
 static void OnActivateApp(bool bActivate)
 {
-	if (!kNetGame && bAutoPause && !bAltPause && !InpdIsOpen() && !bInpCheatDlgOpen && !bInpDIPSWDlgOpen) {
+	if (!kNetGame && bAutoPause && !bAltPause && !InpdIsOpen() && !bInpCheatDlgOpen && !bInpDIPSWDlgOpen && !MacroRecIsOpen()) {
 		bRunPause = bActivate ? 0 : 1;
 	}
 	if (!bActivate && bRunPause) {
@@ -983,7 +1053,7 @@ static void OnActivateApp(bool bActivate)
 	}
 
 	if (bActivate) {
-		if (InpdIsOpen() || bInpCheatDlgOpen || bInpDIPSWDlgOpen) {
+		if (InpdIsOpen() || bInpCheatDlgOpen || bInpDIPSWDlgOpen || MacroRecIsOpen()) {
 			InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 		} else {
 			GameInpCheckMouse();

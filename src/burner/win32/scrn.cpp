@@ -1274,7 +1274,7 @@ static int OnCreate(HWND, LPCREATESTRUCT)	// HWND hwnd, LPCREATESTRUCT lpCreateS
 static void OnActivateApp(HWND hwnd, BOOL fActivate, DWORD /* dwThreadId */)
 {
 	bHasFocus = fActivate;
-	if (!kNetGame && bAutoPause && !bAltPause && hInpdDlg == NULL && hInpCheatDlg == NULL && hInpDIPSWDlg == NULL) {
+	if (!kNetGame && bAutoPause && !bAltPause && hInpdDlg == NULL && hInpCheatDlg == NULL && hInpDIPSWDlg == NULL && hMacroRecDlg == NULL) {
 		bRunPause = fActivate? 0 : 1;
 	}
 	if (fActivate == false && hwnd == hScrnWnd) {
@@ -1285,7 +1285,9 @@ static void OnActivateApp(HWND hwnd, BOOL fActivate, DWORD /* dwThreadId */)
 	}
 
 	if (fActivate) {
-		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hDbgDlg) {
+		if (hInpdDlg || hInpCheatDlg || hInpDIPSWDlg || hMacroRecDlg) {
+			InputSetCooperativeLevel(false, false);		// the dialog has focus, not hScrnWnd
+		} else if (hDbgDlg) {
 			InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 		} else {
 			GameInpCheckMouse();
@@ -2352,6 +2354,18 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 			POST_INITIALISE_MESSAGE;
 			break;
 
+		case MENU_INPUT_MACROS:
+			if (bDrvOkay && UseDialogs()) {
+				MacroRecDlgCreate();
+			}
+			break;
+
+		case MENU_INPUT_MACRO_RECORD:
+			if (bDrvOkay) {
+				MacroRecToggleRecord();
+			}
+			break;
+
 		case MENU_HOTKEYS:
 			AudBlankSound();
 			if (UseDialogs()) {
@@ -3048,6 +3062,7 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 		case MENU_GAMMA_OTHER: {
 			if (UseDialogs()) {
 				double nOldGamma = nGamma;
+				INT32 bOldDoGamma = bDoGamma;
 				bDoGamma = 1;
 				if (bDrvOkay) {
 					if (nVidSelect == 1) {
@@ -3057,8 +3072,15 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 				}
 				InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 				AudBlankSound();
-				GammaDialog();
-				if (nGamma > 0.999 && nGamma < 1.001) {
+				if (GammaDialog() != 1) {
+					nGamma = nOldGamma;
+					bDoGamma = bOldDoGamma;
+					ComputeGammaLUT();
+					if (nVidSelect == 1) {
+						VidInit();
+					}
+					SetBurnHighCol(nVidImageDepth);
+				} else if (nGamma > 0.999 && nGamma < 1.001) {
 					nGamma = nOldGamma;
 					bDoGamma = 0;
 					if (nVidSelect == 1) {

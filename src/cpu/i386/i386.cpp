@@ -977,6 +977,19 @@ static void core_set_irq_line(INT32, INT32 line, INT32 state)
 
 INT32 i386Scan(INT32 nAction); // forward
 
+// logical (linear) address through the page tables when paging is on, for cheats ("lpb@"), read / write are physical
+static UINT8 i386_cheat_read_logical(UINT32 address)
+{
+	if (I.cr[0] & 0x80000000) translate_address(&address);
+	return program_read_byte_32le(address);
+}
+
+static void i386_cheat_write_logical(UINT32 address, UINT8 data)
+{
+	if (I.cr[0] & 0x80000000) translate_address(&address);
+	cheat_write_byte(address, data);
+}
+
 cpu_core_config i386Config =
 {
 	"i386",
@@ -1036,6 +1049,7 @@ void i386Init(INT32)
 	}
 
 	CpuCheatRegister(cpu, &i386Config);
+	CpuCheatSetLogical(CHEAT_CPU_LAST, i386_cheat_read_logical, i386_cheat_write_logical);
 
 	map_init();
 	i386SetReadHandlers(NULL, NULL, NULL);

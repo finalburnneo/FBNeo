@@ -926,6 +926,21 @@ void sega_315_5881_addrhi_w(UINT16)
 	first_read = 1;
 }
 
+// st-v: the high half of the address is used
+void sega_315_5881_addrhi_full_w(UINT16 data)
+{
+	prot_cur_address = (prot_cur_address & 0x0000ffff) | ((UINT32)data << 16);
+	enc_ready = 0;
+	buffer_bit = 7;
+	buffer_bit2 = 15;
+}
+
+// raw stream, without the dummy first value of the model 2 hookup
+UINT16 sega_315_5881_decrypt_r()
+{
+	return do_decrypt();
+}
+
 void sega_315_5881_subkey_le_w(UINT16 data)
 {
 	subkey = data;

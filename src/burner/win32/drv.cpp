@@ -289,6 +289,8 @@ int DrvInit(int nDrvNum, bool bRestore)
 
 	bDrvOkay = 1;						// Okay to use all BurnDrv functions
 
+	MacroRecInit();						// Load this game's input macros
+
 	if (BurnDrvGetFlags() & BDF_ORIENTATION_VERTICAL) {
 		nScreenSize = nScreenSizeVer;
 		bVidArcaderes = bVidArcaderesVer;
@@ -364,6 +366,7 @@ int DrvExit()
 				bSaveRAM = false;
 			}
 
+			MacroRecExit();				// Save input macros, close the macro editor
 			ConfigGameSave(bSaveInputs);
 			GameInpExit();				// Exit game input
 			BurnDrvExit();				// Exit the driver

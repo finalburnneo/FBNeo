@@ -66,6 +66,7 @@ endif
 if frontend == 'qt'
     frontend_defs += ['-DINCLUDE_FLACMP3_SUPPORT']
     frontend_defs += ['-DINCLUDE_RUNAHEAD_SUPPORT', '-DINCLUDE_REWIND_SUPPORT']
+    frontend_defs += ['-DINCLUDE_LUA_SUPPORT']
 endif
 
 # Warning flags shared by the cpu and burn_drv static libraries (identical set).

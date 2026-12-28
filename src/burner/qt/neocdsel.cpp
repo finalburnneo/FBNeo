@@ -214,6 +214,7 @@ public:
 	CoverLabel* pBack;
 	QPushButton* pPlay;
 	QPixmap FrontPix, BackPix;
+	QPixmap CDIcons[2];
 
 	NeoCDListDialog()
 	{
@@ -232,6 +233,16 @@ public:
 		pList->header()->setSortIndicatorShown(true);
 		pList->header()->setSortIndicator(nSortColumn, nSortDescending ? Qt::DescendingOrder : Qt::AscendingOrder);
 		pList->setMinimumSize(560, 320);
+
+		if (bEnableIcons) {
+			switch (nIconsSize) {
+				case ICON_16x16: nIconsSizeXY = 16; break;
+				case ICON_24x24: nIconsSizeXY = 24; break;
+				case ICON_32x32: nIconsSizeXY = 32; break;
+			}
+			for (INT32 i = 0; i < 2; i++) CDIcons[i] = QtCDImageIcon(i, nIconsSizeXY);
+			pList->setIconSize(QSize(nIconsSizeXY, nIconsSizeXY));
+		}
 
 		auto MakeText = [this]() {
 			QLineEdit* p = new QLineEdit(this);
@@ -395,6 +406,7 @@ public:
 				QTreeWidgetItem* pItem = new QTreeWidgetItem({ QString::fromUtf8(pEntry->szTitle), QString::fromUtf8(PlatformText(pEntry->nPlatform)),
 					EntryIDText(pEntry), QString::number(pEntry->nAudioTrackCount) });
 				pItem->setData(0, Qt::UserRole, (INT32)i);
+				if (bEnableIcons && pEntry->nIcon >= 0 && pEntry->nIcon < 2 && !CDIcons[pEntry->nIcon].isNull()) pItem->setIcon(0, CDIcons[pEntry->nIcon]);
 				for (INT32 c = 0; c < 4; c++) pItem->setToolTip(c, QString::fromUtf8(pEntry->szPath));
 				Items << pItem;
 			}

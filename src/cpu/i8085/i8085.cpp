@@ -439,6 +439,16 @@ void i8085SetCallback(INT32 (*callback)(INT32))
 	insn_callback = callback;
 }
 
+void i8085SetSIDHandler(UINT8 (*sid)())
+{
+	m_in_sid_func = sid ? sid : dummy_in;
+}
+
+void i8085SetSODHandler(void (*sod)(INT32))
+{
+	m_out_sod_func = sod ? sod : dummy_out;
+}
+
 void i8085Open(INT32)
 {
 }

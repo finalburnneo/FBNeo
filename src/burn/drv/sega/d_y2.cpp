@@ -130,6 +130,38 @@ static double MvcBasis[8][8];
 // ---------------------------------------------------------------------------
 // inputs
 
+static struct BurnInputInfo Kof2002umInputList[] = {
+	{"P1 Coin",			BIT_DIGITAL,	DrvJoy3 + 0,	"p1 coin"	},
+	{"P1 Start",		BIT_DIGITAL,	DrvJoy1 + 15,	"p1 start"	},
+	{"P1 Up",			BIT_DIGITAL,	DrvJoy1 + 13,	"p1 up"		},
+	{"P1 Down",			BIT_DIGITAL,	DrvJoy1 + 12,	"p1 down"	},
+	{"P1 Left",			BIT_DIGITAL,	DrvJoy1 + 11,	"p1 left"	},
+	{"P1 Right",		BIT_DIGITAL,	DrvJoy1 + 10,	"p1 right"	},
+	{"P1 Button 1",		BIT_DIGITAL,	DrvJoy1 + 9,	"p1 fire 1"	},
+	{"P1 Button 2",		BIT_DIGITAL,	DrvJoy1 + 8,	"p1 fire 2"	},
+	{"P1 Button 3",		BIT_DIGITAL,	DrvJoy1 + 7,	"p1 fire 3"	},
+	{"P1 Button 4",		BIT_DIGITAL,	DrvJoy1 + 6,	"p1 fire 4"	},
+
+	{"P2 Coin",			BIT_DIGITAL,	DrvJoy3 + 8,	"p2 coin"	},
+	{"P2 Start",		BIT_DIGITAL,	DrvJoy2 + 15,	"p2 start"	},
+	{"P2 Up",			BIT_DIGITAL,	DrvJoy2 + 13,	"p2 up"		},
+	{"P2 Down",			BIT_DIGITAL,	DrvJoy2 + 12,	"p2 down"	},
+	{"P2 Left",			BIT_DIGITAL,	DrvJoy2 + 11,	"p2 left"	},
+	{"P2 Right",		BIT_DIGITAL,	DrvJoy2 + 10,	"p2 right"	},
+	{"P2 Button 1",		BIT_DIGITAL,	DrvJoy2 + 9,	"p2 fire 1"	},
+	{"P2 Button 2",		BIT_DIGITAL,	DrvJoy2 + 8,	"p2 fire 2"	},
+	{"P2 Button 3",		BIT_DIGITAL,	DrvJoy2 + 7,	"p2 fire 3"	},
+	{"P2 Button 4",		BIT_DIGITAL,	DrvJoy2 + 6,	"p2 fire 4"	},
+
+	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"		},
+	{"Service",			BIT_DIGITAL,	DrvJoy1 + 14,	"service"	},
+	{"Service 2",		BIT_DIGITAL,	DrvJoy2 + 14,	"service2"	},
+	{"Test",			BIT_DIGITAL,	DrvJoy2 + 0,	"diag"		},
+	{"Dip A",			BIT_DIPSWITCH,	DrvDips + 0,	"dip"		},
+};
+
+STDINPUTINFO(Kof2002um)
+
 static struct BurnInputInfo Y2InputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	DrvJoy3 + 0,	"p1 coin"	},
 	{"P1 Start",		BIT_DIGITAL,	DrvJoy1 + 15,	"p1 start"	},
@@ -165,6 +197,37 @@ static struct BurnInputInfo Y2InputList[] = {
 };
 
 STDINPUTINFO(Y2)
+
+static struct BurnDIPInfo Kof2002umDIPList[] =
+{
+	DIP_OFFSET(0x18)
+	{0x00, 0xff, 0xff, 0x3f, NULL				},
+
+	{0   , 0xfe, 0   ,    2, "Service Mode"		},
+	{0x00, 0x01, 0x01, 0x01, "Off"				},
+	{0x00, 0x01, 0x01, 0x00, "On"				},
+
+#if 0
+	// no JVS I/O board is emulated: the games hang on a black screen with JVS
+	{0   , 0xfe, 0   ,    2, "Cabinet Interface"},
+	{0x00, 0x01, 0x02, 0x02, "JAMMA"			},
+	{0x00, 0x01, 0x02, 0x00, "JVS"				},
+#endif
+
+	{0   , 0xfe, 0   ,    2, "VGA Sync"			},
+	{0x00, 0x01, 0x04, 0x04, "Separate"			},
+	{0x00, 0x01, 0x04, 0x00, "Composite"		},
+
+	{0   , 0xfe, 0   ,    2, "Monitor"			},
+	{0x00, 0x01, 0x08, 0x08, "31 kHz"			},
+	{0x00, 0x01, 0x08, 0x00, "15 kHz"			},
+
+	{0   , 0xfe, 0   ,    2, "JAMMA Harness"	},
+	{0x00, 0x01, 0x10, 0x10, "Standard"			},
+	{0x00, 0x01, 0x10, 0x00, "Mahjong"			},
+};
+
+STDDIPINFO(Kof2002um)
 
 static struct BurnDIPInfo Y2DIPList[] =
 {
@@ -3301,7 +3364,7 @@ struct BurnDriver BurnDrvKof2002um = {
 	"The King of Fighters - Fuchou Zhi Lu (Chinese/English)\0", NULL, "SNK Playmore / New Channel", "System Board Y2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_KOF,
-	NULL, kof2002umRomInfo, kof2002umRomName, kof2002umHDDInfo, kof2002umHDDName, NULL, NULL, Y2InputInfo, Y2DIPInfo,
+	NULL, kof2002umRomInfo, kof2002umRomName, kof2002umHDDInfo, kof2002umHDDName, NULL, NULL, Kof2002umInputInfo, Kof2002umDIPInfo,
 	kof2002umInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0,
 	640, 480, 4, 3
 };
@@ -3334,7 +3397,7 @@ struct BurnDriver BurnDrvKof2002umj = {
 	"The King of Fighters 2002 - Unlimited Match (Japanese/English)\0", NULL, "SNK Playmore", "System Board Y2",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MISC, GBF_VSFIGHT, FBF_KOF,
-	NULL, kof2002umjRomInfo, kof2002umjRomName, kof2002umjHDDInfo, kof2002umjHDDName, NULL, NULL, Y2InputInfo, Y2DIPInfo,
+	NULL, kof2002umjRomInfo, kof2002umjRomName, kof2002umjHDDInfo, kof2002umjHDDName, NULL, NULL, Kof2002umInputInfo, Kof2002umDIPInfo,
 	kof2002umjInit, DrvExit, DrvFrame, DrvDraw, DrvScan, &DrvRecalc, 0,
 	640, 480, 4, 3
 };

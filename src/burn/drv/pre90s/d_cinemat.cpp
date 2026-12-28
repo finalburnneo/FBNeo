@@ -1015,7 +1015,7 @@ static void overlay_build()
 
 static UINT32 overlay_pix_cb(INT32 x, INT32 y, UINT32 color)
 {
-	if (overlay == NULL || (DrvDips[2] & 2) == 0 || BurnArtworkActive()) return color; // external artwork replaces the built-in overlay
+	if (overlay == NULL || (DrvDips[2] & 2) == 0 || BurnArtworkActive()) return color; // with artwork active, BurnArtwork draws the gel (or an artwork file replaces it)
 
 	if (overlay_bitmap == NULL || overlay_w != nScreenWidth || overlay_h != nScreenHeight)
 		overlay_build();
@@ -1027,6 +1027,27 @@ static UINT32 overlay_pix_cb(INT32 x, INT32 y, UINT32 color)
 	INT32 b = (((color >>  0) & 0xff) * ((o >>  0) & 0xff)) / 255;
 
 	return (r << 16) | (g << 8) | b;
+}
+
+// with artwork on and no artwork file for the game, BurnArtwork draws this gel over the game, so a
+// frontend can composite it like a .lay overlay. colors are truncated as overlay_build() truncates them
+static void overlay_register()
+{
+	BurnArtworkShape *shapes = (BurnArtworkShape*)BurnMalloc(overlay->count * sizeof(BurnArtworkShape));
+
+	for (INT32 i = 0; i < overlay->count; i++)
+	{
+		const overlay_prim *p = &overlay->prims[i];
+		shapes[i].nType = p->disk ? BURN_ARTWORK_SHAPE_DISK : BURN_ARTWORK_SHAPE_RECT;
+		shapes[i].x0 = p->x0;
+		shapes[i].y0 = p->y0;
+		shapes[i].x1 = p->x1;
+		shapes[i].y1 = p->y1;
+		shapes[i].nColor = ((INT32)(p->r * 255) << 16) | ((INT32)(p->g * 255) << 8) | (INT32)(p->b * 255);
+	}
+
+	BurnArtworkSetBuiltinOverlay(shapes, overlay->count, overlay->offx, overlay->offy, overlay->spanx, overlay->spany);	// burn keeps a copy
+	BurnFree(shapes);
 }
 
 // ---------------------------------------------------------------------------
@@ -2076,6 +2097,7 @@ static INT32 CinematInit(const cinemat_config *cfg)
 	vector_init();
 	vector_set_scale(vis_w, vis_h);
 	if (overlay) vector_set_pix_cb(overlay_pix_cb);
+	if (overlay) overlay_register();
 
 	DrvDoReset(1);
 
@@ -2115,6 +2137,8 @@ static INT32 DrvExit()
 
 static INT32 DrvDraw()
 {
+	if (overlay) BurnArtworkShowBuiltinOverlay((DrvDips[2] & 2) ? 1 : 0);
+
 	if (DrvRecalc) {
 		DrvPaletteInit();
 		DrvRecalc = 0;

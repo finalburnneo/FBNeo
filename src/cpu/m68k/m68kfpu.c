@@ -387,7 +387,7 @@ static fp_reg READ_EA_FPE(int ea)
 	fp_reg r;
 	int mode = (ea >> 3) & 0x7;
 	int reg = (ea & 0x7);
-
+	r.i = 0; // hush uninitialised warning
 	// TODO: convert to extended floating-point!
 
 	switch (mode)

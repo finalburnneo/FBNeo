@@ -4,6 +4,8 @@ void i8085Init();
 void i8080Init();
 void i8085SetIRQCallback(INT32 (*irqcallback)(INT32));
 void i8085SetCallback(INT32 (*callback)(INT32)); // for cycles
+void i8085SetSIDHandler(UINT8 (*sid)());
+void i8085SetSODHandler(void (*sod)(INT32));
 void i8085MapMemory(UINT8 *ptr, UINT16 start, UINT16 end, UINT8 flags);
 void i8085SetWriteHandler(void (*write)(UINT16, UINT8));
 void i8085SetReadHandler(UINT8 (*read)(UINT16));

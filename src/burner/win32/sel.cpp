@@ -581,6 +581,7 @@ static int DoExtraFilters()
 	}
 
 	if (nShowMVSCartsOnly && ((BurnDrvGetHardwareCode() & HARDWARE_PREFIX_CARTRIDGE) != HARDWARE_PREFIX_CARTRIDGE)) return 1;
+	if (nShowMVSCartsOnly && ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) != (nShowMVSCartsOnly & HARDWARE_PUBLIC_MASK))) return 1;
 
 	if ((nLoadMenuBoardTypeFilter & BDF_BOOTLEG)			&& (BurnDrvGetFlags() & BDF_BOOTLEG))				return 1;
 	if ((nLoadMenuBoardTypeFilter & BDF_DEMO)				&& (BurnDrvGetFlags() & BDF_DEMO))					return 1;
@@ -2646,7 +2647,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 			}
 
 			// hack to load the preview image after a delay
-			nInitPreviewTimer = SetTimer(hSelDlg, 1, 20, InitPreviewTimerProc);
+			nInitPreviewTimer = SetTimer(hSelDlg, 2, 20, InitPreviewTimerProc);
 		}
 
 		LONG_PTR Style;

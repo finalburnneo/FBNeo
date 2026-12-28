@@ -11,13 +11,17 @@ frontend_sources = files(
     'avi.cpp',
     'bzip.cpp',
     'drv.cpp',
+    'debugconsole.cpp',
+    'debugger.cpp',
     'drvicons.cpp',
     'gameinfo.cpp',
     'hotkeys.cpp',
     'inpcheat.cpp',
     'ips_manager.cpp',
     'inpd.cpp',
+    'macrorec.cpp',
     'inpdipsw.cpp',
+    'luaconsole.cpp',
     'quickload.cpp',
     'cdlistcache.cpp',
     'neocdsel.cpp',
@@ -42,6 +46,9 @@ frontend_sources = files(
     'stubs.cpp',
     'wave.cpp',
     '../cdlist.cpp',
+    '../luaengine.cpp',
+    '../luagd.cpp',
+    '../luasav.cpp',
     '../../intf/audio/qt/aud_sdl3.cpp',
     '../../intf/input/qt/inp_qt.cpp',
     '../../intf/video/qt/gloverride.cpp',
@@ -72,9 +79,9 @@ frontend_sources = files(
 
 frontend_sources += custom_target(
     'qt_embedded_files',
-    input: files('embed_files.py', '../../license.txt', '../resource/about.bmp', '../resource/splash.bmp', '../resource/default-splash-dark-mode.bmp'),
+    input: files('embed_files.py', '../../license.txt', '../resource/about.bmp', '../resource/splash.bmp', '../resource/default-splash-dark-mode.bmp', '../resource/fba.ico', '../resource/LV Cue Image.ico', '../resource/LV Chd Image.ico'),
     output: 'qt_embedded_files.h',
-    command: [find_program('python3'), '@INPUT0@', '@OUTPUT@', 'license_txt=@INPUT1@', 'about_bmp=@INPUT2@', 'splash_bmp=@INPUT3@', 'splash_dark_bmp=@INPUT4@'],
+    command: [find_program('python3'), '@INPUT0@', '@OUTPUT@', 'license_txt=@INPUT1@', 'about_bmp=@INPUT2@', 'splash_bmp=@INPUT3@', 'splash_dark_bmp=@INPUT4@', 'app_ico=@INPUT5@', 'cd_cue_ico=@INPUT6@', 'cd_chd_ico=@INPUT7@'],
 )
 
 frontend_dep = declare_dependency(
@@ -87,7 +94,7 @@ frontend_dep = declare_dependency(
         '../../dep/libs/libspng',
         '../../dep/libs/librashader',
     ),
-    dependencies: [qt6_dep, sdl3_dep],
+    dependencies: [qt6_dep, sdl3_dep, lua_dep],
     compile_args: meson.get_compiler('cpp').get_id() == 'clang' ? meson.get_compiler('cpp').get_supported_arguments(['-Wno-register']) : [],
 )
 

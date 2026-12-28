@@ -13,6 +13,7 @@ all_burn_sounds = {
     'c140': {'desc': 'Namco C140 PCM', 'sources': ['c140.cpp']},
     'c352': {'desc': 'Namco C352 PCM', 'sources': ['c352.cpp']},
     'c6280': {'desc': 'Hudson C6280 PSG', 'sources': ['c6280.cpp']},
+    'cage': {'desc': 'Atari CAGE sound board', 'sources': ['cage.cpp']},
     'cem3394': {'desc': 'Curtis CEM3394 synth voice', 'sources': ['cem3394.cpp']},
     'dac': {'desc': 'Generic DAC', 'sources': ['dac.cpp']},
     'digitalk': {'desc': 'Digitalker speech', 'sources': ['digitalk.cpp']},

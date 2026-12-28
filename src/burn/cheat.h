@@ -1,8 +1,9 @@
 #define CHEAT_MAX_ADDRESS (512)
 #define CHEAT_MAX_OPTIONS (512)
-#define CHEAT_MAX_NAME	  (128)
+#define CHEAT_MAX_NAME	  (256)			// QUOTE_MAX of the frontends
 
 extern bool bCheatsAllowed;
+extern bool bCheatsPretend;
 
 struct CheatAddressInfo {
 	INT32 nCPU;
@@ -25,6 +26,21 @@ struct CheatOption {
 	struct CheatAddressInfo AddressInfo[CHEAT_MAX_ADDRESS + 1];
 };
 
+// xml cheat scripts (MAME-style), see cheat.cpp
+struct CheatScript;
+
+#define CHEAT_SCRIPT_ON			0
+#define CHEAT_SCRIPT_OFF		1
+#define CHEAT_SCRIPT_RUN		2
+#define CHEAT_SCRIPT_CHANGE		3
+#define CHEAT_SCRIPT_STATES		4
+
+#define CHEAT_SCRIPT_MODE_TEXT			0	// heading / comment only
+#define CHEAT_SCRIPT_MODE_ONESHOT		1	// "on" script runs once when set
+#define CHEAT_SCRIPT_MODE_ONOFF			2	// on / run / off
+#define CHEAT_SCRIPT_MODE_PARAM			3	// on / run / change / off with a parameter
+#define CHEAT_SCRIPT_MODE_ONESHOT_PARAM	4	// on + change run once with the chosen parameter
+
 struct CheatInfo {
 	struct CheatInfo* pNext;
 	struct CheatInfo* pPrevious;
@@ -42,18 +58,37 @@ struct CheatInfo {
 
 	TCHAR szCheatName[CHEAT_MAX_NAME];
 #ifdef __LIBRETRO__
-	TCHAR szCheatFilename[128];
+	TCHAR szCheatFilename[CHEAT_MAX_NAME];
 #endif
 	struct CheatOption* pOption[CHEAT_MAX_OPTIONS];
+
+	struct CheatScript* pScript;				// xml cheat (MAME-style), follows a different/more-advanced path.  NULL for all other formats
+	TCHAR* pszComment;							// the xml cheat's <comment> (malloc'd, lines split by \n), NULL when there's none
 };
 
 extern CheatInfo* pCheatInfo;
+
+// xml cheat stuff (called from burner/conc.cpp after the driver is initialised)
+// pszFileText is the whole xml file, it's scanned for cpu tags so they can be mapped to cpu numbers
+void CheatScriptBeginFile(const char* pszFileText);
+struct CheatScript* CheatScriptCreate(INT32 nTempVariables);
+void CheatScriptFree(struct CheatScript* pScript);
+INT32 CheatScriptAddAction(struct CheatScript* pScript, INT32 nState, const char* pszCondition, const char* pszExpression, char* pszError, INT32 nErrorLen);
+INT32 CheatScriptAddOutput(struct CheatScript* pScript, INT32 nState, const char* pszCondition, const char* pszFormat, char* pszError, INT32 nErrorLen);
+INT32 CheatScriptAddArgument(struct CheatScript* pScript, INT32 nState, INT32 nCount, const char* pszExpression, char* pszError, INT32 nErrorLen);
+INT32 CheatScriptHasState(struct CheatScript* pScript, INT32 nState);
+void CheatScriptSetOptionValue(struct CheatScript* pScript, INT32 nOption, UINT64 nValue);
+INT32 CheatScriptFinish(struct CheatScript* pScript, INT32 bHasParameter); // returns CHEAT_SCRIPT_MODE_*
+
+// Text from <output> scripts, once per frame. When it isn't set the win32 build shows it with VidSNewTinyMsg()
+extern void (*pCheatScriptOutputCallback)(const char* pszText);
 
 INT32 CheatUpdate();
 INT32 CheatEnable(INT32 nCheat, INT32 nOption);
 INT32 CheatApply();
 INT32 CheatInit();
 void CheatExit();
+void CheatListExit(INT32 bUndo);
 
 #define CHEATSEARCH_SHOWRESULTS		3
 extern UINT32 CheatSearchShowResultAddresses[CHEATSEARCH_SHOWRESULTS];

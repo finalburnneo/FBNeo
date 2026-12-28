@@ -1191,7 +1191,7 @@ static INT32 LoadRomdata()
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				if (NULL != pDRD) {
 #ifdef UNICODE
 					_tcscpy(RDI.szFullName, szMerger);
@@ -1469,7 +1469,7 @@ TCHAR* RomdataGetFullName(const TCHAR* pszFileName)
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				fclose(fp);
 				return szMerger;
 			}
@@ -1571,9 +1571,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 	const TCHAR* pszReadMode = AdaptiveEncodingReads(pszDatFile);
 	if (NULL == pszReadMode) return NULL;
 
-	_tcscpy(szRomdataName, pszDatFile);
-
-	FILE* fp = _tfopen(szRomdataName, pszReadMode);
+	FILE* fp = _tfopen(pszDatFile, pszReadMode);
 	if (NULL == fp) return NULL;
 
 	DatListInfo* pDatListInfo = (DatListInfo*)malloc(sizeof(DatListInfo));
@@ -1657,7 +1655,7 @@ static DatListInfo* RomdataGetListInfo(const TCHAR* pszDatFile)
 					_stprintf(szMerger + nAdd, _T("%s "), pszInfo);
 					nAdd = _tcslen(szMerger);
 				}
-				szMerger[nAdd - 1] = _T('\0');
+				if (nAdd > 0) szMerger[nAdd - 1] = _T('\0');
 				_tcscpy(pDatListInfo->szFullName, szMerger);
 				pDatListInfo->nMarker |= (1 << 3);
 			}

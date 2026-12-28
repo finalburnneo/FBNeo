@@ -34,6 +34,7 @@ static UINT8 *DrvGfxROM2;
 static UINT8 *DrvGfxROM3;
 static INT32 gfx0len;
 static INT32 gfx1len;
+static INT32 gfx2len;
 
 static INT16 *hpfiltbuffer;
 
@@ -73,6 +74,7 @@ static UINT8 brubbermode = 0;
 static UINT8 discomode = 0;
 static UINT8 lncmode = 0;
 static UINT8 zoarmode = 0;
+static UINT8 tislandmode = 0;
 static UINT8 mmonkeymode = 0;
 
 static UINT8 bnjskew = 0;
@@ -159,6 +161,89 @@ static struct BurnDIPInfo BtimeDIPList[]=
 };
 
 STDDIPINFO(Btime)
+
+static struct BurnInputInfo TislandInputList[] = {
+	{"P1 Coin",			BIT_DIGITAL,	DrvJoy3 + 6,	"p1 coin"},
+	{"P1 Start",		BIT_DIGITAL,	DrvJoy3 + 0,	"p1 start"},
+	{"P1 Up",			BIT_DIGITAL,	DrvJoy1 + 2,	"p1 up"},
+	{"P1 Down",			BIT_DIGITAL,	DrvJoy1 + 3,	"p1 down"},
+	{"P1 Left",			BIT_DIGITAL,	DrvJoy1 + 1,	"p1 left"},
+	{"P1 Right",		BIT_DIGITAL,	DrvJoy1 + 0,	"p1 right"},
+	{"P1 Button 1",		BIT_DIGITAL,	DrvJoy1 + 4,	"p1 fire 1"},
+
+	{"P2 Coin",			BIT_DIGITAL,	DrvJoy3 + 7,	"p2 coin"},
+	{"P2 Start",		BIT_DIGITAL,	DrvJoy3 + 1,	"p2 start"},
+	{"P2 Up",			BIT_DIGITAL,	DrvJoy2 + 2,	"p2 up"},
+	{"P2 Down",			BIT_DIGITAL,	DrvJoy2 + 3,	"p2 down"},
+	{"P2 Left",			BIT_DIGITAL,	DrvJoy2 + 1,	"p2 left"},
+	{"P2 Right",		BIT_DIGITAL,	DrvJoy2 + 0,	"p2 right"},
+	{"P2 Button 1",		BIT_DIGITAL,	DrvJoy2 + 4,	"p2 fire 1"},
+
+	{"Reset",			BIT_DIGITAL,	&DrvReset,		"reset"},
+	{"Dip A",			BIT_DIPSWITCH,	DrvDips + 0,	"dip"},
+	{"Dip B",			BIT_DIPSWITCH,	DrvDips + 1,	"dip"},
+};
+
+STDINPUTINFO(Tisland)
+
+
+static struct BurnDIPInfo TislandDIPList[]=
+{
+	{0x0f, 0xff, 0xff, 0x3f, NULL		},
+	{0x10, 0xff, 0xff, 0xff, NULL		},
+
+	{0   , 0xfe, 0   ,    4, "Coin A"		},
+	{0x0f, 0x01, 0x03, 0x00, "2 Coins 1 Credits"		},
+	{0x0f, 0x01, 0x03, 0x03, "1 Coin  1 Credits"		},
+	{0x0f, 0x01, 0x03, 0x02, "1 Coin  2 Credits"		},
+	{0x0f, 0x01, 0x03, 0x01, "1 Coin  3 Credits"		},
+
+	{0   , 0xfe, 0   ,    4, "Coin B"		},
+	{0x0f, 0x01, 0x0c, 0x00, "2 Coins 1 Credits"		},
+	{0x0f, 0x01, 0x0c, 0x0c, "1 Coin  1 Credits"		},
+	{0x0f, 0x01, 0x0c, 0x08, "1 Coin  2 Credits"		},
+	{0x0f, 0x01, 0x0c, 0x04, "1 Coin  3 Credits"		},
+
+	// on: reset and the coin irq jump to the empty test rom socket at $9000
+	{0   , 0xfe, 0   ,    2, "Leave Off"		},
+	{0x0f, 0x01, 0x20, 0x20, "Off"		},
+	{0x0f, 0x01, 0x20, 0x00, "On"		},
+
+	{0   , 0xfe, 0   ,    2, "Cabinet"		},
+	{0x0f, 0x01, 0x40, 0x00, "Upright"		},
+	{0x0f, 0x01, 0x40, 0x40, "Cocktail"		},
+
+	{0   , 0xfe, 0   ,    2, "Lives"		},
+	{0x10, 0x01, 0x01, 0x01, "3"		},
+	{0x10, 0x01, 0x01, 0x00, "5"		},
+
+	{0   , 0xfe, 0   ,    4, "Bonus Life"		},
+	{0x10, 0x01, 0x06, 0x06, "15000"		},
+	{0x10, 0x01, 0x06, 0x04, "20000"		},
+	{0x10, 0x01, 0x06, 0x02, "25000"		},
+	{0x10, 0x01, 0x06, 0x00, "30000"		},
+
+	// selects the larger per-round target tables at $bdfb/$be5b
+	{0   , 0xfe, 0   ,    2, "Difficulty"		},
+	{0x10, 0x01, 0x08, 0x08, "Normal"		},
+	{0x10, 0x01, 0x08, 0x00, "Hard"		},
+
+	// group count per round: ramps up at round 4, or maximum from round 1
+	{0   , 0xfe, 0   ,    2, "Round Layout"		},
+	{0x10, 0x01, 0x10, 0x10, "Normal"		},
+	{0x10, 0x01, 0x10, 0x00, "Hard"		},
+
+	// credit limit 9 (A,B,F) or 16 (C,D,E); D turns 1C/3C into 1C/6C; E fixes coin 1 at 8 and coin 2 at 3 credits
+	{0   , 0xfe, 0   ,    6, "Country Code"		},
+	{0x10, 0x01, 0xe0, 0xe0, "A"		},
+	{0x10, 0x01, 0xe0, 0xc0, "B"		},
+	{0x10, 0x01, 0xe0, 0xa0, "C"		},
+	{0x10, 0x01, 0xe0, 0x80, "D"		},
+	{0x10, 0x01, 0xe0, 0x60, "E"		},
+	{0x10, 0x01, 0xe0, 0x40, "F"		},
+};
+
+STDDIPINFO(Tisland)
 
 static struct BurnInputInfo MmonkeyInputList[] = {
 	{"P1 Coin",			BIT_DIGITAL,	DrvJoy3 + 6,	"p1 coin"},
@@ -987,6 +1072,33 @@ static void btime_main_write(UINT16 address, UINT8 data)
 	}
 }
 
+static UINT8 tisland_main_read(UINT16 address)
+{
+	if (address >= 0x9000) {
+		return DrvMainROM[address]; // 9000 - 9fff: empty diagnostic rom socket
+	}
+
+	return btime_main_read(address);
+}
+
+static void tisland_main_write(UINT16 address, UINT8 data)
+{
+	switch (address)
+	{
+		case 0x4002:
+			if (DrvDips[0] & 0x40) { // cocktail mode
+				flipscreen = data & 1;
+			}
+		return;
+
+		case 0x4005:
+			bnj_scroll2 = data;
+		return;
+	}
+
+	btime_main_write(address, data);
+}
+
 static void zoar_main_write(UINT16 addr, UINT8 data)
 {
 	INT32 address = addr;
@@ -1182,7 +1294,7 @@ static void btime_sound_write(UINT16 address, UINT8 data)
 	{
 		case 0x01:
 			//bprintf(0, _T("0x01: %X. "), data);
-			if (btimemode && ignext) {
+			if (btimemode && !tislandmode && ignext) {
 				data = 0; // set volume to 0
 				ignext = 0;
 			}
@@ -1423,10 +1535,10 @@ static INT32 DrvGfxDecode()
 	return 0;
 }
 
-static INT32 ZoarGfxDecode()
+static INT32 ZoarGfxDecode() // and tisland
 {
 	INT32 Plane_t8[3] = { RGN_FRAC(gfx0len, 2,3), RGN_FRAC(gfx0len, 1,3), RGN_FRAC(gfx0len, 0,3) };
-	INT32 Plane_t16spr[3] = { RGN_FRAC(0x3000, 2,3), RGN_FRAC(0x3000, 1,3), RGN_FRAC(0x3000, 0,3) };
+	INT32 Plane_t16spr[3] = { RGN_FRAC(gfx2len, 2,3), RGN_FRAC(gfx2len, 1,3), RGN_FRAC(gfx2len, 0,3) };
 	INT32 Plane_t16[3] = { RGN_FRAC(gfx1len, 2,3), RGN_FRAC(gfx1len, 1,3), RGN_FRAC(gfx1len, 0,3) };
 
 	INT32 t8XOffs[8] = { STEP8(0,1) };
@@ -1435,22 +1547,22 @@ static INT32 ZoarGfxDecode()
 	INT32 t16XOffs[16] = { STEP8(16*8,1), STEP8(0,1) };
 	INT32 t16YOffs[16] = { STEP16(0,8) };
 
-	UINT8 *tmp = (UINT8*)BurnMalloc(gfx0len + gfx1len + 0x3000); // more = more happy-fun. yay!
+	UINT8 *tmp = (UINT8*)BurnMalloc(gfx0len + gfx1len + gfx2len); // more = more happy-fun. yay!
 	if (tmp == NULL) {
 		return 1;
 	}
 
 	memcpy (tmp, DrvGfxROM0, gfx0len);
 
-	GfxDecode(0x0400, 3, 8, 8, Plane_t8, t8XOffs, t8YOffs, 0x40, tmp, DrvGfxROM0);
+	GfxDecode((gfx0len / 3) / 8, 3, 8, 8, Plane_t8, t8XOffs, t8YOffs, 0x40, tmp, DrvGfxROM0);
 
-	memcpy (tmp, DrvGfxROM1, 0x3000);
+	memcpy (tmp, DrvGfxROM1, gfx2len);
 
-	GfxDecode(0x0080, 3, 16, 16, Plane_t16spr, t16XOffs, t16YOffs, 0x100, tmp, DrvGfxROM1);
+	GfxDecode((gfx2len / 3) / 32, 3, 16, 16, Plane_t16spr, t16XOffs, t16YOffs, 0x100, tmp, DrvGfxROM1);
 
 	memcpy (tmp, DrvGfxROM2, gfx1len);
 
-	GfxDecode(0x0040, 3, 16, 16, Plane_t16, t16XOffs, t16YOffs, 0x100, tmp, DrvGfxROM2);
+	GfxDecode((gfx1len / 3) / 32, 3, 16, 16, Plane_t16, t16XOffs, t16YOffs, 0x100, tmp, DrvGfxROM2);
 
 	BurnFree (tmp);
 
@@ -1699,6 +1811,34 @@ static INT32 BtimeInit()
 {
 	BurnAllocMemIndex();
 
+	if (tislandmode)
+	{
+		for (INT32 i = 0; i < 6; i++) {
+			if (BurnLoadRom(DrvMainROM + 0xa000 + i * 0x1000,  0 + i, 1)) return 1;
+		}
+
+		if (BurnLoadRom(DrvSoundROM + 0x0000,  6, 1)) return 1;
+
+		for (INT32 i = 0; i < 3; i++) {
+			if (BurnLoadRom(DrvGfxROM0 + i * 0x1000,  7 + i, 1)) return 1;
+			if (BurnLoadRom(DrvGfxROM2 + i * 0x0800, 10 + i, 1)) return 1;
+		}
+		gfx0len = 0x3000;
+		gfx1len = 0x1800;
+
+		for (INT32 i = 0; i < 6; i++) {
+			if (BurnLoadRom(DrvGfxROM1 + i * 0x1000, 13 + i, 1)) return 1;
+		}
+		gfx2len = 0x6000;
+
+		if (BurnLoadRom(DrvBgMapROM + 0x0000, 19, 1)) return 1;
+
+		ZoarGfxDecode();
+
+		// only 0x200 chars are populated, mirror them to cover the whole code range
+		memcpy (DrvGfxROM0 + 0x200 * 8 * 8, DrvGfxROM0, 0x200 * 8 * 8);
+	}
+	else
 	{
 		INT32 base = (btime3mode) ? 0xb000 : 0xc000;
 
@@ -1736,8 +1876,8 @@ static INT32 BtimeInit()
 
 	M6502Init(0, TYPE_DECOCPU7);
 	M6502Open(0);
-	M6502SetWriteHandler(btime_main_write);
-	M6502SetReadHandler(btime_main_read);
+	M6502SetWriteHandler((tislandmode) ? tisland_main_write : btime_main_write);
+	M6502SetReadHandler((tislandmode) ? tisland_main_read : btime_main_read);
 	M6502Close();
 
 	M6502Init(1, TYPE_M6502);
@@ -1797,8 +1937,6 @@ static INT32 ZoarInit()
 		if (BurnLoadRom(DrvMainROM + 0x0e000,  1, 1)) return 1;
 		if (BurnLoadRom(DrvMainROM + 0x0f000,  2, 1)) return 1;
 
-		memset(&DrvMainROM[0xd50a], 0xea, 8); // patch bad rom with nops (othewise freezes @ boot)
-
 		if (BurnLoadRom(DrvSoundROM + 0x0000,  3, 1)) return 1;
 
 		if (BurnLoadRom(DrvGfxROM0 + 0x000000,  4, 1)) return 1;
@@ -1817,6 +1955,7 @@ static INT32 ZoarInit()
 		if (BurnLoadRom(DrvGfxROM1 + 0x000000,  13, 1)) return 1;
 		if (BurnLoadRom(DrvGfxROM1 + 0x001000,  14, 1)) return 1;
 		if (BurnLoadRom(DrvGfxROM1 + 0x002000,  15, 1)) return 1;
+		gfx2len = 0x3000;
 
 		if (BurnLoadRom(DrvBgMapROM + 0x00000,  16, 1)) return 1;
 
@@ -1898,6 +2037,7 @@ static INT32 DrvExit()
 	discomode = 0;
 	lncmode = 0;
 	zoarmode = 0;
+	tislandmode = 0;
 	mmonkeymode = 0;
 	bnjskew = 0;
 	zippysoundinit = 0;
@@ -1914,7 +2054,7 @@ static void BtimePaletteRecalc()
 	}
 }
 
-static void draw_background(UINT8 *tmap, INT32 color)
+static void draw_background(UINT8 *tmap, INT32 color, INT32 xoffset = -1)
 {
 	const UINT8 *gfx = DrvBgMapROM;
 	int scroll = -(bnj_scroll2 | ((bnj_scroll1 & 0x03) << 8));
@@ -1928,7 +2068,7 @@ static void draw_background(UINT8 *tmap, INT32 color)
 
 		for (INT32 offs = 0; offs < 0x100; offs++)
 		{
-			int x = 240 - (16 * (offs / 16) + scroll) - 1;
+			int x = 240 - (16 * (offs / 16) + scroll) + xoffset;
 			int y = 16 * (offs % 16);
 
 			if (flipscreen)
@@ -1944,7 +2084,7 @@ static void draw_background(UINT8 *tmap, INT32 color)
 
 			INT32 code = gfx[tileoffset + offs] & 0x7f;
 
-			Render16x16Tile_Clip(pTransDraw, code, x, y, color, 3, (zoarmode) ? 0 : 8, DrvGfxROM2);
+			Draw16x16Tile(pTransDraw, code, x, y, flipscreen, flipscreen, color, 3, (zoarmode) ? 0 : 8, DrvGfxROM2);
 		}
 	}
 }
@@ -1971,9 +2111,9 @@ static void draw_chars(UINT8 transparency, UINT8 color, int priority)
 		x -= (bnjskew|zoarmode) ? 0 : 1;
 
 		if (transparency) {
-			Render8x8Tile_Mask_Clip(pTransDraw, code, x * 8, y * 8, color, 3, 0, 0, DrvGfxROM0);
+			Draw8x8MaskTile(pTransDraw, code, x * 8, y * 8, flipscreen, flipscreen, color, 3, 0, 0, DrvGfxROM0);
 		} else {
-			Render8x8Tile_Clip(pTransDraw, code, x * 8, y * 8, color, 3, 0, DrvGfxROM0);
+			Draw8x8Tile(pTransDraw, code, x * 8, y * 8, flipscreen, flipscreen, color, 3, 0, DrvGfxROM0);
 		}
 	}
 }
@@ -2048,6 +2188,37 @@ static INT32 BtimeDraw()
 		if (nBurnLayer & 2) draw_chars(0, 0, -1);
 	}
 
+	if (nBurnLayer & 4) draw_sprites(0, 1, 0, DrvVidRAM, 0x20);
+
+	BurnTransferCopy(DrvPalette);
+
+	return 0;
+}
+
+static INT32 TislandDraw()
+{
+	if (DrvRecalc) {
+		BtimePaletteRecalc();
+		DrvRecalc = 0;
+	}
+
+	BurnTransferClear();
+
+	INT32 background = bnj_scroll1 & 0x10;
+
+	if (background) {
+		// D3-D2 select one of four 1 KiB maps, with pages in scroll order
+		UINT8 tmap[4];
+
+		for (INT32 i = 0; i < 4; i++) {
+			tmap[i] = (bnj_scroll1 & 0x0c) | i;
+		}
+
+		// no one-pixel burger time offset here
+		if (nBurnLayer & 1) draw_background(&tmap[0], 0, 0);
+	}
+
+	if (nBurnLayer & 2) draw_chars(background ? 1 : 0, 0, -1);
 	if (nBurnLayer & 4) draw_sprites(0, 1, 0, DrvVidRAM, 0x20);
 
 	BurnTransferCopy(DrvPalette);
@@ -2233,7 +2404,7 @@ static INT32 BtimeFrame()
 		UINT8 thiscoin = (DrvJoy3[6] << 6) | (DrvJoy3[7] << 7);
 
 		if (thiscoin && (prevcoin != thiscoin)) {
-			if (discomode || zoarmode || btime3mode)
+			if (discomode || zoarmode || btime3mode || tislandmode)
 				M6502SetIRQLine(0, 0, CPU_IRQSTATUS_HOLD);
 			else
 				M6502SetIRQLine(0, 0x20, CPU_IRQSTATUS_AUTO);
@@ -2509,6 +2680,55 @@ struct BurnDriver BurnDrvBtimem = {
 	240, 242, 3, 4
 };
 
+
+static INT32 TislandInit()
+{
+	tislandmode = 1;
+	return BtimeInit();
+}
+
+// Treasure Island (Data East)
+
+static struct BurnRomInfo tislandRomDesc[] = {
+	{ "t-04.b7",	0x1000, 0x641af7f9, 1 | BRF_PRG | BRF_ESS }, //  0 maincpu
+	{ "t-07.b11",	0x1000, 0x6af00c8b, 1 | BRF_PRG | BRF_ESS }, //  1
+	{ "t-05.b9",	0x1000, 0x95b1a1d3, 1 | BRF_PRG | BRF_ESS }, //  2
+	{ "t-08.b13",	0x1000, 0xb7bbc008, 1 | BRF_PRG | BRF_ESS }, //  3
+	{ "t-06.b10",	0x1000, 0x5a6783cf, 1 | BRF_PRG | BRF_ESS }, //  4
+	{ "t-09.b14",	0x1000, 0x5b26771a, 1 | BRF_PRG | BRF_ESS }, //  5
+
+	{ "t-0a.j11",	0x1000, 0x807e1652, 2 | BRF_PRG | BRF_ESS }, //  6 audiocpu
+
+	{ "t-13.k14",	0x1000, 0x95bdec2f, 3 | BRF_GRA },           //  7 gfx1 (chars)
+	{ "t-10.k10",	0x1000, 0x3ba416cb, 3 | BRF_GRA },           //  8
+	{ "t-0d.k5",	0x1000, 0x3d3e40b2, 3 | BRF_GRA },           //  9
+
+	{ "t-00.b1",	0x0800, 0x05eaf899, 4 | BRF_GRA },           // 10 gfx2 (bg tiles)
+	{ "t-01.b2",	0x0800, 0xf692e9e0, 4 | BRF_GRA },           // 11
+	{ "t-02.b4",	0x0800, 0x88396cae, 4 | BRF_GRA },           // 12
+
+	{ "t-11.k11",	0x1000, 0x779cc47c, 5 | BRF_GRA },           // 13 gfx3 (sprites)
+	{ "t-12.k13",	0x1000, 0xc804a8aa, 5 | BRF_GRA },           // 14
+	{ "t-0e.k6",	0x1000, 0x63aa2b22, 5 | BRF_GRA },           // 15
+	{ "t-0f.k8",	0x1000, 0x3eeca392, 5 | BRF_GRA },           // 16
+	{ "t-0b.k2",	0x1000, 0xec416f20, 5 | BRF_GRA },           // 17
+	{ "t-0c.k4",	0x1000, 0x428513a7, 5 | BRF_GRA },           // 18
+
+	{ "t-03.b5",	0x1000, 0x68df6d50, 6 | BRF_GRA },           // 19 bg_map
+};
+
+STD_ROM_PICK(tisland)
+STD_ROM_FN(tisland)
+
+struct BurnDriver BurnDrvTisland = {
+	"tisland", NULL, NULL, NULL, "1981",
+	"Treasure Island (Data East)\0", NULL, "Data East Corporation", "Miscellaneous",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_ORIENTATION_VERTICAL | BDF_HISCORE_SUPPORTED, 2, HARDWARE_MISC_PRE90S, GBF_PLATFORM, 0,
+	NULL, tislandRomInfo, tislandRomName, NULL, NULL, NULL, NULL, TislandInputInfo, TislandDIPInfo,
+	TislandInit, DrvExit, BtimeFrame, TislandDraw, DrvScan, &DrvRecalc, 16,
+	240, 242, 3, 4
+};
 
 // Minky Monkey
 

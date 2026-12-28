@@ -95,6 +95,8 @@ static UINT32 tms_fetch_page = ~0;		// opcode fetch: the last page fetched from 
 static UINT32 *tms_fetch_ptr = NULL;
 static UINT32 (*tms_read_handler)(UINT32) = NULL;
 static void (*tms_write_handler)(UINT32, UINT32) = NULL;
+static UINT32 (*tms_periph_read)(UINT32) = NULL;
+static void (*tms_periph_write)(UINT32, UINT32) = NULL;
 static void (*tms_iack_handler)(UINT32, INT32) = NULL;
 static void (*tms_xf_handler)(INT32, INT32) = NULL;
 
@@ -947,7 +949,7 @@ TMS_FORCEINLINE uint32_t tms320c3x_device::RMEM(uint32_t addr)
 	if (m_mcbl_mode && addr < 0x1000) return boot_rom_read(addr);
 
 	if (addr == 0x808064) return m_primary_bus_control;
-	if ((addr & 0xffff00) == 0x808000) return 0; // other internal peripherals (unused)
+	if ((addr & 0xffff00) == 0x808000) return tms_periph_read ? tms_periph_read(addr) : 0; // other internal peripherals
 
 	if (tms_read_handler) return tms_read_handler(addr);
 	return 0;
@@ -976,7 +978,7 @@ TMS_FORCEINLINE void tms320c3x_device::WMEM(uint32_t addr, uint32_t data)
 	if (p) { p[addr & TMS_PAGE_MASK] = BURN_ENDIAN_SWAP_INT32(data); return; }
 
 	if (addr == 0x808064) { primary_bus_control_w(data); return; }
-	if ((addr & 0xffff00) == 0x808000) return;
+	if ((addr & 0xffff00) == 0x808000) { if (tms_periph_write) tms_periph_write(addr, data); return; }
 
 	if (tms_write_handler) tms_write_handler(addr, data);
 }
@@ -1028,7 +1030,16 @@ void tms320c3x_device::device_reset()
 
 	// run the boot loader
 	if (m_mcbl_mode)
-		boot_loader(0x001000);
+	{
+		// the external interrupt pins select where to boot from, lowest one first
+		uint32_t source = 0x001000;
+		if ((IREG(TMR_IF) & 1) == 0)
+		{
+			if (IREG(TMR_IF) & 2) source = 0x400000;
+			else if (IREG(TMR_IF) & 4) source = 0xfff000;
+		}
+		boot_loader(source);
+	}
 }
 
 // high level emulation of the 'C31 boot loader (external memory source):
@@ -1228,6 +1239,8 @@ void tms32031Init()
 
 	tms_read_handler = NULL;
 	tms_write_handler = NULL;
+	tms_periph_read = NULL;
+	tms_periph_write = NULL;
 	tms_iack_handler = NULL;
 	tms_xf_handler = NULL;
 
@@ -1361,6 +1374,28 @@ void tms32031SetReadHandler(UINT32 (*pHandler)(UINT32))
 void tms32031SetWriteHandler(void (*pHandler)(UINT32, UINT32))
 {
 	tms_write_handler = pHandler;
+}
+
+void tms32031SetPeripheralHandlers(UINT32 (*pRead)(UINT32), void (*pWrite)(UINT32, UINT32))
+{
+	tms_periph_read = pRead;
+	tms_periph_write = pWrite;
+}
+
+UINT32 tms32031GetIOF()
+{
+	return tms->m_r[TMR_IOF].i32[0];
+}
+
+void tms32031SetIOF(UINT32 nData)
+{
+	tms->m_r[TMR_IOF].i32[0] = nData;
+}
+
+void tms32031EatCycles(INT32 nCycles)
+{
+	if (nCycles > tms->m_icount) nCycles = tms->m_icount;
+	if (nCycles > 0) tms->m_icount -= nCycles;
 }
 
 void tms32031SetIackCallback(void (*pCallback)(UINT32, INT32))

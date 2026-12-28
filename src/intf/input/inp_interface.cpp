@@ -74,6 +74,16 @@ inline INT32 CinpState(const INT32 nCode)
 	return pInputInOut[nInputSelect]->ReadSwitch(nCode);
 }
 
+// Read a switch (key / button / axis direction) by input code, for frontend use (macro hotkeys)
+INT32 InputGetSwitchState(INT32 nCode)
+{
+	if (!bInputOkay || nInputSelect >= INPUT_LEN || nCode <= 0) {
+		return 0;
+	}
+
+	return CinpState(nCode) ? 1 : 0;
+}
+
 // Read an axis of a joystick
 inline INT32 CinpJoyAxis(const INT32 i, const INT32 nAxis)
 {
@@ -235,8 +245,8 @@ static UINT32 InputGetPlayer(struct GameInp* pgi, UINT32 i)
 		struct BurnInputInfo bii;
 		memset(&bii, 0, sizeof(bii));
 
-		if (BurnDrvGetInputInfo(&bii, i) == 0 && bii.szName && bii.szName[0] == 'P' && bii.szName[1] >= '1' && bii.szName[1] <= '8') {
-			nPlayer = bii.szName[1] - '0';
+		if (BurnDrvGetInputInfo(&bii, i) == 0 && bii.szName && bii.szName[0] == 'P') {
+			nPlayer = InputNameToPlayer(bii.szName);
 		}
 	}
 
@@ -250,7 +260,7 @@ static INT32 InputPlayerToJoy(INT32 nPlayer)
 	struct GameInp* pgi;
 	UINT32 i;
 
-	if (GameInp == NULL || nPlayer < 0 || nPlayer > 7) {
+	if (GameInp == NULL || nPlayer < 0 || nPlayer >= MAX_INPUT_PLAYERS) {
 		return -1;
 	}
 

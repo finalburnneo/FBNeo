@@ -15,7 +15,13 @@ typedef void (*pAdsp2100TimerCallback)(int enable);
 
 int Adsp2100Init();
 int Adsp2181Init();		// ADSP-2181 (Acclaim RAX): PMOVLAY / DMOVLAY, BDMA interrupt, I/O space
-int Adsp2100Exit();
+
+// for boards with more than one of them. Init leaves the cpu open, the chip types are in adsp2100_defs.h
+int Adsp2100InitCPU(int nCpu, int nChipType);
+void Adsp2100Open(int nCpu);
+int Adsp2100GetActive();
+
+int Adsp2100Exit();		// all of them
 void Adsp2100Reset();
 int Adsp2100Run(int cycles);
 int Adsp2100LoadBootROM(void *src, void *dst);
@@ -24,7 +30,7 @@ int Adsp2100TotalCycles();
 void Adsp2100NewFrame();
 void Adsp2100RunEnd();
 int Adsp2100Idle(int cycles);
-void Adsp2100Scan(INT32 nAction);
+void Adsp2100Scan(INT32 nAction);	// all of them
 
 void Adsp2100SetRxCallback(pAdsp2100RxCallback cb);
 void Adsp2100SetTxCallback(pAdsp2100TxCallback cb);

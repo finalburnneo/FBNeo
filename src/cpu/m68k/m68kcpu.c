@@ -453,11 +453,11 @@ const uint8 m68ki_ea_idx_cycle_table[64] =
  * callback is set to NULL
  */
  /* For m68k lua implementation */
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 static void (*pc_changed_cb)(UINT32);
 #endif
 
-#if defined (BUILD_WIN32)
+#if defined (BUILD_WIN32) || defined (BUILD_QT)
 void m68k_set_pc_changed_cb(void (*cbf)(UINT32)) {
 	pc_changed_cb = cbf;
 }
@@ -685,7 +685,7 @@ void m68k_set_tas_instr_callback(int  (*callback)(void))
 void m68k_set_pc_changed_callback(void  (*callback)(unsigned int new_pc))
 {
 	CALLBACK_PC_CHANGED = callback ? callback : default_pc_changed_callback;
-	#if defined (BUILD_WIN32)
+	#if defined (BUILD_WIN32) || defined (BUILD_QT)
 		// Figure out why the above doesnt work but this does
 		pc_changed_cb = callback;
 	#endif
@@ -862,7 +862,7 @@ int m68k_execute(int num_cycles)
 
 			/* Record previous program counter */
 			REG_PPC = REG_PC;
-			#if defined (BUILD_WIN32)
+			#if defined (BUILD_WIN32) || defined (BUILD_QT)
 				if (pc_changed_cb) {
 					pc_changed_cb(REG_PC);
 				}

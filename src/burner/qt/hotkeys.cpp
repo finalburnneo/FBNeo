@@ -92,6 +92,8 @@ static const HotkeyDef HotkeyDefs[] = {
 
 	{ _T("MapInputs"),			_T("Input"),	_T("Map game inputs"),						true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, 0),				0 } },
 	{ _T("DipSwitches"),		_T("Input"),	_T("Set dipswitches"),						true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, C),				0 } },
+	{ _T("InputMacros"),		_T("Input"),	_T("Input macro recorder / editor"),		true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, S),				0 } },
+	{ _T("InputMacroRecord"),	_T("Input"),	_T("Start / stop input macro recording"),	true,	HOTKEY_ACT_NONE,			{ HK(VK_F5, C | S),			0 } },
 	{ _T("KeyboardGrab"),		_T("Input"),	_T("Grab keyboard for the game, hotkeys off (toggle)"), false, HOTKEY_ACT_KEYBOARD_GRAB,	{ HK(VK_SCROLL, 0),			0 } },
 
 	{ _T("StateLoadSlot"),		_T("States"),	_T("Load state from active slot"),			true,	HOTKEY_ACT_NONE,			{ HK(VK_F9, 0),				0 } },

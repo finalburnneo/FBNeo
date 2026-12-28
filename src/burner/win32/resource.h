@@ -59,6 +59,7 @@
 #define IDD_ROMDATA_COVER_DLG				86
 #define IDD_HOTKEYS							87
 #define IDD_SEL_PRESETNAME					88
+#define IDD_MACROREC						89
 
 #define IDR_MENU                        	100
 #define IDR_MENU_BLITTER_1					110
@@ -573,6 +574,46 @@
 #define IDC_HOTKEYS_CLEAR					21404
 #define IDC_HOTKEYS_DEFAULT					21405
 #define IDC_HOTKEYS_RESETALL				21406
+
+#define IDC_MACRO_LIST						21500
+#define IDC_MACRO_NEW						21501
+#define IDC_MACRO_DUP						21502
+#define IDC_MACRO_DEL						21503
+#define IDC_MACRO_NAME						21504
+#define IDC_MACRO_KEY						21505
+#define IDC_MACRO_KEYSET					21506
+#define IDC_MACRO_KEYCLR					21507
+#define IDC_MACRO_MKEY						21508
+#define IDC_MACRO_MKEYSET					21509
+#define IDC_MACRO_MKEYCLR					21510
+#define IDC_MACRO_TRIGGER					21511
+#define IDC_MACRO_PLAYER					21512
+#define IDC_MACRO_MERGE						21513
+#define IDC_MACRO_REC						21514
+#define IDC_MACRO_PLAY						21515
+#define IDC_MACRO_PLAYCUR					21516
+#define IDC_MACRO_STOP						21517
+#define IDC_MACRO_LOOP						21518
+#define IDC_MACRO_TRIM						21519
+#define IDC_MACRO_FOLLOW					21520
+#define IDC_MACRO_STATUS					21521
+#define IDC_MACRO_INS						21522
+#define IDC_MACRO_INSN						21523
+#define IDC_MACRO_DELSEL					21524
+#define IDC_MACRO_DUPSEL					21525
+#define IDC_MACRO_CLRSEL					21526
+#define IDC_MACRO_UNDO						21527
+#define IDC_MACRO_ADDINP					21528
+#define IDC_MACRO_ADDTRK					21529
+#define IDC_MACRO_DELTRK					21530
+#define IDC_MACRO_GRID						21531
+#define IDC_MACRO_HELP						21532
+#define IDC_MACRO_ANVAL						21533
+#define IDC_MACRO_SAVE						21534
+#define IDC_MACRO_TRIMSTART					21535
+#define IDC_MACRO_TRIMEND					21536
+#define IDC_MACRO_REDO						21537
+#define IDC_INPD_MACROS						21538
 
 #define MENU_LOAD                       	10001
 #define MENU_STARTNET			 			10002
@@ -1158,6 +1199,8 @@
 #define MENU_UI_DEFAULT_MODE                11908
 
 #define MENU_HOTKEYS                        11960
+#define MENU_INPUT_MACROS                   11961
+#define MENU_INPUT_MACRO_RECORD             11962
 
 #define MENU_ARTWORK_NONE					12100	// "Artwork" sub-menu, rebuilt for each game
 #define MENU_ARTWORK_RESET					12101

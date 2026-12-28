@@ -145,6 +145,7 @@ extern void z180_writemem(UINT32 offset, UINT8 data);
 extern void z180_setOPbase(int pc);
 
 void z180_init(int index, int clock, /*const void *config,*/ int (*irqcallback)(int));
+UINT32 z180_logical_to_physical(UINT32 addr);
 void z180_exit();
 void z180_reset(void);
 int z180_execute(int cycles);

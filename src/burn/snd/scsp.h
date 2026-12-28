@@ -13,6 +13,10 @@ void SCSPWrite(UINT32 offset, UINT16 data, UINT16 mem_mask);
 
 void SCSPMidiIn(UINT8 data);
 
+// the main cpu's interrupt line (mcipd & mcieb), optional
+void SCSPSetMainIRQCallback(void (*main_irq)(INT32 state));
+void SCSPSetExtsCallback(void (*exts)(INT16 *lr));	// external digital input (saturn: cd audio), one stereo sample per scsp sample
+
 // runs the chip up to the cpu's position
 void SCSPSync();
 INT32 SCSPNextEvent();

@@ -71,6 +71,8 @@ static int InpsInit()
 		ShowWindow(GetDlgItem(hInpsDlg, IDC_INPS_MAPDIG), SW_HIDE);
 	}
 
+	InputSetCooperativeLevel(false, false);				// this dialog has focus, not hScrnWnd
+
 	InputFind(2);
 
 	nDlgState = 4;
@@ -321,7 +323,7 @@ int InpsUpdate()
 	if (bGrabMouse) {
 		if ((nButtonState & BST_CHECKED) == 0) {
 			bGrabMouse = false;
-			nDlgState = (nDlgState & 0xFF00) | 2;
+			nDlgState = (nDlgState & 0xFF00) | 4;
 			return 0;
 		}
 	} else {

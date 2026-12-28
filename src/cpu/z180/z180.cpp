@@ -2360,6 +2360,13 @@ void z180_set_irq_line(int irqline, int state)
 		/* the main execute loop will take the interrupt */
 	}
 }
+
+// logical (cpu) address -> physical through the mmu (CBR / BBR / CBAR), for cheats ("lpb@")
+UINT32 z180_logical_to_physical(UINT32 addr)
+{
+	return MMU_REMAP_ADDR(addr & 0xffff);
+}
+
 #if 0
 /* logical to physical address translation */
 static int z180_translate(int space, int intention, UINT32 *addr)

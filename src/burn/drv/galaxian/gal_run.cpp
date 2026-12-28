@@ -204,9 +204,7 @@ static INT32 GalMemIndex()
 INT32 GalDoReset()
 {
 	if (GalS2650Rom1Size) {
-		s2650Open(0);
-		s2650Reset();
-		s2650Close();
+		s2650Reset(0);
 	}
 
 	if (GalM6502Rom1Size) {
@@ -1797,6 +1795,7 @@ INT32 GalFrame()
 	
 	if (GalZ80Rom1Size) ZetNewFrame();
 	if (GalM6502Rom1Size) M6502NewFrame();
+	if (GalS2650Rom1Size) s2650NewFrame();
 
 	nGalCyclesDone[0] = nGalCyclesDone[1] = nGalCyclesDone[2] = 0;
 	
@@ -1863,10 +1862,7 @@ INT32 GalFrame()
 			if (i == nIrqInterleaveFire) {
 				GalVBlank = 1;
 				if (GalIrqType != GAL_IRQ_TYPE_NONE && (GalIrqType != GAL_IRQ_TYPE_S2650_GATED || GalIrqFire)) {
-					s2650SetIRQLine(0, CPU_IRQSTATUS_ACK);
-					s2650Run(0);
-					s2650SetIRQLine(0, CPU_IRQSTATUS_NONE);
-					s2650Run(0);
+					s2650SetIRQLine(0, CPU_IRQSTATUS_AUTO);
 				}
 			}
 			s2650Close();

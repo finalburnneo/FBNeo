@@ -934,6 +934,7 @@ int AppMessage(MSG *pMsg)
 	if (IsDialogMessage(hInpCheatDlg, pMsg)) return 0;
 	if (IsDialogMessage(hInpDIPSWDlg, pMsg)) return 0;
 	if (IsDialogMessage(hDbgDlg, pMsg))		 return 0;
+	if (IsDialogMessage(hMacroRecDlg, pMsg)) return 0;
 
 	if (IsDialogMessage(hInpsDlg, pMsg))	 return 0;
 	if (IsDialogMessage(hInpcDlg, pMsg))	 return 0;

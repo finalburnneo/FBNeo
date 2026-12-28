@@ -34,12 +34,18 @@
 
 
 extern TCHAR szPlaceHolder[MAX_PATH];
+#if defined (FBNEO_DEBUG)
+extern UINT8 DebugCPU_SekInitted;
+#endif
 bool uiOwnerDrawActive = true;
 UINT32 nUiColorTheme = 1;
 static void SetUiMode(bool bOwnerDraw, UINT32 nTheme);
 static void SelectSkin();
 
 bool bModelessMenu = false;
+bool bAdaptivepopup = false;
+
+bool bLoading = false;
 
 namespace {
 
@@ -64,7 +70,7 @@ QAction* Add(QMenu* pMenu, const QString& szText, std::function<void()> Fn, std:
 {
 	QAction* pAction = pMenu->addAction(szText);
 	pAction->setCheckable((bool)Checked);
-	QObject::connect(pAction, &QAction::triggered, [Fn]() { Fn(); });
+	QObject::connect(pAction, &QAction::triggered, [Fn]() { if (!bLoading) Fn(); });
 	Entries.push_back({ pAction, Checked, Enabled });
 	return pAction;
 }
@@ -369,7 +375,6 @@ void Snapshot(INT32 bType)
 	PausedRedraw();
 }
 
-bool bLoading = false;
 void LoadGame()
 {
 	if (kNetGame || bLoading) {
@@ -377,6 +382,7 @@ void LoadGame()
 	}
 
 	StopReplay();
+	AviStop();
 
 	bLoading = true;
 	AudSoundStop();
@@ -613,13 +619,10 @@ static void CreateDatfileQt(INT32 nType, const TCHAR* szSuffix)
 	_sntprintf(szTitle, 256, FBALoadStringEx(hAppInst, IDS_DAT_GENERATE, true), _T("ClrMame Pro XML"));
 
 	AudBlankSound();
-	QString szFile = QFileDialog::getSaveFileName(NULL, QString::fromUtf8(szTitle), QDir::current().filePath(QString::fromUtf8(szName)),
-		QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_DISK_ALL_DAT, true)) + QStringLiteral(" (*.dat)"));
+	const QString szFile = QtGetSaveFileName(NULL, QString::fromUtf8(szTitle), QDir::current().filePath(QString::fromUtf8(szName)),
+		QString::fromUtf8(FBALoadStringEx(hAppInst, IDS_DISK_ALL_DAT, true)) + QStringLiteral(" (*.dat)"), QStringLiteral("dat"), true);
 	if (szFile.isEmpty()) {
 		return;
-	}
-	if (QFileInfo(szFile).suffix().isEmpty()) {
-		szFile += QStringLiteral(".dat");
 	}
 	QByteArray szPath = szFile.toUtf8();
 	create_datfile(szPath.data(), nType);
@@ -730,6 +733,12 @@ void BuildMenu()
 		for (INT32 i = 0; i < 5; i++) {
 			Add(pSlowMo, QString::fromUtf8(szSlowMo[i]), [i] { nSlowMo = i; }, [i] { return nSlowMo == i; }, DrvOkay);
 		}
+	}
+	pGame->addSeparator();
+	{
+		QMenu* pLua = pGame->addMenu(QStringLiteral("Lua Scripting..."));
+		Add(pLua, QStringLiteral("New Lua Script Window..."), [] { ScrnInitLua(); }, {}, DrvOkay);
+		Add(pLua, QStringLiteral("Close Script Window"), [] { ScrnExitLua(); }, {}, [] { return bDrvOkay && LuaConsoleIsOpen(); });
 	}
 	pGame->addSeparator();
 	{
@@ -850,23 +859,27 @@ void BuildMenu()
 	pGame->addSeparator();
 	{
 		QMenu* pStates = pGame->addMenu(QStringLiteral("Save states..."));
-		Tag(Add(pStates, QStringLiteral("Load state..."), [] { if (!kNetGame) { AudSoundStop(); StatedLoad(0); AudSoundPlay(); } }, {}, DrvOkay), _T("StateLoadDialog"));
+		Tag(Add(pStates, QStringLiteral("Load state..."), [] { if (!kNetGame) { AudSoundStop(); StatedLoad(0); AudSoundPlay(); } }, {}, [] { return !kNetGame; }), _T("StateLoadDialog"));
 		Tag(Add(pStates, QStringLiteral("Save state..."), [] { AudBlankSound(); StatedSave(0); }, {}, DrvOkay), _T("StateSaveDialog"));
 		QMenu* pSlots = pStates->addMenu(QStringLiteral("State slots..."));
 		Tag(Add(pSlots, QStringLiteral("Activate previous slot"), [] { nSavestateSlot--; if (nSavestateSlot < 1) nSavestateSlot = 1; StateSlotChanged(); }), _T("StatePrevSlot"));
 		Tag(Add(pSlots, QStringLiteral("Activate next slot"), [] { nSavestateSlot++; if (nSavestateSlot > 8) nSavestateSlot = 8; StateSlotChanged(); }), _T("StateNextSlot"));
 		QAction* pLoadSlot = Add(pSlots, QString(), [] {
 			if (bDrvOkay && !kNetGame) {
-				VidSNewShortMsg(StatedLoad(nSavestateSlot) == 0 ? _T("State loaded") : _T("Error loading state"));
+				if (StatedLoad(nSavestateSlot) == 0) {
+					VidSNewShortMsg(_T("State loaded"), 0, 40);
+				} else {
+					VidSNewShortMsg(_T("Error loading state"), 0xFF3F3F);
+				}
 				PausedRedraw();
 			}
 		}, {}, DrvOkay);
 		QAction* pSaveSlot = Add(pSlots, QString(), [] {
 			if (bDrvOkay) {
 				if (StatedSave(nSavestateSlot) == 0) {
-					VidSNewShortMsg(_T("State saved"));
+					VidSNewShortMsg(_T("State saved"), 0, 40);
 				} else {
-					VidSNewShortMsg(_T("Error saving state"));
+					VidSNewShortMsg(_T("Error saving state"), 0xFF3F3F);
 					SetPauseMode(1);
 				}
 				PausedRedraw();
@@ -1106,6 +1119,8 @@ void BuildMenu()
 	pInput->addSeparator();
 	Tag(Add(pInput, QStringLiteral("Map game inputs..."), [] { AudBlankSound(); InpdCreate(); }, {}, DrvOkay), _T("MapInputs"));
 	Tag(Add(pInput, QStringLiteral("Set dipswitches..."), [] { AudBlankSound(); InpDIPSWCreate(); }, {}, DrvOkay), _T("DipSwitches"));
+	Tag(Add(pInput, QStringLiteral("Input macros (record / edit)..."), [] { AudBlankSound(); MacroRecDlgCreate(); }, {}, DrvOkay), _T("InputMacros"));
+	Tag(Add(pInput, QStringLiteral("Start / stop macro recording"), [] { MacroRecToggleRecord(); }, {}, [] { return bDrvOkay && !kNetGame; }), _T("InputMacroRecord"));
 	Tag(Add(pInput, QStringLiteral("Grab keyboard (hotkeys off)"), [] { RunSetKeyboardGrab(!bKeyboardGrab); }, [] { return bKeyboardGrab; }, DrvOkay), _T("KeyboardGrab"));
 	pInput->addSeparator();
 	Add(pInput, QStringLiteral("Configure emulator hotkeys..."), [] { AudBlankSound(); HotkeysCreate(); GameInpCheckMouse(); });
@@ -1124,6 +1139,7 @@ void BuildMenu()
 		{
 			QMenu* pMenuOptions = pOptions->addMenu(QStringLiteral("Menu options"));
 			Add(pMenuOptions, QStringLiteral("Modeless menu"), [] { bModelessMenu = !bModelessMenu; }, [] { return bModelessMenu; });
+			Add(pMenuOptions, QStringLiteral("Adaptive pop-up direction"), [] { bAdaptivepopup = !bAdaptivepopup; }, [] { return bAdaptivepopup; });
 		}
 #if defined (FBNEO_DEBUG)
 		Add(pOptions, QStringLiteral("Show Debug console (requires restart)"), [] { bDisableDebugConsole = !bDisableDebugConsole; }, [] { return !bDisableDebugConsole; });
@@ -1205,6 +1221,17 @@ void BuildMenu()
 		pSearch->addSeparator();
 		Add(pSearch, QStringLiteral("Exit Cheat Search"), [] { CheatSearchMenuExit(); }, {}, Searching);
 	}
+	pMisc->addSeparator();
+	Tag(Add(pMisc, QStringLiteral("Invoke 68K debugger..."), [] {
+		InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
+		DebugCreate();
+	}, {}, [] {
+#if defined (FBNEO_DEBUG)
+		return bDrvOkay && DebugCPU_SekInitted;
+#else
+		return false;
+#endif
+	}), _T("Debugger"));
 	pMisc->addSeparator();
 	Tag(Add(pMisc, QStringLiteral("Palette Viewer..."), [] {
 		AudBlankSound();
@@ -1300,6 +1327,37 @@ static QPalette MenuThemePalette()
 }
 
 static QPointer<QMenuBar> pThemeMenuBar;
+
+class MenuBarPopupPlacement : public QObject
+{
+public:
+	bool eventFilter(QObject* pObject, QEvent* pEvent) override
+	{
+		if (pEvent->type() != QEvent::Show) {
+			return false;
+		}
+		QMenu* pMenu = qobject_cast<QMenu*>(pObject);
+		QWindow* pPopup = pMenu ? pMenu->windowHandle() : NULL;
+		if (pPopup == NULL) {
+			return false;
+		}
+		QMenuBar* pBar = pThemeMenuBar;
+		if (bAdaptivepopup && pBar && pBar->activeAction() == pMenu->menuAction()) {
+			const QRect Button = pBar->actionGeometry(pMenu->menuAction());
+			const QPoint Pos = pBar->mapTo(pBar->window(), Button.topLeft());
+			pPopup->setProperty("_q_waylandPopupAnchorRect", QRect(Pos, Button.size()));
+			pPopup->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | Qt::LeftEdge)));
+			pPopup->setProperty("_q_waylandPopupGravity", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | Qt::RightEdge)));
+			pPopup->setProperty("_q_waylandPopupConstraintAdjustment", QVariant::fromValue(1u | 2u | 8u));
+		} else {
+			pPopup->setProperty("_q_waylandPopupAnchorRect", QVariant());
+			pPopup->setProperty("_q_waylandPopupAnchor", QVariant());
+			pPopup->setProperty("_q_waylandPopupGravity", QVariant());
+			pPopup->setProperty("_q_waylandPopupConstraintAdjustment", QVariant());
+		}
+		return false;
+	}
+};
 
 static void MenuSetSeeThrough(bool bSeeThrough)
 {
@@ -1405,8 +1463,13 @@ void MenuAttachBar(QMenuBar* pBar)
 		pNoAltStyle = new NoAltMenuStyle();
 	}
 	pBar->setStyle(pNoAltStyle);
+	static MenuBarPopupPlacement PopupPlacement;
 	for (QAction* pAction : pMainMenu->actions()) {
 		pBar->addAction(pAction);
+		if (pAction->menu()) {
+			pAction->menu()->removeEventFilter(&PopupPlacement);
+			pAction->menu()->installEventFilter(&PopupPlacement);
+		}
 	}
 }
 

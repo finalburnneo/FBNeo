@@ -214,19 +214,13 @@ void tms5110_set_cvariant(tms5110_state *tms, int variant)
 
 void tms5110_scan(INT32 nAction, INT32 *pnMin)
 {
-	struct BurnArea ba;
-
 	if (nAction & ACB_DRIVER_DATA) {
-		memset(&ba, 0, sizeof(ba));
-		ba.Data		= our_chip;
-		ba.nLen		= STRUCT_SIZE_HELPER(tms5110_state, our_freq);
-		ba.szName	= "TMS5110 SpeechSynth Chip";
-		BurnAcb(&ba);
+		ScanVar(our_chip, STRUCT_SIZE_HELPER(tms5110_state, our_freq), "TMS5110 SpeechSynth Chip");
 	}
 
-	if (nAction & ACB_WRITE) {
-		stream.set_rate(our_chip->our_freq);
-	}
+	// since 5110 is clocked/emu'd through the stream, we need to keep
+	// track of the fractional stuff & current rate to keep determinism
+	stream.scan(nAction);
 }
 
 

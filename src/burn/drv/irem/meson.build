@@ -10,6 +10,7 @@ group_srcs = [
     'irem_sound.cpp',
 ]
 drivers = {
+    'd_bkungfu.cpp': ['ay8910', 'm6800', 'msm5205', 'samples', 'z80'],
     'd_m107.cpp': ['ay8910', 'iremga20', 'm6800', 'msm5205', 'nec', 'ym2151', 'z80'],
     'd_m52.cpp': ['ay8910', 'm6800', 'msm5205', 'resnet', 'z80'],
     'd_m57.cpp': ['ay8910', 'm6800', 'msm5205', 'z80'],

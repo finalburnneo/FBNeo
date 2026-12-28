@@ -1074,7 +1074,7 @@ cpu_core_config sh3Config =
 	Sh3Reset,
 	Sh3Scan,
 	Sh3Exit,
-	0x1000000,
+	0x100000000ULL,	// full 32-bit space, cv1k ram is at 0x0c000000
 	0
 };
 

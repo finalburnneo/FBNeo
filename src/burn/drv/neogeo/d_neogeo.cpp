@@ -525,6 +525,7 @@ static struct BurnInputInfo neodualInputList[] = {
 
 STDINPUTINFO(neodual)
 
+#if 0
 static struct BurnInputInfo neomahjongInputList[] = {
 	{"P1 Coin",		BIT_DIGITAL,	NeoButton2 + 0,	"p1 coin"},			//  0
 	{"P1 Start",	BIT_DIGITAL,	NeoButton1 + 0,	"p1 start"},		//	1
@@ -590,6 +591,7 @@ static struct BurnInputInfo neomahjongInputList[] = {
 };
 
 STDINPUTINFO(neomahjong)
+#endif
 
 static struct BurnInputInfo vlinerInputList[] = {
 	{"P1 Coin",		BIT_DIGITAL,	NeoButton2 + 0,	"p1 coin"},
@@ -787,6 +789,7 @@ static struct BurnDIPInfo neoftc1bDIPList[] = {
 	{0x00,	0x01, 0x04,	0x04, "On"},
 };
 
+#if 0
 static struct BurnDIPInfo neomahjongDIPList[] = {
 	// Offset
 	{0x2C,	0xF0, 0x00,	0x00, NULL},
@@ -803,6 +806,7 @@ static struct BurnDIPInfo neomahjongDIPList[] = {
 	{0x00,	0x01, 0x04,	0x00, "Off"},
 	{0x00,	0x01, 0x04,	0x04, "On"},
 };
+#endif
 
 static struct BurnDIPInfo neogeoDIPList[] = {
 	// DIP 1
@@ -903,7 +907,7 @@ STDDIPINFOEXT(neopaddle,  neopaddle,     neogeo)
 STDDIPINFOEXT(neodual,    neodual,       neogeo)
 STDDIPINFOEXT(neotap,     neotap,        neogeo)
 STDDIPINFOEXT(neoftc1b,   neoftc1b,      neogeo)
-STDDIPINFOEXT(neomahjong, neomahjong,    neogeo)
+//STDDIPINFOEXT(neomahjong, neomahjong,    neogeo)
 STDDIPINFOEXT(neogeousa,  neousadefault, neogeo)
 STDDIPINFOEXT(neogeojpn,  neojpndefault, neogeo)
 STDDIPINFOEXT(neoaes,     neoaesdefault, neogeo)
@@ -2723,7 +2727,7 @@ struct BurnDriver BurnDrvMahretsu = {
 	"Mahjong Kyo Retsuden (NGM-004 ~ NGH-004)\0", NULL, "SNK", "Neo Geo MVS",
 	L"\u9EBB\u96C0\u72C2\u5217\u4F1D\0Mahjong Kyo Retsuden (NGM-004 ~ NGH-004)\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO | HARDWARE_SNK_MAHJONG, GBF_MAHJONG, 0,
-	NULL, mahretsuRomInfo, mahretsuRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neomahjongDIPInfo,
+	NULL, mahretsuRomInfo, mahretsuRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
 	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
 	0x1000, 304, 224, 4, 3
 };
@@ -12511,7 +12515,7 @@ struct BurnDriver BurnDrvJanshin = {
 	"Janshin Densetsu - Quest of Jongmaster\0", NULL, "Aicom", "Neo Geo MVS",
 	L"\u96C0\u795E\u4F1D\u8AAC - quest of jongmaster\0Jyanshin Densetsu\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO | HARDWARE_SNK_MAHJONG, GBF_MAHJONG, 0,
-	NULL, janshinRomInfo, janshinRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neomahjongDIPInfo,
+	NULL, janshinRomInfo, janshinRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
 	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
 	0x1000,	320, 224, 4, 3
 };
@@ -13180,7 +13184,7 @@ struct BurnDriver BurnDrvMinasan = {
 	"Minasan no Okagesamadesu! Dai Sugoroku Taikai (MOM-001 ~ MOH-001)\0", NULL, "Monolith Corp.", "Neo Geo MVS",
 	L"\u307F\u306A\u3055\u3093\u306E\u304A\u304B\u3052\u3055\u307E\u3067\u3059\uFF01\0Minnasanno Okagesamadesu (MOM-001 ~ MOH-001)\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO | HARDWARE_SNK_MAHJONG, GBF_MAHJONG, 0,
-	NULL, minasanRomInfo, minasanRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neomahjongDIPInfo,
+	NULL, minasanRomInfo, minasanRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
 	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
 	0x1000,	304, 224, 4, 3
 };
@@ -13213,7 +13217,7 @@ struct BurnDriver BurnDrvBakatono = {
 	"Bakatonosama Mahjong Manyuuki (MOM-002 ~ MOH-002)\0", NULL, "Monolith Corp.", "Neo Geo MVS",
 	L"\u30D0\u30AB\u6BBF\u69D8 \u9EBB\u96C0\u6F2B\u904A\u8A18\0Bakatonosama Mahjong Manyuki (MOM-002 ~ MOH-002)\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO | HARDWARE_SNK_MAHJONG, GBF_MAHJONG, 0,
-	NULL, bakatonoRomInfo, bakatonoRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neomahjongDIPInfo,
+	NULL, bakatonoRomInfo, bakatonoRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
 	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
 	0x1000,	304, 224, 4, 3
 };
@@ -31002,4 +31006,122 @@ struct BurnDriver BurnDrvWrldrc32 = {
 	NULL, wrldrc32RomInfo, wrldrc32RomName, NULL, NULL, NULL, NULL, neodualInputInfo, neotapDIPInfo,
 	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
 	0x1000,	320, 224, 4, 3
+};
+
+// World Heroes Perfect R Deathmatch (Hack, v261220)
+// https://github.com/nic034/worldheroesperfectR
+
+static struct BurnRomInfo whpdmRomDesc[] = {
+	{ "whpr-p1.p1",	0x200000, 0xcdd0076b, 1 | BRF_ESS | BRF_PRG },
+	{ "whpr-p2.p2",	0x600000, 0xdf972c94, 1 | BRF_ESS | BRF_PRG },
+
+	{ "whpr-s1.s1",	0x020000, 0x4a2b507a, 2 | BRF_GRA },
+
+	{ "whpr-c1.c1",	0x400000, 0xcd30ed9b, 3 | BRF_GRA },
+	{ "whpr-c2.c2",	0x400000, 0x10eed5ee, 3 | BRF_GRA },
+	{ "whpr-c3.c3",	0x400000, 0xca904981, 3 | BRF_GRA },
+	{ "whpr-c4.c4",	0x400000, 0x6da748d9, 3 | BRF_GRA },
+	{ "whpr-c5.c5",	0x400000, 0xb009bbbf, 3 | BRF_GRA },
+	{ "whpr-c6.c6",	0x400000, 0x1fb8f781, 3 | BRF_GRA },
+	{ "whpr-c7.c7",	0x400000, 0x26749767, 3 | BRF_GRA },
+	{ "whpr-c8.c8",	0x400000, 0x4dc96b24, 3 | BRF_GRA },
+	{ "whpr-c9.c9",	0x400000, 0x88e6c759, 3 | BRF_GRA },
+	{ "whpr-c10.c10",	0x400000, 0xd463be19, 3 | BRF_GRA },
+	{ "whpr-c11.c11",	0x400000, 0x438ff3bd, 3 | BRF_GRA },
+	{ "whpr-c12.c12",	0x400000, 0xe69bf203, 3 | BRF_GRA },
+	{ "whpr-c13.c13",	0x400000, 0x1147406a, 3 | BRF_GRA },
+	{ "whpr-c14.c14",	0x400000, 0x1147406a, 3 | BRF_GRA },
+	{ "whpr-c15.c15",	0x400000, 0x1147406a, 3 | BRF_GRA },
+	{ "whpr-c16.c16",	0x400000, 0x1147406a, 3 | BRF_GRA },
+
+	{ "whpr-m1.m1",	0x040000, 0x381336d8, 4 | BRF_ESS | BRF_PRG },
+
+	{ "whpr-v1.v1",	0x200000, 0x30cf2709, 5 | BRF_SND },
+	{ "whpr-v2.v2",	0x200000, 0xb6527edd, 5 | BRF_SND },
+	{ "whpr-v3.v3",	0x200000, 0x1908a7ce, 5 | BRF_SND },
+	{ "whpr-v4.v4",	0x200000, 0xc3492a4a, 5 | BRF_SND },
+};
+
+STDROMPICKEXT(whpdm, whpdm, neogeo)
+STD_ROM_FN(whpdm)
+
+struct BurnDriver BurnDrvWhpdm = {
+	"whpdm", "whp", "neogeo", NULL, "2026",
+	"World Heroes Perfect R Deathmatch (Hack, v261220)\0", NULL, "Nico034", "Neo Geo MVS",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO, GBF_VSFIGHT, 0,
+	NULL, whpdmRomInfo, whpdmRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
+	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
+	0x1000,	320, 224, 4, 3
+};
+
+
+// Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC3b, Uncensored)
+// https://neo-source.com/index.php?topic=4386.0
+
+static struct BurnRomInfo samsh5pRomDesc[] = {
+	{ "samsh5p-p1.p1",	0x400000, 0x4d95ad9e, 1 | BRF_ESS | BRF_PRG },
+	{ "samsh5p-p2.p2",	0x400000, 0xb9c1203d, 1 | BRF_ESS | BRF_PRG },
+
+	{ "samsh5p-s1.s1",	0x020000, 0x5a11ae50, 2 | BRF_GRA },
+
+	{ "samsh5p-c1.c1",	0x800000, 0x82d1e54f, 3 | BRF_GRA },
+	{ "samsh5p-c2.c2",	0x800000, 0xf3969149, 3 | BRF_GRA },
+	{ "samsh5p-c3.c3",	0x800000, 0x48f45290, 3 | BRF_GRA },
+	{ "samsh5p-c4.c4",	0x800000, 0x2d9eebb0, 3 | BRF_GRA },
+	{ "samsh5p-c5.c5",	0x800000, 0x922d8bea, 3 | BRF_GRA },
+	{ "samsh5p-c6.c6",	0x800000, 0xe0744a02, 3 | BRF_GRA },
+	{ "samsh5p-c7.c7",	0x800000, 0x2a8fd532, 3 | BRF_GRA },
+	{ "samsh5p-c8.c8",	0x800000, 0xfc1daadb, 3 | BRF_GRA },
+
+	{ "samsh5p-m1.m1",	0x080000, 0x203d744e, 4 | BRF_ESS | BRF_PRG },
+
+	{ "samsh5p-v1.v1",	0x800000, 0x28d57d10, 5 | BRF_SND },
+	{ "samsh5p-v2.v2",	0x800000, 0x95fe7646, 5 | BRF_SND },
+};
+
+STDROMPICKEXT(samsh5p, samsh5p, neogeo)
+STD_ROM_FN(samsh5p)
+
+struct BurnDriver BurnDrvSamsh5p = {
+	"samsh5p", "samsh5sp", "neogeo", NULL, "2026",
+	"Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC3b, Uncensored)\0", NULL, "PaBLoNeKeN", "Neo Geo MVS",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO, GBF_VSFIGHT, FBF_SAMSHO,
+	NULL, samsh5pRomInfo, samsh5pRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
+	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
+	0x1000,	304, 224, 4, 3
+};
+
+
+// Sengoku 2 / Sengoku Denshou 2 (Hack, Let there be blood v1.0.0)
+// https://boomchil.github.io/neo-geo-romhacks/
+
+static struct BurnRomInfo sengoku2ltbbRomDesc[] = {
+	{ "040-p1ltbb.p1",	0x100000, 0x1fe39149, 1 | BRF_ESS | BRF_PRG },
+
+	{ "040-s1ltbb.s1",	0x020000, 0x39350904, 2 | BRF_GRA },
+
+	{ "040-c1ltbb.c1",	0x200000, 0xde508daf, 3 | BRF_GRA },
+	{ "040-c2ltbb.c2",	0x200000, 0x109a30fe, 3 | BRF_GRA },
+	{ "040-c3ltbb.c3",	0x080000, 0x5d67647d, 3 | BRF_GRA },
+	{ "040-c4ltbb.c4",	0x080000, 0x20a69529, 3 | BRF_GRA },
+
+	{ "040-m1.m1",	0x020000, 0xd4de4bca, 4 | BRF_ESS | BRF_PRG },
+
+	{ "040-v1.v1",	0x200000, 0x71cb4b5d, 5 | BRF_SND },
+	{ "040-v2.v2",	0x100000, 0xc5cece01, 5 | BRF_SND },
+};
+
+STDROMPICKEXT(sengoku2ltbb, sengoku2ltbb, neogeo)
+STD_ROM_FN(sengoku2ltbb)
+
+struct BurnDriver BurnDrvSengoku2ltbb = {
+	"sengoku2ltbb", "sengoku2", "neogeo", NULL, "2026",
+	"Sengoku 2 / Sengoku Denshou 2 (Hack, Let there be blood v1.0.0)\0", NULL, "Boomchil", "Neo Geo MVS",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO | HARDWARE_SNK_SWAPC, GBF_SCRFIGHT, 0,
+	NULL, sengoku2ltbbRomInfo, sengoku2ltbbRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
+	NeoInit, NeoExit, NeoFrame, NeoRender, NeoScan, &NeoRecalcPalette,
+	0x1000,	304, 224, 4, 3
 };

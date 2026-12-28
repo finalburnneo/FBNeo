@@ -806,7 +806,7 @@ INT32 BzipOpen(bool bootApp)
 			TCHAR szFullName[MAX_PATH] = { 0 }, szDrvName[MAX_PATH] = { 0 };
 			const TCHAR* pszAppRomPaths = (d < DIRS_MAX) ? szAppRomPaths[d] : szAppQuickPath;
 
-			if (nLoadMenuShowY & (1 << 26)) {
+			if ((nLoadMenuShowY & (1 << 26)) && d < DIRS_MAX) {
 				for (UINT32 nCount = 0; nCount < _SubDirInfo[d].nCount; nCount++) {
 					// like: c:\1st_dir\2nd_dir\1 + ".zip" + '\0' = 5 chars
 					if ((_tcslen(_SubDirInfo[d].SubDirs[nCount]) + strlen(szName)) > (MAX_PATH - 5))

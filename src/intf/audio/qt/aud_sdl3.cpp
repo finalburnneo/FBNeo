@@ -26,7 +26,6 @@ static Uint64 nSDL3LastOpen = 0;
 static INT32 nSDL3Target = 0;
 static double dSDL3QueueAvg = 0.0;
 static float fSDL3Ratio = 1.0f;
-static INT32 nAudLogRefills = 0;
 
 static double dSDL3DcR = 0.0;
 static double dSDL3DcX[2] = { 0.0, 0.0 };
@@ -50,64 +49,11 @@ static void SDL3DcBlock(INT16* pSamples, INT32 nSamples)
 		}
 	}
 }
-static INT32 nAudLogPeak = 0;
 
 static INT32 (*SDL3GetNextSound)(INT32) = NULL;
 
 static INT32 nSDL3Fps = 0;
 static INT32 nSDL3Rate = 0;
-
-static INT32 nAudLog = -1;
-static Uint64 nAudLogLast = 0;
-static INT32 nAudLogFrames = 0, nAudLogSleeps = 0, nAudLogChecks = 0, nAudLogEmpty = 0;
-static INT32 nAudLogQMin = 0, nAudLogQMax = 0;
-static INT64 nAudLogQSum = 0;
-
-static bool AudLogOn()
-{
-	if (nAudLog < 0) {
-		const char* p = getenv("FBNEO_AUDLOG");
-		nAudLog = (p && *p && *p != '0') ? 1 : 0;
-	}
-	return nAudLog == 1;
-}
-
-static void AudLogEvent(const char* pszWhat)
-{
-	if (AudLogOn()) {
-		fprintf(stderr, "AUDLOG %8.3f %s\n", SDL_GetTicksNS() / 1e9, pszWhat);
-	}
-}
-
-static void AudLogCheck(INT32 nQueuedSamples)
-{
-	if (!AudLogOn()) {
-		return;
-	}
-	if (nAudLogChecks == 0 || nQueuedSamples < nAudLogQMin) nAudLogQMin = nQueuedSamples;
-	if (nAudLogChecks == 0 || nQueuedSamples > nAudLogQMax) nAudLogQMax = nQueuedSamples;
-	if (nQueuedSamples == 0) nAudLogEmpty++;
-	nAudLogQSum += nQueuedSamples;
-	nAudLogChecks++;
-
-	const Uint64 nNow = SDL_GetTicksNS();
-	if (nAudLogLast == 0) {
-		nAudLogLast = nNow;
-	}
-	if (nNow - nAudLogLast < 1000000000ULL) {
-		return;
-	}
-	const double dSecs = (nNow - nAudLogLast) / 1e9;
-	SDL_AudioSpec DevSpec;
-	INT32 nDevFrames = 0;
-	if (pStream) SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(pStream), &DevSpec, &nDevFrames);
-	fprintf(stderr, "AUDLOG %8.3f frames %5.1f/s, sleeps %4d, queue min/avg/max %d/%d/%d samples (target %d, runs a frame below %d), empty %d of %d checks, refills %d, peak %d, ratio %.4f, device %u buffer %d, playing %d, paused %d\n",
-		nNow / 1e9, nAudLogFrames / dSecs, nAudLogSleeps, nAudLogQMin, (INT32)(nAudLogQSum / nAudLogChecks), nAudLogQMax,
-		nSDL3Target, (nAudSegCount - 1) * nAudSegLen, nAudLogEmpty, nAudLogChecks, nAudLogRefills, nAudLogPeak, fSDL3Ratio, (unsigned)nSDL3Device, nDevFrames, bSDL3Playing ? 1 : 0, bRunPause);
-	nAudLogLast = nNow;
-	nAudLogFrames = nAudLogSleeps = nAudLogChecks = nAudLogEmpty = nAudLogRefills = nAudLogPeak = 0;
-	nAudLogQSum = 0;
-}
 
 static void SDL3SleepMs(INT32 nMs)
 {
@@ -200,11 +146,6 @@ static void SDL3RetryOpen()
 	nSDL3LastRetry = nNow;
 
 	const SDL_AudioDeviceID nWant = SDL3DefaultDevice();
-	if (AudLogOn()) {
-		char sz[300];
-		snprintf(sz, sizeof(sz), "retry: no stream, opening device %u (%s)", (unsigned)nWant, nWant ? SDL_GetAudioDeviceName(nWant) : "default");
-		AudLogEvent(sz);
-	}
 	if (SDL3OpenStream(nWant)) {
 		bprintf(PRINT_NORMAL, _T("  * Audio: SDL3 output now on %s\n"), nWant ? SDL_GetAudioDeviceName(nWant) : "(default)");
 	}
@@ -249,7 +190,6 @@ static INT32 SDL3BlankSound()
 	if (pStream) {
 		SDL_ClearAudioStream(pStream);
 	}
-	AudLogEvent("blank: stream cleared");
 	dSDL3QueueAvg = 0.0;
 
 	if (nAudNextSound) {
@@ -295,8 +235,6 @@ static INT32 SDL3Check()
 
 	SDL3RetryOpen();
 
-	AudLogCheck(pStream ? SDL_GetAudioStreamQueued(pStream) / 4 : -1);
-
 	if (pStream == NULL) {
 		const INT64 nPeriod = 1000000000LL * nAudSegLen / nSDL3Rate;
 		const INT64 nNow = SDL3TimeNs();
@@ -309,7 +247,6 @@ static INT32 SDL3Check()
 		}
 		nSDL3NextFrameNs += nPeriod;
 		SDL3GetNextSound(true);
-		nAudLogFrames++;
 		return 0;
 	}
 
@@ -319,17 +256,14 @@ static INT32 SDL3Check()
 		} else {
 			if (bAlwaysDrawFrames) {
 				SDL3SleepMs(1);
-				nAudLogSleeps++;
 			} else {
 				SDL3SleepMs(2);
-				nAudLogSleeps++;
 				return 0;
 			}
 		}
 	}
 
 	SDL3GetNextSound(true);
-	nAudLogFrames++;
 
 	if (nAudDSPModule[nAudSelect] & 1) {
 		if (bRunPause)
@@ -343,17 +277,9 @@ static INT32 SDL3Check()
 		SDL3PutSilence(nSDL3Target - nQueued);
 		nQueued = nSDL3Target;
 		dSDL3QueueAvg = nSDL3Target;
-		nAudLogRefills++;
 	}
 
 	SDL3DcBlock(nAudNextSound, nAudSegLen);
-
-	if (nAudLog > 0) {
-		for (INT32 i = 0; i < nAudSegLen * 2; i++) {
-			const INT32 v = (nAudNextSound[i] < 0) ? -nAudNextSound[i] : nAudNextSound[i];
-			if (v > nAudLogPeak) nAudLogPeak = v;
-		}
-	}
 
 	SDL_PutAudioStreamData(pStream, nAudNextSound, nAudAllocSegLen);
 
@@ -377,7 +303,6 @@ static INT32 SDL3Exit()
 		nParkedDevice = nSDL3Device;
 		nParkedDevFrames = nSDL3DevFrames;
 		pStream = NULL;
-		AudLogEvent("exit: stream parked");
 	}
 	nSDL3Device = 0;
 	bSDL3Playing = false;
@@ -441,11 +366,9 @@ static INT32 SDL3Init()
 		dSDL3QueueAvg = 0.0;
 		SDL_SetAudioStreamFrequencyRatio(pStream, 1.0f);
 		SDL3SetVolume();
-		AudLogEvent("init: parked stream reused");
 	} else if (pParked) {
 		SDL_DestroyAudioStream(pParked);
 		pParked = NULL;
-		AudLogEvent("init: parked stream closed (rate, device or buffer changed)");
 	}
 	if (pStream == NULL && !SDL3OpenStream(nWant)) {
 		bprintf(PRINT_ERROR, _T("*** SDL3 audio: couldn't open the playback device: %s\n"), SDL_GetError());
@@ -507,7 +430,6 @@ static INT32 SDL3Play()
 	}
 
 	bSDL3Playing = true;
-	AudLogEvent("play");
 	if (pStream == NULL) {
 		return 0;
 	}
@@ -529,7 +451,6 @@ static INT32 SDL3Stop()
 	}
 
 	bSDL3Playing = false;
-	AudLogEvent("stop");
 	if (pStream) {
 		SDL_PauseAudioStreamDevice(pStream);
 	}

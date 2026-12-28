@@ -11,6 +11,7 @@ void AtariJSAResetWrite(UINT8 data);
 
 void AtariJSAExit();
 void AtariJSAInit(UINT8 *rom, void (*int_cb)(), UINT8 *samples0, UINT8 *samples1);
+void AtariJSA3Init(UINT8 *rom, void (*int_cb)(), UINT8 *samples0, UINT8 *samples1, INT32 large_bank, INT32 mono, double ym_volume);
 void AtariSys1JSAInit(UINT8 *rom, void (*int_cb)());
 
 void AtariJSAReset();

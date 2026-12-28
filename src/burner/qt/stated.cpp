@@ -53,7 +53,7 @@ static bool StatedDialog(bool bSave)
 	INT32 bOldPause = bRunPause;
 	bRunPause = 1;
 	const QString szFile = bSave
-		? QFileDialog::getSaveFileName(NULL, QStringLiteral("Save state"), szStart + QStringLiteral(".fs"), szFilter)
+		? QtGetSaveFileName(NULL, QStringLiteral("Save state"), szStart + QStringLiteral(".fs"), szFilter, QStringLiteral("fs"), true)
 		: QFileDialog::getOpenFileName(NULL, QStringLiteral("Load state"), QStringLiteral("savestates"), szFilter);
 	bRunPause = bOldPause;
 
@@ -61,7 +61,6 @@ static bool StatedDialog(bool bSave)
 		return false;
 	}
 	QByteArray szUtf8 = szFile.toUtf8();
-	if (bSave && !szUtf8.endsWith(".fs")) szUtf8 += ".fs";
 	_tcsncpy(szChoice, szUtf8.constData(), MAX_PATH - 1);
 	szChoice[MAX_PATH - 1] = 0;
 	return true;

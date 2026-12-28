@@ -428,9 +428,11 @@ static INT_PTR CALLBACK GammaProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM)	//
 	return 0;
 }
 
-void GammaDialog()
+int GammaDialog()
 {
 	FBADialogBox(hAppInst, MAKEINTRESOURCE(IDD_GAMMA), hScrnWnd, (DLGPROC)GammaProc);
+
+	return nExitStatus;
 }
 
 // -----------------------------------------------------------------------------

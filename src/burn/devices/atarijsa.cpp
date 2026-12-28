@@ -37,6 +37,10 @@ static UINT8 via6522_regs[16];
 static INT32 is_sys1 = 0;
 static INT32 has_pokey = 0;
 static INT32 has_tms5220 = 0;
+static INT32 is_jsa3 = 0;
+static INT32 oki_large_bank = 0;
+static INT32 is_mono = 0;
+static double ym2151_mix = 0.60;
 static UINT8 *samples[2] = { NULL, NULL };
 static UINT8 *atarijsa_rom;
 static UINT8 *atarijsa_ram;
@@ -58,6 +62,12 @@ static void oki_bankswitch(INT32 chip, INT32 data)
 	oki_banks[chip] = data;
 
 	data = data & 3;
+
+	if (oki_large_bank) {
+		MSM6295SetBank(chip, samples[chip] + data * 0x40000, 0x00000, 0x3ffff);
+		return;
+	}
+
 	if (data) data -= 1; // bank #1 is the same as bank #0
 
 	MSM6295SetBank(chip, samples[chip] + data * 0x20000, 0x00000, 0x1ffff);
@@ -65,6 +75,11 @@ static void oki_bankswitch(INT32 chip, INT32 data)
 
 static void update_all_volumes()
 {
+	if (is_jsa3) {
+		BurnYM2151SetRoute(BURN_SND_YM2151_YM2151_ROUTE_1, ym2151_mix * ym2151_volume, is_mono ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_LEFT);
+		BurnYM2151SetRoute(BURN_SND_YM2151_YM2151_ROUTE_2, ym2151_mix * ym2151_volume, is_mono ? BURN_SND_ROUTE_BOTH : BURN_SND_ROUTE_RIGHT);
+	}
+
 	if (has_tms5220) {
 //		m_tms5220->set_output_gain(ALL_OUTPUTS, tms5220_volume * ym2151_ct1);	// NOT SUPPORTED!!
 	}
@@ -76,19 +91,32 @@ static void update_all_volumes()
 //	BurnYM2151SetRoute(BURN_SND_YM2151_YM2151_ROUTE_2, ym2151_volume, BURN_SND_ROUTE_RIGHT);
 }
 
+// JSA III games access the board through the mirrors, get the base address
+static inline UINT16 jsa3_mirror(UINT16 address)
+{
+	if ((address & 0xf800) == 0x2000) return address & 0x2001;
+
+	if ((address & 0xf800) == 0x2800) {
+		address &= 0x2a07;
+		if (address & 6) address &= ~1;
+	}
+
+	return address;
+}
+
 static void atarijsa_write(UINT16 address, UINT8 data)
 {
+	if (is_jsa3) address = jsa3_mirror(address);
+
 	if ((address & 0xfc00) == 0x2c00) { // jsai only!
 		if (has_pokey) pokey_write(0, address & 0xf, data);
 		return;
 	}
 
-//	if (samples[0] == NULL) {
-//		if ((address & 0xfc00) == 0x2800) address &= ~0x1f9;
-//	} else {
-//		if ((address & 0xf800) == 0x2000) address &= ~0x7fe;
-//		if ((address & 0xfc00) == 0x2800) address &= ~0x5f8;
-//	}
+	if (samples[0] && !is_jsa3) { // jsaii
+		if ((address & 0xf800) == 0x2000) address &= ~0x7fe;
+		if ((address & 0xf800) == 0x2800) address &= ~0x5f8;
+	}
 
 //	bprintf (0, _T("JSA W: %4.4x, %2.2x\n"), address, data);
 
@@ -186,18 +214,18 @@ static void atarijsa_write(UINT16 address, UINT8 data)
 
 static UINT8 atarijsa_read(UINT16 address)
 {
+	if (is_jsa3) address = jsa3_mirror(address);
+
 	if ((address & 0xfc00) == 0x2c00) { // jsai only!
 		return has_pokey ? pokey_read(0, address & 0xf) : 0xff;
 	}
 
 //	bprintf (0, _T("JSA R: %4.4x\n"), address);
 
-//	if (if (samples[0] == NULL) { // iq_132
-//		if ((address & 0xfc00) == 0x2800) address &= ~0x1f9;
-//	} else {
-//		if ((address & 0xf800) == 0x2000) address &= ~0x7fe;
-//		if ((address & 0xfc00) == 0x2800) address &= ~0x5f8;
-//	}
+	if (samples[0] && !is_jsa3) { // jsaii, jsaiii
+		if ((address & 0xf800) == 0x2000) address &= ~0x7fe;
+		if ((address & 0xf800) == 0x2800) address &= ~0x5f8;
+	}
 
 	switch (address)
 	{
@@ -235,6 +263,9 @@ static UINT8 atarijsa_read(UINT16 address)
             if (has_tms5220 && tms5220_ready() == 0) result ^= 0x10;
             return result;
 		}
+
+		case 0x2a00: // write only, dummy reads by indexed writes
+			return 0xff;
 
 		case 0x2806:
 		case 0x280e:
@@ -443,6 +474,7 @@ void AtariJSAReset()
 	pokey_volume = 1.0;
 	ym2151_volume = 1.0;
 	//tms5220_volume = 1.0;
+	update_all_volumes();
 
 	atarigen_cpu_to_sound = 0;
 	atarigen_cpu_to_sound_ready = 0;
@@ -503,6 +535,23 @@ void AtariJSAInit(UINT8 *rom, void (*int_cb)(), UINT8 *samples0, UINT8 *samples1
     tms5220_volume(1.50);
 }
 
+// JSA III (1 oki) and JSA IIIs (2 oki). large_bank is for boards with 0x100000 bytes of samples
+// mono sends both ym2151 channels to both speakers, ym_volume is for each channel
+void AtariJSA3Init(UINT8 *rom, void (*int_cb)(), UINT8 *samples0, UINT8 *samples1, INT32 large_bank, INT32 mono, double ym_volume)
+{
+	AtariJSAInit(rom, int_cb, samples0, samples1);
+
+	is_jsa3 = 1;
+	oki_large_bank = large_bank;
+	is_mono = mono;
+	ym2151_mix = ym_volume;
+
+	if (!is_mono) {
+		MSM6295SetRoute(0, 0.75, BURN_SND_ROUTE_LEFT);
+		MSM6295SetRoute(1, 0.75, BURN_SND_ROUTE_RIGHT);
+	}
+}
+
 void AtariSys1JSAInit(UINT8 *rom, void (*int_cb)())
 {
 	atarijsa_rom = rom;
@@ -558,6 +607,9 @@ void AtariJSAExit()
 	has_tms5220 = 0;
 	MSM6295ROM = NULL;
 	is_sys1 = 0;
+	is_jsa3 = 0;
+	oki_large_bank = 0;
+	is_mono = 0;
 }
 
 void AtariJSAScan(INT32 nAction, INT32 *pnMin)

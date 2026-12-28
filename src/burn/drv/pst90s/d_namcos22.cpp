@@ -153,6 +153,9 @@ static INT32 pdp_render_done;
 static INT32 render_refresh;
 static UINT32 pdp_frame;
 static UINT16 pdp_base;
+static INT32 pdp_waiting;		// waiting on a "goto self" until it's changed
+static UINT16 pdp_wait_at;
+static UINT32 pdp_table;		// command 0xfff8: point address of the table for 0xfff9
 static INT32 serial_timer;
 
 // misc
@@ -188,6 +191,7 @@ static UINT32 fog_colormask;
 static INT32 fog_r, fog_g, fog_b;
 static INT32 fog_r_per_cztype[4], fog_g_per_cztype[4], fog_b_per_cztype[4];
 static INT32 spot_factor;
+static INT32 spot_light = -1;	// spot light without spotram (alpines highscore entry), worked out every frame
 static INT32 text_palbase;
 static INT32 bg_palbase;
 
@@ -540,9 +544,62 @@ static inline INT32 point_read(UINT32 offs)
 static inline UINT32 pdp_polygonram_read(UINT32 offs) { return DrvPolyRAM[offs & 0x7fff]; }
 static inline void pdp_polygonram_write(UINT32 offs, UINT32 data) { DrvPolyRAM[offs & 0x7fff] = data; }
 
+/*
+    Command 0xfff9 (alpinr2b titlescreen: the logo morphing between two meshes, the master DSP
+    blends them): 0xfff9, fields (bits 0-3), count, then that many vertices. For each field, a
+    vertex has: bit 0, 1 word (brightness); bit 1, 2 words (u, v); bit 2, 3 words (x, y, z);
+    bit 3, 3 words. The table from command 0xfff8 has for each vertex the number of places it's
+    used, then for each field that many pointram addresses.
+*/
+static void pdp_scatter(UINT16 &offs)
+{
+	static const INT32 field_words[4] = { 1, 2, 3, 3 };
+	const UINT32 fields = pdp_polygonram_read(offs++) & 0xf;
+	UINT32 count = pdp_polygonram_read(offs++) & 0xffff;
+
+	while (count--)
+	{
+		const UINT32 uses = point_read(pdp_table++) & 0xffff;
+
+		for (INT32 f = 0; f < 4; f++)
+		{
+			if (~fields & (1 << f))
+				continue;
+
+			for (UINT32 i = 0; i < uses; i++)
+			{
+				const UINT32 dst = point_read(pdp_table++);
+
+				for (INT32 w = 0; w < field_words[f]; w++)
+				{
+					const UINT32 value = pdp_polygonram_read(offs + w) & 0xffff;
+					const UINT32 old = point_read(dst + w) & 0xffffff;
+
+					if (f == 0) // brightness: bits 16-23
+						point_write(dst, (old & 0x00ffff) | (value & 0xff) << 16);
+					else if (f == 1) // u, v: bits 0-15
+						point_write(dst + w, (old & 0xff0000) | value);
+					else
+						point_write(dst + w, (INT16)value);
+				}
+			}
+
+			offs += field_words[f];
+		}
+	}
+}
+
+/*
+    The master DSP adds to the display list while the PDP is going through it: it ends what it
+    has written with a "goto self", where the PDP waits until the DSP changes that goto to go on
+    (pdp_polygonram_written). The render commands are skipped here, they're handled in
+    simulate_slavedsp.
+*/
 static void pdp_handle_commands(UINT16 offs)
 {
-	for (;;)
+	pdp_waiting = 0;
+
+	for (INT32 guard = 0; guard < 0x8000; guard++)
 	{
 		offs &= 0x7fff;
 		const UINT16 start = offs;
@@ -582,11 +639,14 @@ static void pdp_handle_commands(UINT16 offs)
 				break;
 
 			case 0xfff8:
-				data = pdp_polygonram_read(offs++);
+				// point address of the table for 0xfff9
+				pdp_table = pdp_polygonram_read(offs++) & 0xffffff;
 				break;
 
 			case 0xfff9:
-				return;
+				// vertices, each written to every place it's used in pointram
+				pdp_scatter(offs);
+				break;
 
 			case 0xfffa:
 				srcAddr  = pdp_polygonram_read(offs++);
@@ -636,13 +696,45 @@ static void pdp_handle_commands(UINT16 offs)
 				offs = pdp_polygonram_read(offs) & 0x7fff;
 				if (offs == start)
 				{
+					// wait here until the goto is changed (or pdp_begin is retriggered)
+					pdp_waiting = 1;
+					pdp_wait_at = start;
 					return;
 				}
 				break;
 
 			default:
+			{
+				// render command (code, length, data): skipped
+				const UINT16 len = pdp_polygonram_read(offs) & 0xffff;
+				if (cmd < 0xfff0 && (len == 0x15 || len == 0x10 || len == 0x0a || len == 0x0d))
+				{
+					offs += 1 + len;
+					break;
+				}
 				return;
+			}
 		}
+	}
+}
+
+static void pdp_polygonram_written(UINT32 offset)
+{
+	// the PDP goes on if it was waiting on this goto, and it now goes somewhere else; if the goto
+	// itself is overwritten, the list is being rebuilt (the DSP tests do this): the wait ends, and
+	// pdp_begin restarts the PDP
+	offset &= 0x7fff;
+	if (!pdp_waiting)
+		return;
+
+	if (offset == pdp_wait_at)
+	{
+		if ((DrvPolyRAM[offset] & 0xffff) != 0xffff)
+			pdp_waiting = 0;
+	}
+	else if (offset == ((pdp_wait_at + 1) & 0x7fffU) && (DrvPolyRAM[offset] & 0x7fff) != pdp_wait_at)
+	{
+		pdp_handle_commands(pdp_wait_at);
 	}
 }
 
@@ -703,6 +795,7 @@ static void dspram16_write(UINT32 offset, UINT16 data)
 	}
 
 	DrvPolyRAM[offset & 0x7fff] = (hi << 16) | lo;
+	pdp_polygonram_written(offset);
 }
 
 static UINT16 point_loword_ir()
@@ -1109,6 +1202,7 @@ static void polyram_write_long(UINT32 offset, UINT32 data)
 {
 	// only d0-23 are connected
 	DrvPolyRAM[offset & 0x7fff] = signed24(data);
+	pdp_polygonram_written(offset);
 }
 
 static void polyram_write_word(UINT32 address, UINT16 data)
@@ -1119,6 +1213,7 @@ static void polyram_write_word(UINT32 address, UINT16 data)
 	} else {
 		*p = (*p & 0x0000ffff) | (signed24(data << 16) & 0xffff0000);
 	}
+	pdp_polygonram_written(address >> 2);
 }
 
 static void polyram_write_byte(UINT32 address, UINT8 data)
@@ -1131,6 +1226,7 @@ static void polyram_write_byte(UINT32 address, UINT8 data)
 		case 2: *p = (*p & 0xffff00ff) | (data << 8); break;
 		case 3: *p = (*p & 0xffffff00) | data; break;
 	}
+	pdp_polygonram_written(address >> 2);
 }
 
 static inline UINT32 polyram_read_long(UINT32 address)
@@ -1775,6 +1871,7 @@ struct s22_object
 	INT32 pfade_enabled;
 	INT32 alpha_enabled;
 	INT32 alpha;
+	INT32 spot_light;			// spot light without spotram, -1 (or 0): off
 
 	// sprites
 	const UINT8 *source;
@@ -2494,6 +2591,7 @@ static void poly3d_drawquad(s22_scenenode *node)
 	extra.texture_enabled = 1;
 	extra.fadefactor = 0;
 	extra.fogfactor = 0;
+	extra.spot_light = -1;
 
 	extra.pens = DrvPalette + ((color & 0x7f) << 8);
 	extra.bn = node->data.quad.texturebank;
@@ -2521,6 +2619,9 @@ static void poly3d_drawquad(s22_scenenode *node)
 		// alpha
 		extra.alpha = poly_alpha_factor;
 		extra.alpha_enabled = (color & 0x7f) != poly_alpha_color;
+
+		// spot light without spotram
+		extra.spot_light = spot_light;
 
 		// poly fog
 		if (~color & 0x80)
@@ -2576,10 +2677,11 @@ static void poly3d_drawquad(s22_scenenode *node)
 		}
 	}
 
-	// disable poly fog
+	// disable poly fog (and the spot light)
 	if (node_cz_adjust & 0x800000)
 	{
 		extra.fogfactor = 0;
+		extra.spot_light = -1;
 	}
 
 	dispatch_scanline_poly(select_poly_scanline(&extra), clipverts, clipv, &extra);
@@ -3283,11 +3385,9 @@ static void simulate_slavedsp()
 		const UINT16 len = *src++;
 		const INT32 index = src - base;
 
-		// alpinr2b titlescreen includes commands to modify pointram on the fly
+		// alpinr2b titlescreen includes PDP commands (handled by the PDP), skip to end for now
 		if (gametype == NAMCOS22_ALPINE_RACER_2 && code == 0xfff8)
 		{
-			pdp_handle_commands(index - 2);
-
 			src += 0x56;
 			if ((src - base) >= 0x7fff) return;
 			continue;
@@ -3725,7 +3825,7 @@ struct ss22_text_pixel
 	INT32 prival;
 	INT32 pri_poly;
 	UINT8 alpha_check12, alpha_check13, alpha_mask, alpha_factor;
-	INT32 spot_enabled, spot_fact, spot_palbase;
+	INT32 spot_enabled, spot_fact, spot_palbase, spot_light;
 	INT32 fade_enabled, fade_factor;
 
 	inline UINT32 operator()(INT32 o, UINT32 pixel) const
@@ -3736,6 +3836,9 @@ struct ss22_text_pixel
 		INT32 r, g, b;
 		UINT8 pen;
 		const UINT16 src = DrvMixBitmap[o];
+
+		// spot light level, already applied to the polygons
+		if (spot_light >= 0 && (src & 0xf0) == 0xf0) return pixel;
 
 		if (spot_enabled)
 		{
@@ -3794,6 +3897,7 @@ static void namcos22s_mix_text_layer(INT32 prival, INT32 y0, INT32 y1)
 	f.spot_enabled = (spotram_enable & 1) && (chipselect & 0xc000);
 	f.spot_fact = (spot_factor < 0x100) ? 0 : spot_factor & 0xff;
 	f.spot_palbase = text_palbase >> 8 & 3;
+	f.spot_light = spot_light;
 
 	// prepare fader
 	f.fade_enabled = (mixer_flags & 2) && screen_fade_factor;
@@ -3996,6 +4100,12 @@ static void screen_update_namcos22s()
 
 	// layers
 	frame_layer = be_byte(DrvMixerRAM, 0x1f);
+
+	// spot light without spotram (alpines highscore entry): spot_factor is on, but spotram isn't,
+	// so the text layer's palette f pixels darken the polygons below them (see the poly renderer)
+	const INT32 spot_enabled = (spotram_enable & 1) && (chipselect & 0xc000);
+	spot_light = (spot_factor >= 0x100 && !spot_enabled && (frame_layer & 4)) ? (spot_factor & 0xff) : -1;
+
 	if (frame_layer & 4) draw_text_layer_bitmap();
 	if (frame_layer & 2) draw_sprites();
 	if (frame_layer & 1) draw_polygons();
@@ -4908,6 +5018,9 @@ static INT32 DrvDoReset(INT32 clear_mem)
 	render_refresh = 0;
 	pdp_frame = 0;
 	pdp_base = 0;
+	pdp_waiting = 0;
+	pdp_wait_at = 0;
+	pdp_table = 0;
 	serial_timer = 0;
 
 	keycus_rng = 0;
@@ -5675,6 +5788,9 @@ static INT32 DrvScan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(render_refresh);
 		SCAN_VAR(pdp_frame);
 		SCAN_VAR(pdp_base);
+		SCAN_VAR(pdp_waiting);
+		SCAN_VAR(pdp_wait_at);
+		SCAN_VAR(pdp_table);
 		SCAN_VAR(serial_timer);
 		SCAN_VAR(keycus_rng);
 		SCAN_VAR(mcu_running);

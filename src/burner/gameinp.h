@@ -102,6 +102,8 @@ struct giMacro {
 #define GK_P6				(0x60000000)
 #define GK_P7				(0x70000000)
 #define GK_P8				(0x80000000)
+#define GK_P9				(0x90000000)
+#define GK_P10				(0xa0000000)
 
 // -( note: every key below will have a player # prefix
 //                             ..x.....  player action

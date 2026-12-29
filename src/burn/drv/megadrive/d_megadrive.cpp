@@ -31755,7 +31755,7 @@ struct BurnDriver BurnDrvmd_vr = {
 	"md_vr", NULL, NULL, NULL, "1994",
 	"Virtua Racing (Euro)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
 	MegadriveGetZipName, md_vrRomInfo, md_vrRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -31773,7 +31773,7 @@ struct BurnDriver BurnDrvmd_vrj = {
 	"md_vrj", "md_vr", NULL, NULL, "1994",
 	"Virtua Racing (Japan)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
 	MegadriveGetZipName, md_vrjRomInfo, md_vrjRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -31791,7 +31791,7 @@ struct BurnDriver BurnDrvmd_vru = {
 	"md_vru", "md_vr", NULL, NULL, "1994",
 	"Virtua Racing (USA)\0", "SVP (Sega Virtua Processor) enhancement chip", "Sega", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
 	MegadriveGetZipName, md_vruRomInfo, md_vruRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -34333,9 +34333,9 @@ struct BurnDriver Burnmd_Baoxiao = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Barver Battle Saga: Tai Kong Zhan Shi (China) (Unl)
+// Barver Battle Saga: Tai Kong Zhan Shi (Taiwan) (Unl)
 static struct BurnRomInfo md_barverRomDesc[] = {
-	{ "Barver Battle Saga - Tai Kong Zhan Shi (China)(Unl)(1996)(Chuanpu).bin", 0x200000, 0xd37a37c6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Barver Battle Saga - Tai Kong Zhan Shi (Taiwan)(Unl)(1996)(Ka Sheng).bin", 0x200000, 0xd37a37c6, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_barver)
@@ -34343,8 +34343,8 @@ STD_ROM_FN(md_barver)
 
 struct BurnDriver BurnDrvmd_barver = {
 	"md_barver", NULL, NULL, NULL, "1996",
-	"Barver Battle Saga: Tai Kong Zhan Shi (China) (Unl)\0", NULL, "Chuanpu Technologies", "Genesis / Mega Drive",
-	L"Barver Battle Saga: Tai Kong Zhan Shi (China) (Unl)\0\u592a\u7a7a\u6230\u58eb \u9b54\u6cd5\u6230\u58eb\0", NULL, NULL, NULL,
+	"Barver Battle Saga: Tai Kong Zhan Shi (Taiwan) (Unl)\0", NULL, "Ka Sheng", "Genesis / Mega Drive",
+	L"Barver Battle Saga: Tai Kong Zhan Shi (Taiwan) (Unl)\0\u592a\u7a7a\u6230\u58eb \u9b54\u6cd5\u6230\u58eb\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SQUIRRELK, GBF_RPG, 0,
 	MegadriveGetZipName, md_barverRomInfo, md_barverRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -34366,26 +34366,6 @@ struct BurnDriver BurnDrvmd_barvere = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG, 0,
 	MegadriveGetZipName, md_barvereRomInfo, md_barvereRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
-// Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)
-// Audio fix by Ken_Tse - 20230107
-static struct BurnRomInfo md_tkzsRomDesc[] = {
-	{ "Barver Battle Saga - Tai Kong Zhan Shi (China)(Unl)(Audio Fix)(2023)(Ken_Tse).bin", 0x200000, 0x5c70016a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_tkzs)
-STD_ROM_FN(md_tkzs)
-
-
-struct BurnDriver BurnDrvmd_tkzs = {
-	"md_barverbs", "md_barver", NULL, NULL, "2023",
-	"Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)\0", NULL, "Ken_Tse", "Genesis / Mega Drive",
-	L"Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)\0\u592a\u7a7a\u6230\u58eb \u9b54\u6cd5\u6230\u58eb\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RPG, 0,
-	MegadriveGetZipName, md_tkzsRomInfo, md_tkzsRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -34895,9 +34875,9 @@ struct BurnDriver BurnDrvmd_fengkuan = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Feng Shen Ying Jie Chuan (China) (Unl)
+// Feng Shen Ying Jie Chuan (Taiwan) (Unl)
 static struct BurnRomInfo md_fengshenRomDesc[] = {
-	{ "Feng Shen Ying Jie Chuan (China)(Unl)(1996)(Chuanpu Technologies).bin", 0x200000, 0x6a382b60, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Feng Shen Ying Jie Chuan (Taiwan)(Unl)(1996)(Li Cheng).bin", 0x200000, 0x6a382b60, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_fengshen)
@@ -34905,17 +34885,17 @@ STD_ROM_FN(md_fengshen)
 
 struct BurnDriver BurnDrvmd_fengshen = {
 	"md_fengshen", NULL, NULL, NULL, "1996",
-	"Feng Shen Ying Jie Chuan (China) (Unl)\0", NULL, "Chuanpu Technologies", "Genesis / Mega Drive",
-	L"Feng Shen Ying Jie Chuan (China) (Unl)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RPG | GBF_STRATEGY, 0,
+	"Feng Shen Ying Jie Chuan (Taiwan) (Unl)\0", NULL, "Li Cheng", "Genesis / Mega Drive",
+	L"Feng Shen Ying Jie Chuan (Taiwan) (Unl)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG | GBF_STRATEGY, 0,
 	MegadriveGetZipName, md_fengshenRomInfo, md_fengshenRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Feng Shen Ying Jie Chuan (China, Alt) (Unl)
+// Feng Shen Ying Jie Chuan (Taiwan, Alt) (Unl)
 static struct BurnRomInfo md_fengshenaRomDesc[] = {
-	{ "Feng Shen Ying Jie Chuan (China, Alt)(Unl)(1996)(Chuanpu Technologies).bin", 0x200000, 0xdfacb9ff, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Feng Shen Ying Jie Chuan (Taiwan, Alt)(Unl)(1996)(Li Cheng).bin", 0x200000, 0xdfacb9ff, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_fengshena)
@@ -34923,30 +34903,10 @@ STD_ROM_FN(md_fengshena)
 
 struct BurnDriver BurnDrvmd_fengshena = {
 	"md_fengshena", "md_fengshen", NULL, NULL, "1996",
-	"Feng Shen Ying Jie Chuan (China, Alt) (Unl)\0", NULL, "Chuanpu Technologies", "Genesis / Mega Drive",
-	L"Feng Shen Ying Jie Chuan (China, Alt) (Unl)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
+	"Feng Shen Ying Jie Chuan (Taiwan, Alt) (Unl)\0", NULL, "Li Cheng", "Genesis / Mega Drive",
+	L"Feng Shen Ying Jie Chuan (Taiwan, Alt) (Unl)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG | GBF_STRATEGY, 0,
 	MegadriveGetZipName, md_fengshenaRomInfo, md_fengshenaRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
-	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
-	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
-};
-
-// Feng Shen Ying Jie Chuan (Hack, Audio Fix)
-// Audio Fix by Ken_Tse - 20230107
-static struct BurnRomInfo md_fsyjzRomDesc[] = {
-	{ "Feng Shen Ying Jie Chuan (China)(Unl)(Audio Fix)(2023)(Ken_Tse).bin", 0x200000, 0x88664e2f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
-};
-
-STD_ROM_PICK(md_fsyjz)
-STD_ROM_FN(md_fsyjz)
-
-
-struct BurnDriver BurnDrvmd_fsyjz = {
-	"md_fsyjz", "md_fengshen", NULL, NULL, "2023",
-	"Feng Shen Ying Jie Chuan (Hack, Audio Fix)\0", NULL, "Ken_Tse", "Genesis / Mega Drive",
-	L"Feng Shen Ying Jie Chuan (Hack, Audio Fix)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RPG | GBF_STRATEGY, 0,
-	MegadriveGetZipName, md_fsyjzRomInfo, md_fsyjzRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -35257,19 +35217,19 @@ struct BurnDriver BurnDrvmd_huamul = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Huan Le Tao Qi Shu: Smart Mouse (China) (Unl)
+// Huan Le Tao Qi Shu: Smart Mouse (Taiwan) (Unl)
 static struct BurnRomInfo md_huanleRomDesc[] = {
-	{ "Huan Le Tao Qi Shu - Smart Mouse (China)(Unl)(199x)(Ming Super Chip).bin", 0x080000, 0xdecdf740, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Huan Le Tao Qi Shu - Smart Mouse (Taiwan)(Unl)(1994)(Ming Super Chip).bin", 0x080000, 0xdecdf740, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_huanle)
 STD_ROM_FN(md_huanle)
 
 struct BurnDriver BurnDrvmd_huanle = {
-	"md_huanle", NULL, NULL, NULL, "199?",
-	"Huan Le Tao Qi Shu: Smart Mouse (China) (Unl)\0", NULL, "Ming Super Chip", "Genesis / Mega Drive",
-	L"Huan Le Tao Qi Shu: Smart Mouse (China) (Unl)\0\u6b61\u6a02\u6dd8\u6c23\u9f20\0", NULL, NULL, NULL,
-	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SMOUSE, GBF_MAZE | GBF_ACTION, 0,
+	"md_huanle", NULL, NULL, NULL, "1994",
+	"Huan Le Tao Qi Shu: Smart Mouse (Taiwan) (Unl)\0", NULL, "Ming Super Chip", "Genesis / Mega Drive",
+	L"Huan Le Tao Qi Shu: Smart Mouse (Taiwan) (Unl)\0\u6b61\u6a02\u6dd8\u6c23\u9f20\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SMOUSE, GBF_ACTION | GBF_MAZE, 0,
 	MegadriveGetZipName, md_huanleRomInfo, md_huanleRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -37385,18 +37345,18 @@ struct BurnDriver BurnDrvmd_dgwcyscs = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Yang Jia Jiang - Yang Warrior Family (China) (Unl)
+// Yang Jia Jiang ~ Yang Warrior Family (Taiwan) (Unl)
 static struct BurnRomInfo md_yangjiRomDesc[] = {
-	{ "Yang Jia Jiang - Yang Warrior Family (China)(Unl)(1990).bin", 0x200000, 0x6604a79e, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Yang Jia Jiang - Yang Warrior Family (Taiwan)(Unl)(199x)(Gamtec).bin", 0x200000, 0x6604a79e, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_yangji)
 STD_ROM_FN(md_yangji)
 
 struct BurnDriver BurnDrvmd_yangji = {
-	"md_yangji", NULL, NULL, NULL, "1990",
-	"Yang Jia Jiang - Yang Warrior Family (China) (Unl)\0", NULL, "<unknown>", "Genesis / Mega Drive",
-	NULL, NULL, NULL, NULL,
+	"md_yangji", NULL, NULL, NULL, "199?",
+	"Yang Jia Jiang ~ Yang Warrior Family (Taiwan) (Unl)\0", NULL, "Gamtec", "Genesis / Mega Drive",
+	L"Yang Jia Jiang ~ Yang Warrior Family (Taiwan) (Unl)\0\u4e00\u9580\u82f1\u70c8 \u694a\u5bb6\u5c07\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_yangjiRomInfo, md_yangjiRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -38998,17 +38958,17 @@ struct BurnDriver BurnDrvmd_bosconmd = {
 
 // Brave Battle Saga: Legend of the Magic Warrior (World)
 static struct BurnRomInfo md_bravebtlRomDesc[] = {
-	{ "Brave Battle Saga - Legend of the Magic Warrior (World)(2017)(Piko Int.).bin", 2097152, 0xf4554624, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Brave Battle Saga - Legend of the Magic Warrior (World)(1996-2017)(Piko Interactive).bin", 2097152, 0xf4554624, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_bravebtl)
 STD_ROM_FN(md_bravebtl)
 
 struct BurnDriver BurnDrvmd_bravebtl = {
-	"md_bravebtl", "md_barver", NULL, NULL, "2017",
+	"md_bravebtl", "md_barver", NULL, NULL, "1996-2017",
 	"Brave Battle Saga: Legend of the Magic Warrior (World)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RPG, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG, 0,
 	MegadriveGetZipName, md_bravebtlRomInfo, md_bravebtlRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -39106,25 +39066,25 @@ struct BurnDriver BurnDrvmd_cadilacdino = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Canon - Legend of the New Gods (HB)
+// Canon: Legend of the New Gods (World)
 static struct BurnRomInfo md_canonRomDesc[] = {
-	{ "Canon - Legend of the New Gods (2015)(Piko Interactive).bin", 2097152, 0xf85dd66d, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Canon - Legend of the New Gods (1996-2015)(Piko Interactive).bin", 2097152, 0xf85dd66d, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_canon)
 STD_ROM_FN(md_canon)
 
 struct BurnDriver BurnDrvmd_canon = {
-	"md_canon", NULL, NULL, NULL, "2015",
-	"Canon - Legend of the New Gods (HB)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
+	"md_canon", "md_fengshen", NULL, NULL, "1996-2015",
+	"Canon: Legend of the New Gods (World)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RPG, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG | GBF_STRATEGY, 0,
 	MegadriveGetZipName, md_canonRomInfo, md_canonRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Cannon Fire Chaos - Triple Threat (HB)
+// Cannon Fire Chaos: Triple Threat (HB)
 static struct BurnRomInfo md_cannonfireRomDesc[] = {
 	{ "Cannon Fire Chaos - Triple Threat (2018)(Good Deal Games).bin", 1572864, 0xe6d6b7e1, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
@@ -39134,7 +39094,7 @@ STD_ROM_FN(md_cannonfire)
 
 struct BurnDriver BurnDrvmd_cannonfire = {
 	"md_cannonfire", NULL, NULL, NULL, "2018",
-	"Cannon Fire Chaos - Triple Threat (HB)\0", NULL, "Good Deal Games", "Genesis / Mega Drive",
+	"Cannon Fire Chaos: Triple Threat (HB)\0", NULL, "Good Deal Games", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
 	MegadriveGetZipName, md_cannonfireRomInfo, md_cannonfireRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
@@ -39490,7 +39450,7 @@ struct BurnDriver BurnDrvmd_cityconnection = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Clan of Heroes: Generals of the Yang Family (HB)
+// Clan of Heroes: Generals of the Yang Family (World)
 static struct BurnRomInfo md_clanofheroesRomDesc[] = {
 	{ "Clan of Heroes - Generals of the Yang Family (2018)(Piko Interactive).bin", 2097152, 0xaeb3c10c, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
@@ -39499,10 +39459,10 @@ STD_ROM_PICK(md_clanofheroes)
 STD_ROM_FN(md_clanofheroes)
 
 struct BurnDriver BurnDrvmd_clanofheroes = {
-	"md_clanofheroes", NULL, NULL, NULL, "2018",
-	"Clan of Heroes: Generals of the Yang Family (HB)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
+	"md_clanofheroes", "md_yangji", NULL, NULL, "199?-2018",
+	"Clan of Heroes: Generals of the Yang Family (World)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SCRFIGHT, 0,
 	MegadriveGetZipName, md_clanofheroesRomInfo, md_clanofheroesRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -41120,6 +41080,24 @@ struct BurnDriver BurnDrvmd_gunslugs = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM | GBF_RUNGUN, 0,
 	MegadriveGetZipName, md_gunslugsRomInfo, md_gunslugsRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Gyruss - Arcade Conversion (HB, v2.0)
+static struct BurnRomInfo md_gyrussarcRomDesc[] = {
+	{ "Gyruss - Arcade Conversion v2.0 (2026)(ShinobiZ).bin", 1048576, 0xcc894c63, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_gyrussarc)
+STD_ROM_FN(md_gyrussarc)
+
+struct BurnDriver BurnDrvmd_gyrussarc = {
+	"md_gyrussarc", NULL, NULL, NULL, "2026",
+	"Gyruss - Arcade Conversion (HB, v2.0)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_SHOOT, 0,
+	MegadriveGetZipName, md_gyrussarcRomInfo, md_gyrussarcRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -43335,6 +43313,24 @@ struct BurnDriver BurnDrvmd_popnwizz = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Prehistorik MD (HB, v1.1)
+static struct BurnRomInfo md_prehistorikRomDesc[] = {
+	{ "Prehistorik MD v1.1 (2026)(ShinobiZ).bin", 3310784, 0x8a8d315b, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_prehistorik)
+STD_ROM_FN(md_prehistorik)
+
+struct BurnDriver BurnDrvmd_prehistorik = {
+	"md_prehistorik", NULL, NULL, NULL, "2026",
+	"Prehistorik MD (HB, v1.1)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_PLATFORM, 0,
+	MegadriveGetZipName, md_prehistorikRomInfo, md_prehistorikRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Pringles the Game (HB)
 static struct BurnRomInfo md_pringlesRomDesc[] = {
 	{ "Pringles the Game (2009)(Future Drive).bin", 457064, 0xa397bc66, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
@@ -43439,6 +43435,24 @@ struct BurnDriver BurnDrvmd_puzzulswap = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_PUZZLE, 0,
 	MegadriveGetZipName, md_puzzulswapRomInfo, md_puzzulswapRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Q-bert Collection - Arcade Conversion (HB)
+static struct BurnRomInfo md_qbertcollRomDesc[] = {
+	{ "Q-bert Collection - Arcade Conversion (2026)(ShinobiZ).bin", 2097152, 0xf88f13d9, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_qbertcoll)
+STD_ROM_FN(md_qbertcoll)
+
+struct BurnDriver BurnDrvmd_qbertcoll = {
+	"md_qbertcoll", NULL, NULL, NULL, "2026",
+	"Q-bert Collection - Arcade Conversion (HB)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
+	MegadriveGetZipName, md_qbertcollRomInfo, md_qbertcollRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -44275,19 +44289,19 @@ struct BurnDriver BurnDrvmd_sirababolx = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// Smart Mouse (HB)
+// Smart Mouse (World)
 static struct BurnRomInfo md_smartmouseRomDesc[] = {
-	{ "Smart Mouse (2017)(Piko Interactive).bin", 524288, 0xfb01c832, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Smart Mouse (1994-2017)(Piko Interactive).bin", 524288, 0xfb01c832, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_smartmouse)
 STD_ROM_FN(md_smartmouse)
 
 struct BurnDriver BurnDrvmd_smartmouse = {
-	"md_smartmouse", "md_huanle", NULL, NULL, "2017",
-	"Smart Mouse (HB)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
+	"md_smartmouse", "md_huanle", NULL, NULL, "1994-2017",
+	"Smart Mouse (World)\0", NULL, "Piko Interactive", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION | GBF_MAZE, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SMOUSE, GBF_ACTION | GBF_MAZE, 0,
 	MegadriveGetZipName, md_smartmouseRomInfo, md_smartmouseRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
@@ -44458,7 +44472,7 @@ struct BurnDriver BurnDrvmd_starmobile = {
 
 // Stone Protectors (HB)
 static struct BurnRomInfo md_stonprotpikoRomDesc[] = {
-	{ "Stone Protectors (2022)(Piko Int.).bin", 2097152, 0x43709ea7, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Stone Protectors (2022)(Piko Interactive).bin", 2097152, 0x43709ea7, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_stonprotpiko)
@@ -44473,6 +44487,25 @@ struct BurnDriver BurnDrvmd_stonprotpiko = {
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
+
+// Stunt Car Racer (HB)
+static struct BurnRomInfo md_stuntcarRomDesc[] = {
+	{ "Stunt Car Racer (2026)(ShinobiZ).bin", 4194304, 0x85d4c4fb, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_stuntcar)
+STD_ROM_FN(md_stuntcar)
+
+struct BurnDriver BurnDrvmd_stuntcar = {
+	"md_stuntcar", NULL, NULL, NULL, "2026",
+	"Stunt Car Racer (HB)\0", NULL, "ShinobiZ", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RACING, 0,
+	MegadriveGetZipName, md_stuntcarRomInfo, md_stuntcarRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 
 // Submarine Attack (HB)
 static struct BurnRomInfo md_submarattackRomDesc[] = {
@@ -44743,6 +44776,24 @@ struct BurnDriver BurnDrvmd_tanzer = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_RUNGUN, 0,
 	MegadriveGetZipName, md_tanzerRomInfo, md_tanzerRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Tarzan MD (HB)
+static struct BurnRomInfo md_tarzanmdRomDesc[] = {
+	{ "Tarzan MD (2026)(Silicon Forge).bin", 393216, 0xdb64ce52, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_tarzanmd)
+STD_ROM_FN(md_tarzanmd)
+
+struct BurnDriver BurnDrvmd_tarzanmd = {
+	"md_tarzanmd", NULL, NULL, NULL, "2026",
+	"Tarzan MD (HB)\0", "An improved conversion of the same ColecoVision game", "Silicon Forge", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
+	MegadriveGetZipName, md_tarzanmdRomInfo, md_tarzanmdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -45177,20 +45228,38 @@ struct BurnDriver BurnDrvmd_varg = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
-// V-Tennis MD (M4) (HB)
-static struct BurnRomInfo md_vtennisRomDesc[] = {
-	{ "V-Tennis MD M4 (2026)(Retroreal Games).bin", 4194304, 0x8873eb0f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+// Virtua Racing Remastered - classic HUD (Hack, v1.0.0)
+static struct BurnRomInfo md_vrrmdRomDesc[] = {
+	{ "Virtua Racing Remastered - classic HUD v1.0.0 (2026)(LudoAnalisis Crucial).bin", 2097152, 0xb53c4485, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
-STD_ROM_PICK(md_vtennis)
-STD_ROM_FN(md_vtennis)
+STD_ROM_PICK(md_vrrmd)
+STD_ROM_FN(md_vrrmd)
 
-struct BurnDriver BurnDrvmd_vtennis = {
-	"md_vtennis", NULL, NULL, NULL, "2026",
-	"V-Tennis MD (M4) (HB)\0", NULL, "Retroreal Games", "Genesis / Mega Drive",
+struct BurnDriver BurnDrvmd_vrrmd = {
+	"md_vrrmd", "md_vr", NULL, NULL, "2026",
+	"Virtua Racing Remastered - classic HUD (Hack, v1.0.0)\0", "SVP (Sega Virtua Processor) enhancement chip", "LudoAnalisis Crucial", "Genesis / Mega Drive",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SPORTSMISC, 0,
-	MegadriveGetZipName, md_vtennisRomInfo, md_vtennisRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	MegadriveGetZipName, md_vrrmdRomInfo, md_vrrmdRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Virtua Racing Remastered - new HUD (Hack, v1.0.0)
+static struct BurnRomInfo md_vrrmdhRomDesc[] = {
+	{ "Virtua Racing Remastered - new HUD v1.0.0 (2026)(LudoAnalisis Crucial).bin", 2097152, 0xda06c351, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_vrrmdh)
+STD_ROM_FN(md_vrrmdh)
+
+struct BurnDriver BurnDrvmd_vrrmdh = {
+	"md_vrrmdh", "md_vr", NULL, NULL, "2026",
+	"Virtua Racing Remastered - new HUD (Hack, v1.0.0)\0", "SVP (Sega Virtua Processor) enhancement chip", "LudoAnalisis Crucial", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SVP, GBF_RACING, 0,
+	MegadriveGetZipName, md_vrrmdhRomInfo, md_vrrmdhRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
@@ -45231,9 +45300,27 @@ struct BurnDriver BurnDrvmd_vspuyosunj = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// V-Tennis MD (M4) (HB)
+static struct BurnRomInfo md_vtennisRomDesc[] = {
+	{ "V-Tennis MD M4 (2026)(Retroreal Games).bin", 4194304, 0x8873eb0f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_vtennis)
+STD_ROM_FN(md_vtennis)
+
+struct BurnDriver BurnDrvmd_vtennis = {
+	"md_vtennis", NULL, NULL, NULL, "2026",
+	"V-Tennis MD (M4) (HB)\0", NULL, "Retroreal Games", "Genesis / Mega Drive",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SEGA_MEGADRIVE, GBF_SPORTSMISC, 0,
+	MegadriveGetZipName, md_vtennisRomInfo, md_vtennisRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Water Margin: A Tale of Clouds and Wind (USA) (HB)
 static struct BurnRomInfo md_wmarginRomDesc[] = {
-	{ "Water Margin - A Tale of Clouds and Wind (U)(2015)(Piko Interactive).bin", 2097152, 0x7f93b916, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+	{ "Water Margin - A Tale of Clouds and Wind (USA)(2015)(Piko Interactive).bin", 2097152, 0x7f93b916, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
 };
 
 STD_ROM_PICK(md_wmargin)
@@ -46228,6 +46315,26 @@ struct BurnDriver BurnDrvmd_bk3defpat = {
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };
 
+// Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)
+// Audio fix by Ken_Tse - 20230107
+static struct BurnRomInfo md_tkzsRomDesc[] = {
+	{ "Barver Battle Saga - Tai Kong Zhan Shi (China)(Unl)(Audio Fix)(2023)(Ken_Tse).bin", 0x200000, 0x5c70016a, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_tkzs)
+STD_ROM_FN(md_tkzs)
+
+
+struct BurnDriver BurnDrvmd_tkzs = {
+	"md_barverbs", "md_barver", NULL, NULL, "2023",
+	"Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)\0", NULL, "Ken_Tse", "Genesis / Mega Drive",
+	L"Barver Battle Saga: Tai Kong Zhan Shi (Hack, Audio Fix)\0\u592a\u7a7a\u6230\u58eb \u9b54\u6cd5\u6230\u58eb\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG, 0,
+	MegadriveGetZipName, md_tkzsRomInfo, md_tkzsRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
 // Bill's Tomato Game (Prototype)
 
 static struct BurnRomInfo md_btomatogRomDesc[] = {
@@ -46602,6 +46709,26 @@ struct BurnDriver BurnDrvmd_fatfury2ec = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_SEGA_MEGADRIVE, GBF_VSFIGHT, 0,
 	MegadriveGetZipName, md_fatfury2ecRomInfo, md_fatfury2ecRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
+	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
+	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
+};
+
+// Feng Shen Ying Jie Chuan (Hack, Audio Fix)
+// Audio Fix by Ken_Tse - 20230107
+static struct BurnRomInfo md_fsyjzRomDesc[] = {
+	{ "Feng Shen Ying Jie Chuan (China)(Unl)(Audio Fix)(2023)(Ken_Tse).bin", 0x200000, 0x88664e2f, BRF_PRG | SEGA_MD_ROM_LOAD16_WORD_SWAP | SEGA_MD_ROM_OFFS_000000  },
+};
+
+STD_ROM_PICK(md_fsyjz)
+STD_ROM_FN(md_fsyjz)
+
+
+struct BurnDriver BurnDrvmd_fsyjz = {
+	"md_fsyjz", "md_fengshen", NULL, NULL, "2023",
+	"Feng Shen Ying Jie Chuan (Hack, Audio Fix)\0", NULL, "Ken_Tse", "Genesis / Mega Drive",
+	L"Feng Shen Ying Jie Chuan (Hack, Audio Fix)\0\u5c01\u795e\u82f1\u5091\u50b3\0", NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 1, HARDWARE_SEGA_MEGADRIVE | HARDWARE_SEGA_MEGADRIVE_PCB_SEGA_SRAM, GBF_RPG | GBF_STRATEGY, 0,
+	MegadriveGetZipName, md_fsyjzRomInfo, md_fsyjzRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
 	&bMegadriveRecalcPalette, 0x100, 320, 224, 4, 3
 };

@@ -134,6 +134,8 @@ void GameInpCheckLeftAlt();
 void GameInpCheckMouse();
 #endif
 INT32 GameInpBlank(INT32 bDipSwitch);
+struct GameInp* GameInpGetAnalogClone(UINT32 i);
+void GameInpUpdateAnalogClone(UINT32 i);
 INT32 GameInputAutoIni(INT32 nPlayer, TCHAR* lpszFile, bool bOverWrite);
 INT32 ConfigGameLoadHardwareDefaults();
 INT32 GameInpDefault();

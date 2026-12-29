@@ -29,7 +29,8 @@ struct giSlider {
 	};
 	INT16 nSliderSpeed;					// speed with which keys move the slider
 	INT16 nSliderCenter;				// Speed the slider should center itself (high value = slow)
-	INT32 nSliderValue;					// Current position of the slider
+	INT32 nSliderValue;					// Current position of the slider, only moves on emulated frames
+	INT32 nSliderPreview;				// Movement while paused (offset, shown in the input dialog only)
 };
 
 struct giInput {
@@ -58,12 +59,18 @@ struct giMacro {
 
 	UINT8* pVal[4];				// Destination for the Input Value
 	UINT8 nVal[4];				// The Input Value
-	UINT8 nInput[4];			// Which inputs are mapped
+	UINT8 nInput[4];			// Which inputs are mapped (nInput[0] = the input that is cloned, for clones)
 
 	struct giSwitch Switch;
 
 	char szName[33];			// Maximum name length 16 chars
 	UINT8 nSysMacro;			// mappable system macro (1) or Auto-Fire (15)
+
+	// GIT_MACRO_ANALOG only
+	struct GameInp* pAnalog;	// PC side of the clone, handled like a regular analog input
+	UINT16 nLastVal[2];			// 0 = original, 1 = clone: last position
+	UINT8 nStill[2];			// 0 = original, 1 = clone: frames since it last moved
+	UINT8 nActive;				// which of the two controls the game (absolute analogs)
 };
 
 #define GIT_CONSTANT		(0x01)
@@ -86,6 +93,7 @@ struct giMacro {
 #define GIT_GROUP_MACRO		(0x80)
 #define GIT_MACRO_AUTO		(0x80)
 #define GIT_MACRO_CUSTOM	(0x81)
+#define GIT_MACRO_ANALOG	(0x82)		// clone of an analog input
 
 // nIdent - easily find identity of a "GameImp (pgi->)"
 

@@ -375,6 +375,7 @@ INT32 GamcMisc(struct GameInp* pgi, char* szi, INT32 nPlayer)
 static void SetSliderKey(struct GameInp* pgi, INT32 k0, INT32 k1, INT32 nSlide)
 {
 	pgi->nInput = GIT_KEYSLIDER;
+	pgi->Input.Slider.nSliderValue = 0x8000;				// Put slider in the middle
 	pgi->Input.Slider.SliderAxis.nSlider[0] = (UINT8)k0;
 	pgi->Input.Slider.SliderAxis.nSlider[1] = (UINT8)k1;
 

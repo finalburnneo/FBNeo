@@ -55,7 +55,7 @@ INT32 InputSetRumble(INT32 nPlayer, INT32 nStrong, INT32 nWeak);
 void InputStopRumble();
 INT32 InputSetCooperativeLevel(const bool bExclusive, const bool bForeGround);
 INT32 InputMake(bool bCopy);
-INT32 InputFind(const INT32 nFlags);
+INT32 InputFind(const INT32 nFlags, const bool bPreferAxis = false);
 INT32 InputGetSwitchState(INT32 nCode);
 INT32 InputGetControlName(INT32 nCode, TCHAR* pszDeviceName, TCHAR* pszControlName);
 InterfaceInfo* InputGetInfo();

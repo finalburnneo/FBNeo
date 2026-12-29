@@ -98,75 +98,100 @@ inline INT32 CinpMouseAxis(const INT32 i, const INT32 nAxis)
 	return pInputInOut[nInputSelect]->ReadMouseAxis(i, nAxis);
 }
 
-// Do one frames worth of keyboard input sliders
-static INT32 InputTick()
+// Do one frames worth of an input slider
+static void InputTickSlider(struct GameInp* pgi, bool bCopy)
 {
-	struct GameInp *pgi;
-	UINT32 i;
+	INT32 nAdd = 0;
+	INT32 bGotKey = 0;
 
-	for (i = 0, pgi = GameInp; i < nGameInpCount; i++, pgi++) {
-		INT32 nAdd = 0;
-		INT32 bGotKey = 0;
+	if ((pgi->nInput &  GIT_GROUP_SLIDER) == 0) {				// not a slider
+		return;
+	}
 
-		if ((pgi->nInput &  GIT_GROUP_SLIDER) == 0) {				// not a slider
-			continue;
+	if (pgi->nInput == GIT_KEYSLIDER) {
+		// Get states of the two keys
+		if (CinpState(pgi->Input.Slider.SliderAxis.nSlider[0]))	{
+			bGotKey = 1;
+			nAdd -= 0x100;
 		}
-
-		if (pgi->nInput == GIT_KEYSLIDER) {
-			// Get states of the two keys
-			if (CinpState(pgi->Input.Slider.SliderAxis.nSlider[0]))	{
-				bGotKey = 1;
-				nAdd -= 0x100;
-			}
-			if (CinpState(pgi->Input.Slider.SliderAxis.nSlider[1]))	{
-				bGotKey = 1;
-				nAdd += 0x100;
-			}
-		}
-
-		if (pgi->nInput == GIT_JOYSLIDER) {
-			// Get state of the axis
-			nAdd = CinpJoyAxis(pgi->Input.Slider.JoyAxis.nJoy, pgi->Input.Slider.JoyAxis.nAxis);
-
-			if (nAdd != 0) bGotKey = 1;
-
-			nAdd /= 0x80;
-				// May 30, 2019 -dink
-				// Was "nAdd /= 0x100;" - Current gamepads w/ thumbsticks
-				// register 0x3f <- 0x80  -> 0xbe, so we must account for that
-				// to be able to get the same range as GIT_KEYSLIDER.
-		}
-
-		// nAdd is now -0x100 to +0x100
-
-		// Change to slider speed
-		nAdd *= pgi->Input.Slider.nSliderSpeed;
-		nAdd /= 0x100;
-
-		//		if (pgi->Input.Slider.nSliderCenter && !bGotKey) {						// Attact to center
-		// checking !bGotKey here causes the slider to lag -dink jan, 2023
-		if (pgi->Input.Slider.nSliderCenter) {						// Attact to center
-			if (pgi->Input.Slider.nSliderCenter == 1) {
-				// Fastest Auto-Center speed, center immediately when key/button is released
-				pgi->Input.Slider.nSliderValue = 0x8000;
-			} else {
-				INT32 v = pgi->Input.Slider.nSliderValue - 0x8000;
-				v *= (pgi->Input.Slider.nSliderCenter - 1);
-				v /= pgi->Input.Slider.nSliderCenter;
-				v += 0x8000;
-				pgi->Input.Slider.nSliderValue = v;
-			}
-		}
-
-		pgi->Input.Slider.nSliderValue += nAdd;
-		// Limit slider
-		if (pgi->Input.Slider.nSliderValue < 0x0100) {
-			pgi->Input.Slider.nSliderValue = 0x0100;
-		}
-		if (pgi->Input.Slider.nSliderValue > 0xFF00) {
-			pgi->Input.Slider.nSliderValue = 0xFF00;
+		if (CinpState(pgi->Input.Slider.SliderAxis.nSlider[1]))	{
+			bGotKey = 1;
+			nAdd += 0x100;
 		}
 	}
+
+	if (pgi->nInput == GIT_JOYSLIDER) {
+		// Get state of the axis
+		nAdd = CinpJoyAxis(pgi->Input.Slider.JoyAxis.nJoy, pgi->Input.Slider.JoyAxis.nAxis);
+
+		if (nAdd != 0) bGotKey = 1;
+
+		nAdd /= 0x80;
+			// May 30, 2019 -dink
+			// Was "nAdd /= 0x100;" - Current gamepads w/ thumbsticks
+			// register 0x3f <- 0x80  -> 0xbe, so we must account for that
+			// to be able to get the same range as GIT_KEYSLIDER.
+	}
+
+	// nAdd is now -0x100 to +0x100
+
+	// Change to slider speed
+	nAdd *= pgi->Input.Slider.nSliderSpeed;
+	nAdd /= 0x100;
+
+	// While paused, work on a preview so the game's slider stays in sync with the emulated frames
+	INT32 nValue = pgi->Input.Slider.nSliderValue;
+	if (!bCopy) {
+		nValue += pgi->Input.Slider.nSliderPreview;
+	}
+
+	//		if (pgi->Input.Slider.nSliderCenter && !bGotKey) {						// Attact to center
+	// checking !bGotKey here causes the slider to lag -dink jan, 2023
+	if (pgi->Input.Slider.nSliderCenter) {						// Attact to center
+		if (pgi->Input.Slider.nSliderCenter == 1) {
+			// Fastest Auto-Center speed, center immediately when key/button is released
+			nValue = 0x8000;
+		} else {
+			INT32 v = nValue - 0x8000;
+			v *= (pgi->Input.Slider.nSliderCenter - 1);
+			v /= pgi->Input.Slider.nSliderCenter;
+			v += 0x8000;
+			nValue = v;
+		}
+	}
+
+	nValue += nAdd;
+	// Limit slider
+	if (nValue < 0x0100) {
+		nValue = 0x0100;
+	}
+	if (nValue > 0xFF00) {
+		nValue = 0xFF00;
+	}
+
+	if (bCopy) {
+		pgi->Input.Slider.nSliderValue = nValue;
+		pgi->Input.Slider.nSliderPreview = 0;
+	} else {
+		pgi->Input.Slider.nSliderPreview = nValue - pgi->Input.Slider.nSliderValue;
+	}
+}
+
+// Do one frames worth of keyboard input sliders
+static INT32 InputTick(bool bCopy)
+{
+	UINT32 i;
+
+	for (i = 0; i < nGameInpCount; i++) {
+		InputTickSlider(GameInp + i, bCopy);
+	}
+
+	for (; i < nGameInpCount + nMacroCount; i++) {
+		if (GameInp[i].nInput == GIT_MACRO_ANALOG) {
+			InputTickSlider(GameInp[i].Macro.pAnalog, bCopy);
+		}
+	}
+
 	return 0;
 }
 
@@ -364,6 +389,280 @@ static inline void AutofireOff(INT32 buttonOffset)
 	AF[buttonOffset] = nCurrentFrame;
 }
 
+// Process one PC-side input and optionally update the emulated game side.
+static void InputMakeOne(struct GameInp* pgi, bool bCopy)
+{
+	switch (pgi->nInput) {
+		case 0:									// Undefined
+			pgi->Input.nVal = 0;
+			break;
+		case GIT_CONSTANT:						// Constant value
+			pgi->Input.nVal = pgi->Input.Constant.nConst;
+			if (bCopy) {
+				*(pgi->Input.pVal) = pgi->Input.nVal;
+			}
+			break;
+		case GIT_SWITCH: {						// Digital input
+			INT32 s = CinpState(pgi->Input.Switch.nCode);
+
+			if (pgi->nType & BIT_GROUP_ANALOG) {
+				// Set analog controls to full
+				if (s) {
+					pgi->Input.nVal = 0xFFFF;
+				} else {
+					pgi->Input.nVal = 0x0001;
+				}
+				if (bCopy) {
+					*(pgi->Input.pShortVal) = pgi->Input.nVal;
+				}
+			} else {
+				// Binary controls
+				if (s) {
+					pgi->Input.nVal = 1;
+				} else {
+					pgi->Input.nVal = 0;
+				}
+				if (bCopy) {
+					*(pgi->Input.pVal) = pgi->Input.nVal;
+				}
+			}
+
+			break;
+		}
+		case GIT_KEYSLIDER:						// Keyboard slider
+		case GIT_JOYSLIDER:	{					// Joystick slider
+			INT32 nSlider = pgi->Input.Slider.nSliderValue + pgi->Input.Slider.nSliderPreview;
+			if (pgi->nType == BIT_ANALOG_REL) {
+				nSlider -= 0x8000;
+				nSlider >>= 4;
+			}
+
+			nSlider *= nAnalogSpeed;
+			nSlider >>= 8;
+
+			// Clip axis to 16 bits (signed)
+			if (nSlider < -32768) {
+				nSlider = -32768;
+			}
+			if (nSlider >  32767) {
+				nSlider =  32767;
+			}
+
+			pgi->Input.nVal = (UINT16)nSlider;
+			if (bCopy) {
+				*(pgi->Input.pShortVal) = pgi->Input.nVal;
+			}
+			break;
+		}
+		case GIT_MOUSEAXIS:	{					// Mouse axis
+			INT32 nMouse = CinpMouseAxis(pgi->Input.MouseAxis.nMouse, pgi->Input.MouseAxis.nAxis) * nAnalogSpeed;
+
+			if (pgi->Input.MouseAxis.nAxis != 2) { // X/Y axis only, exclude wheel
+				nMouse /= nInputIntfMouseDivider;
+			}
+
+			// Clip axis to 16 bits (signed)
+			if (nMouse < -32768) {
+				nMouse = -32768;
+			}
+			if (nMouse >  32767) {
+				nMouse =  32767;
+			}
+			pgi->Input.nVal = (UINT16)nMouse;
+			if (bCopy) {
+				*(pgi->Input.pShortVal) = pgi->Input.nVal;
+			}
+			break;
+		}
+		case GIT_JOYAXIS_FULL:	{				// Joystick axis
+			INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
+
+			if (pgi->nType == BIT_ANALOG_REL) {
+				nJoy *= nAnalogSpeed;
+				nJoy >>= 13;
+
+				// -- Deadzone handling --
+				// Scale Deadzone to the Speed.  200 seems perfect for thumbsticks @ default speed
+				const INT32 nDeadZone = 200 * nAnalogSpeed / 256;
+				nJoy = AnalogDeadZone(nJoy, nDeadZone);
+
+				// dinkNOTE: at 0x100 analog speed, it returns +-824,
+				// but some axis return +-820.
+
+				const INT32 scale_to = (32767 * nAnalogSpeed) >> 13;
+				const INT32 scale_from = scale_to - nDeadZone;
+
+				// note: negative numbers are 1 more than their positive counterpart
+				nJoy = scalerangei(nJoy, -(scale_from + 1), scale_from, -(scale_to + 1), scale_to);
+
+				// Clip axis to 16 bits (signed)
+				if (nJoy < -32768) {
+					nJoy = -32768;
+				}
+				if (nJoy >  32767) {
+					nJoy =  32767;
+				}
+			} else {
+				nJoy >>= 1;
+				nJoy += 0x8000;
+
+				// Clip axis to 16 bits
+				if (nJoy < 0x0001) {
+					nJoy = 0x0001;
+				}
+				if (nJoy > 0xFFFF) {
+					nJoy = 0xFFFF;
+				}
+			}
+
+			pgi->Input.nVal = (UINT16)nJoy;
+			if (bCopy) {
+				*(pgi->Input.pShortVal) = pgi->Input.nVal;
+			}
+
+			break;
+		}
+		case GIT_JOYAXIS_NEG:	{				// Joystick axis Lo
+			INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
+			if (nJoy < 32767) {
+				nJoy = -nJoy;
+
+				if (nJoy < 0x0000) {
+					nJoy = 0x0000;
+				}
+				if (nJoy > 0xFFFF) {
+					nJoy = 0xFFFF;
+				}
+
+				pgi->Input.nVal = (UINT16)nJoy;
+			} else {
+				pgi->Input.nVal = 0;
+			}
+
+			if (bCopy) {
+				*(pgi->Input.pShortVal) = pgi->Input.nVal;
+			}
+			break;
+		}
+		case GIT_JOYAXIS_POS:	{				// Joystick axis Hi
+			INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
+			if (nJoy > 32767) {
+
+				if (nJoy < 0x0000) {
+					nJoy = 0x0000;
+				}
+				if (nJoy > 0xFFFF) {
+					nJoy = 0xFFFF;
+				}
+
+				pgi->Input.nVal = (UINT16)nJoy;
+			} else {
+				pgi->Input.nVal = 0;
+			}
+
+			if (bCopy) {
+				*(pgi->Input.pShortVal) = pgi->Input.nVal;
+			}
+			break;
+		}
+	}
+}
+
+// Is this input mapped to something? (code 0 = "Unassigned (locked)")
+static bool InputIsMapped(struct GameInp* pgi)
+{
+	return pgi->nInput && (pgi->nInput != GIT_SWITCH || pgi->Input.Switch.nCode);
+}
+
+// Value of an absolute analog when its control is released
+static INT32 InputAnalogRest(struct GameInp* pgi)
+{
+	switch (pgi->nInput) {
+		case GIT_SWITCH:
+			return 0x0001;
+		case GIT_KEYSLIDER:
+		case GIT_JOYSLIDER: {
+			INT32 nRest = (0x8000 * nAnalogSpeed) >> 8;
+			return (nRest > 32767) ? 32767 : nRest;
+		}
+		case GIT_MOUSEAXIS:
+		case GIT_JOYAXIS_NEG:
+		case GIT_JOYAXIS_POS:
+			return 0;
+	}
+
+	return 0x8000;
+}
+
+// Combine an analog input with its clone.
+//  - relative: both are added together, unless one is a button
+//  - absolute: the first one moved away from its rest position is used until it is released.
+//    A control that is parked elsewhere (pedals, non-centering sliders) gives way after a second.
+static void InputMakeAnalogClone(struct GameInp* pgi, bool bCopy)
+{
+	struct GameInp* pInp[2] = { GameInp + pgi->Macro.nInput[0], pgi->Macro.pAnalog };
+	const INT32 nThreshold = 0x0800;
+	const INT32 nStillFrames = 60;
+
+	if (!bCopy || !InputIsMapped(pInp[1])) {		// nothing to do while paused, nStill counts emulated frames
+		return;
+	}
+
+	InputMakeOne(pInp[1], false);
+
+	INT32 nVal = pInp[1]->Input.nVal;
+
+	if (InputIsMapped(pInp[0])) {
+		if (pgi->nType == BIT_ANALOG_REL && (pInp[0]->nInput == GIT_SWITCH || pInp[1]->nInput == GIT_SWITCH)) {
+			// A button gives 0xFFFF (pressed) or 0x0001 (released), these can't be added:
+			// use the button while it is pressed, the other control otherwise
+			INT32 nButton = (pInp[1]->nInput == GIT_SWITCH) ? 1 : 0;
+
+			if (pInp[nButton]->Input.nVal != 0xFFFF) {
+				nButton ^= 1;
+			}
+			nVal = pInp[nButton]->Input.nVal;
+		} else if (pgi->nType == BIT_ANALOG_REL) {
+			nVal = (INT16)pInp[0]->Input.nVal + (INT16)pInp[1]->Input.nVal;
+
+			// Clip axis to 16 bits (signed)
+			if (nVal < -32768) {
+				nVal = -32768;
+			}
+			if (nVal >  32767) {
+				nVal =  32767;
+			}
+		} else {
+			bool bAway[2], bStill[2];
+
+			for (INT32 j = 0; j < 2; j++) {
+				INT32 nPos = pInp[j]->Input.nVal;
+
+				if (abs(nPos - pgi->Macro.nLastVal[j]) > nThreshold) {
+					pgi->Macro.nLastVal[j] = nPos;
+					pgi->Macro.nStill[j] = 0;
+				} else if (pgi->Macro.nStill[j] < nStillFrames) {
+					pgi->Macro.nStill[j]++;
+				}
+
+				bAway[j] = abs(nPos - InputAnalogRest(pInp[j])) > nThreshold;
+				bStill[j] = pgi->Macro.nStill[j] >= nStillFrames;
+			}
+
+			INT32 nThis = pgi->Macro.nActive;
+			INT32 nOther = nThis ^ 1;
+
+			if (bAway[nOther] && (!bAway[nThis] || (bStill[nThis] && !bStill[nOther]))) {
+				pgi->Macro.nActive = nOther;
+			}
+
+			nVal = pInp[pgi->Macro.nActive]->Input.nVal;
+		}
+	}
+
+	*(pInp[0]->Input.pShortVal) = (UINT16)nVal;
+}
+
 // This will process all PC-side inputs and optionally update the emulated game side.
 INT32 InputMake(bool bCopy)
 {
@@ -378,7 +677,7 @@ INT32 InputMake(bool bCopy)
 
 	bCinpOkay = AppProcessKeyboardInput();
 
-	InputTick();
+	InputTick(bCopy);
 
 	for (i = 0, pgi = GameInp; i < nGameInpCount; i++, pgi++) {
 		if (pgi->Input.pVal == NULL) {
@@ -394,183 +693,16 @@ INT32 InputMake(bool bCopy)
 			}
 		}
 
-		switch (pgi->nInput) {
-			case 0:									// Undefined
-				pgi->Input.nVal = 0;
-				break;
-			case GIT_CONSTANT:						// Constant value
-				pgi->Input.nVal = pgi->Input.Constant.nConst;
-				if (bCopy) {
-					*(pgi->Input.pVal) = pgi->Input.nVal;
-				}
-				break;
-			case GIT_SWITCH: {						// Digital input
-				INT32 s = CinpState(pgi->Input.Switch.nCode);
-
-				if (pgi->nType & BIT_GROUP_ANALOG) {
-					// Set analog controls to full
-					if (s) {
-						pgi->Input.nVal = 0xFFFF;
-					} else {
-						pgi->Input.nVal = 0x0001;
-					}
-					if (bCopy) {
-						*(pgi->Input.pShortVal) = pgi->Input.nVal;
-					}
-				} else {
-					// Binary controls
-					if (s) {
-						pgi->Input.nVal = 1;
-					} else {
-						pgi->Input.nVal = 0;
-					}
-					if (bCopy) {
-						*(pgi->Input.pVal) = pgi->Input.nVal;
-					}
-				}
-
-				break;
-			}
-			case GIT_KEYSLIDER:						// Keyboard slider
-			case GIT_JOYSLIDER:	{					// Joystick slider
-				INT32 nSlider = pgi->Input.Slider.nSliderValue;
-				if (pgi->nType == BIT_ANALOG_REL) {
-					nSlider -= 0x8000;
-					nSlider >>= 4;
-				}
-
-				nSlider *= nAnalogSpeed;
-				nSlider >>= 8;
-
-				// Clip axis to 16 bits (signed)
-				if (nSlider < -32768) {
-					nSlider = -32768;
-				}
-				if (nSlider >  32767) {
-					nSlider =  32767;
-				}
-
-				pgi->Input.nVal = (UINT16)nSlider;
-				if (bCopy) {
-					*(pgi->Input.pShortVal) = pgi->Input.nVal;
-				}
-				break;
-			}
-			case GIT_MOUSEAXIS:	{					// Mouse axis
-				INT32 nMouse = CinpMouseAxis(pgi->Input.MouseAxis.nMouse, pgi->Input.MouseAxis.nAxis) * nAnalogSpeed;
-
-				if (pgi->Input.MouseAxis.nAxis != 2) { // X/Y axis only, exclude wheel
-					nMouse /= nInputIntfMouseDivider;
-				}
-
-				// Clip axis to 16 bits (signed)
-				if (nMouse < -32768) {
-					nMouse = -32768;
-				}
-				if (nMouse >  32767) {
-					nMouse =  32767;
-				}
-				pgi->Input.nVal = (UINT16)nMouse;
-				if (bCopy) {
-					*(pgi->Input.pShortVal) = pgi->Input.nVal;
-				}
-				break;
-			}
-			case GIT_JOYAXIS_FULL:	{				// Joystick axis
-				INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
-
-				if (pgi->nType == BIT_ANALOG_REL) {
-					nJoy *= nAnalogSpeed;
-					nJoy >>= 13;
-
-					// -- Deadzone handling --
-					// Scale Deadzone to the Speed.  200 seems perfect for thumbsticks @ default speed
-					const INT32 nDeadZone = 200 * nAnalogSpeed / 256;
-					nJoy = AnalogDeadZone(nJoy, nDeadZone);
-
-					// dinkNOTE: at 0x100 analog speed, it returns +-824,
-					// but some axis return +-820.
-
-					const INT32 scale_to = (32767 * nAnalogSpeed) >> 13;
-					const INT32 scale_from = scale_to - nDeadZone;
-
-					// note: negative numbers are 1 more than their positive counterpart
-					nJoy = scalerangei(nJoy, -(scale_from + 1), scale_from, -(scale_to + 1), scale_to);
-
-					// Clip axis to 16 bits (signed)
-					if (nJoy < -32768) {
-						nJoy = -32768;
-					}
-					if (nJoy >  32767) {
-						nJoy =  32767;
-					}
-				} else {
-					nJoy >>= 1;
-					nJoy += 0x8000;
-
-					// Clip axis to 16 bits
-					if (nJoy < 0x0001) {
-						nJoy = 0x0001;
-					}
-					if (nJoy > 0xFFFF) {
-						nJoy = 0xFFFF;
-					}
-				}
-
-				pgi->Input.nVal = (UINT16)nJoy;
-				if (bCopy) {
-					*(pgi->Input.pShortVal) = pgi->Input.nVal;
-				}
-
-				break;
-			}
-			case GIT_JOYAXIS_NEG:	{				// Joystick axis Lo
-				INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
-				if (nJoy < 32767) {
-					nJoy = -nJoy;
-
-					if (nJoy < 0x0000) {
-						nJoy = 0x0000;
-					}
-					if (nJoy > 0xFFFF) {
-						nJoy = 0xFFFF;
-					}
-
-					pgi->Input.nVal = (UINT16)nJoy;
-				} else {
-					pgi->Input.nVal = 0;
-				}
-
-				if (bCopy) {
-					*(pgi->Input.pShortVal) = pgi->Input.nVal;
-				}
-				break;
-			}
-			case GIT_JOYAXIS_POS:	{				// Joystick axis Hi
-				INT32 nJoy = CinpJoyAxis(pgi->Input.JoyAxis.nJoy, pgi->Input.JoyAxis.nAxis);
-				if (nJoy > 32767) {
-
-					if (nJoy < 0x0000) {
-						nJoy = 0x0000;
-					}
-					if (nJoy > 0xFFFF) {
-						nJoy = 0xFFFF;
-					}
-
-					pgi->Input.nVal = (UINT16)nJoy;
-				} else {
-					pgi->Input.nVal = 0;
-				}
-
-				if (bCopy) {
-					*(pgi->Input.pShortVal) = pgi->Input.nVal;
-				}
-				break;
-			}
-		}
+		InputMakeOne(pgi, bCopy);
 	}
 
+	pgi = GameInp + nGameInpCount;
 	for (i = 0; i < nMacroCount; i++, pgi++) {
+		if (pgi->nInput == GIT_MACRO_ANALOG) {
+			InputMakeAnalogClone(pgi, bCopy);
+			continue;
+		}
+
 		if (pgi->Macro.nMode == 1 && pgi->Macro.nSysMacro == 0) { // Macro is defined
 			if (bCopy && CinpState(pgi->Macro.Switch.nCode)) {
 				for (INT32 j = 0; j < 4; j++) {
@@ -612,6 +744,36 @@ INT32 InputMake(bool bCopy)
 	return 0;
 }
 
+// Find a joystick axis that was moved, returns -1 if none
+static INT32 InputFindJoyAxis(const bool bCreateBaseline)
+{
+	static INT32 nBaseline[16][8];
+
+	for (INT32 i = 0; i < 16; i++) {
+		for (INT32 j = 0; j < 8; j++) {
+			INT32 nPos = CinpJoyAxis(i, j);
+
+			if (bCreateBaseline) {
+				nBaseline[i][j] = nPos;
+				continue;
+			}
+
+			if (abs(nPos - nBaseline[i][j]) > 0x4000) {
+				INT32 nCode = 0x4000 | (i << 8) | (j << 1);
+
+				if (CinpState(nCode)) {
+					return nCode;
+				}
+				if (CinpState(nCode | 1)) {
+					return nCode | 1;
+				}
+			}
+		}
+	}
+
+	return -1;
+}
+
 // Use this function as follows:
 //  - First call with nFlags =  2
 //  -  Then call with nFlags =  4 until all controls are released
@@ -621,9 +783,13 @@ INT32 InputMake(bool bCopy)
 //     Use this to handle analog controls correctly
 //
 // Call with nFlags & 1 to indicate that controls need to be polled (when normal input processing is disabled)
-INT32 InputFind(const INT32 nFlags)
+//
+// bPreferAxis: a joystick axis goes before anything else (for mapping analog controls).
+// Joysticks can be mapped to keys by an external program, the key would be found instead.
+INT32 InputFind(const INT32 nFlags, const bool bPreferAxis)
 {
 	static INT32 nInputCode, nDelay, nJoyPrevPos;
+	static bool bAxisFound;
 
 	INT32 nFind;
 
@@ -637,11 +803,18 @@ INT32 InputFind(const INT32 nFlags)
 
 	nFind = pInputInOut[nInputSelect]->Find(nFlags & 2);
 
+	INT32 nFindAxis = InputFindJoyAxis(nFlags & 2);
+	if (bPreferAxis && nFindAxis >= 0) {
+		nFind = nFindAxis;
+	}
+
 	switch (nFlags) {
 		case  4: {
 			return nFind;
 		}
 		case  8: {
+			bAxisFound = bPreferAxis && nFindAxis >= 0;
+
 			if (nFind >= 0) {
 				nInputCode = nFind;
 				if ((nInputCode & 0x4000) && (nInputCode & 0xFF) < 0x10) {
@@ -653,6 +826,18 @@ INT32 InputFind(const INT32 nFlags)
 			return nFind;
 		}
 		case 16: {
+
+			if (bPreferAxis && nFindAxis >= 0 && !bAxisFound) {
+				// The key came in first, switch to the axis
+				bAxisFound = true;
+				nInputCode = nFindAxis;
+				nJoyPrevPos = CinpJoyAxis((nInputCode >> 8) & 0x3F, (nInputCode >> 1) & 0x07);
+				nDelay = 0;
+			}
+			if (bAxisFound && nFindAxis < 0) {
+				// The axis is moving back, don't pick up the key
+				nFind = -1;
+			}
 
 			// Treat joystick axes specially
 			// Wait until the axis reports no movement for some time

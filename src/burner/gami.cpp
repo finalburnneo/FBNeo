@@ -69,6 +69,32 @@ int MacOSinpInitControls(struct GameInp *pgi, const char *szi);
 
 // ---------------------------------------------------------------------------
 
+// Get the PC side of a cloned analog input, NULL if input i isn't an analog clone
+struct GameInp* GameInpGetAnalogClone(UINT32 i)
+{
+	if (GameInp == NULL || i < nGameInpCount || i >= nGameInpCount + nMacroCount) {
+		return NULL;
+	}
+
+	return (GameInp[i].nInput == GIT_MACRO_ANALOG) ? GameInp[i].Macro.pAnalog : NULL;
+}
+
+// Call after changing the mapping of an analog clone
+void GameInpUpdateAnalogClone(UINT32 i)
+{
+	struct GameInp* pClone = GameInpGetAnalogClone(i);
+	if (pClone == NULL) {
+		return;
+	}
+
+	GameInp[i].Macro.nMode = pClone->nInput ? 1 : 0;
+
+	// Nothing refreshes an unmapped input, so don't leave a relative one moving
+	if (pClone->nInput == 0 && pClone->nType == BIT_ANALOG_REL && GameInp[GameInp[i].Macro.nInput[0]].nInput == 0) {
+		*(pClone->Input.pShortVal) = 0;
+	}
+}
+
 // Check if the left alt (menu) key is mapped
 #ifndef __LIBRETRO__
 void GameInpCheckLeftAlt()
@@ -82,6 +108,14 @@ void GameInpCheckLeftAlt()
 
 		if (bLeftAltkeyMapped) {
 			break;
+		}
+
+		struct GameInp* pClone = GameInpGetAnalogClone(i);
+		if (pClone) {
+			if (pClone->nInput == GIT_SWITCH && pClone->Input.Switch.nCode == FBK_LALT) {
+				bLeftAltkeyMapped = true;
+			}
+			continue;
 		}
 
 		switch (pgi->nInput) {
@@ -123,6 +157,17 @@ void GameInpCheckMouse()
 
 		if (bMouseMapped) {
 			break;
+		}
+
+		struct GameInp* pClone = GameInpGetAnalogClone(i);
+		if (pClone) {
+			if (pClone->nInput == GIT_SWITCH && (pClone->Input.Switch.nCode & 0xFF00) == 0x8000) {
+				bMouseMapped = true;
+			}
+			if (pClone->nInput == GIT_MOUSEAXIS && pClone->Input.MouseAxis.nMouse == 0) {
+				bMouseMapped = true;
+			}
+			continue;
 		}
 
 		switch (pgi->nInput) {
@@ -244,11 +289,71 @@ INT32 GameInpBlank(INT32 bDipSwitch)
 		if (pgi->nInput == GIT_MACRO_CUSTOM) {
 			pgi->nInput = 0;
 		}
+		if (pgi->nInput == GIT_MACRO_ANALOG) {
+			pgi->Macro.pAnalog->nInput = 0;
+		}
 	}
 
 	bLeftAltkeyMapped = false;
 
 	return 0;
+}
+
+// Add clones of the analog inputs of a player (0-based) to the macros.
+// Inputs without a player in their name or info ("Steering", ...) go to player 1.
+static struct GameInp* GameInpInitAnalogClones(struct GameInp* pgi, struct GameInp** ppClone, UINT32 nPlayer)
+{
+	for (UINT32 i = 0; i < nGameInpCount; i++) {
+		struct BurnInputInfo bii;
+		memset(&bii, 0, sizeof(bii));
+		BurnDrvGetInputInfo(&bii, i);
+
+		if ((bii.nType & BIT_GROUP_ANALOG) == 0 || bii.pVal == NULL || bii.szName == NULL) {
+			continue;
+		}
+
+		UINT32 nInpPlayer = InputNameToPlayer(bii.szName);
+		if (nInpPlayer == 0 && bii.szInfo) {
+			nInpPlayer = InputNameToPlayer(bii.szInfo);
+		}
+		if (nInpPlayer == 0 || nInpPlayer > nMaxPlayers) {
+			nInpPlayer = 1;
+		}
+		if (nInpPlayer != nPlayer + 1) {
+			continue;
+		}
+
+		struct GameInp* pClone = (*ppClone)++;
+		pClone->nType = bii.nType;
+		pClone->Input.pVal = bii.pVal;
+		pClone->Input.Slider.nSliderValue = 0x8000;
+
+		pgi->nInput = GIT_MACRO_ANALOG;
+		pgi->nType = bii.nType;
+		pgi->Macro.nMode = 0;
+		pgi->Macro.nInput[0] = i;
+		pgi->Macro.pAnalog = pClone;
+		snprintf(pgi->Macro.szName, sizeof(pgi->Macro.szName), "%s", bii.szName);
+
+		nMacroCount++;
+		pgi++;
+	}
+
+	return pgi;
+}
+
+// Put the clones pFirst .. pEnd - 1 in the same order as the game's inputs
+static void GameInpSortClones(struct GameInp* pFirst, struct GameInp* pEnd)
+{
+	for (struct GameInp* p = pFirst + 1; p < pEnd; p++) {
+		struct GameInp Temp = *p;
+		struct GameInp* q = p;
+
+		for (; q > pFirst && q[-1].Macro.nInput[0] > Temp.Macro.nInput[0]; q--) {
+			*q = q[-1];
+		}
+		*q = Temp;
+	}
 }
 
 static void GameInpInitMacros()
@@ -365,6 +470,7 @@ static void GameInpInitMacros()
 	}
 
 	pgi = GameInp + nGameInpCount;
+	struct GameInp* pClone = pgi + nMaxMacro;	// analog clones are stored after the macros
 
 	{ // Mappable system macros -dink
 			pgi->nInput = GIT_MACRO_AUTO;
@@ -524,6 +630,7 @@ static void GameInpInitMacros()
 
 	for (UINT32 nPlayer = 0; nPlayer < nMaxPlayers; nPlayer++) {
 		UINT8* pArrow[4] = { 0, 0, 0, 0 };  // { up, down, left, right }
+		struct GameInp* pFirst = pgi;		// first clone of this player
 
 		// Some games may require these buttons to have autofire as well
 		for (INT32 i = nIndex; i < nGameInpCount; i++, nIndex++)
@@ -533,6 +640,9 @@ static void GameInpInitMacros()
 
 			if (bii.szName == NULL) {
 				bii.szName = "";
+			}
+			if (bii.nType & BIT_GROUP_ANALOG) {
+				continue;	// see GameInpInitAnalogClones()
 			}
 			// Check if current input to be added matches player number to prevents duplicate macros
 			INT32 nLen = 0;
@@ -545,6 +655,7 @@ static void GameInpInitMacros()
 				pgi->Macro.nMode = 0;
 				pgi->Macro.pVal[0] = bii.pVal;
 				pgi->Macro.nVal[0] = 1;
+				pgi->Macro.nInput[0] = i;
 
 				nMacroCount++;
 				pgi++;
@@ -600,6 +711,10 @@ static void GameInpInitMacros()
 					nMacroCount++;
 					pgi++;
 				}
+				// Keep the diagonals behind the direction that completed them
+				for (struct GameInp* p = pgi - 1; p >= pFirst && p->Macro.pVal[1]; p--) {
+					p->Macro.nInput[0] = i;
+				}
 				if (_stricmp(" Right", bii.szName + nLen) == 0) {  // The last key value is ...
 					nIndex++;
 					break;
@@ -610,6 +725,16 @@ static void GameInpInitMacros()
 			INT32 nButton = (HW_NEOGEO) ? nNeogeoButtons[nPlayer][i] : nPgmButtons[nPlayer][i];
 			if (i && nButton == 0) continue;	// no such button for this player
 			BurnDrvGetInputInfo(&bii, nButton);
+			if (bii.nType & BIT_GROUP_ANALOG) continue;	// analog pedals etc. mapped as "fire n", see GameInpInitAnalogClones()
+
+			// Games without a "Right" input already have their buttons cloned above
+			bool bCloned = false;
+			for (struct GameInp* p = pFirst; p < pgi; p++) {
+				if (p->Macro.pVal[0] == bii.pVal && p->Macro.pVal[1] == NULL) {
+					bCloned = true;
+				}
+			}
+			if (bCloned) continue;
 
 			// The appearance of "Px coin" caused by the asymmetric bond of shielding P1 --> Pn (no "Boom" button on P3 of jurassic99 ...)
 			if (_stricmp(" Coin", bii.szName + 2) != 0) {
@@ -620,10 +745,15 @@ static void GameInpInitMacros()
 
 				pgi->Macro.pVal[0] = bii.pVal;
 				pgi->Macro.nVal[0] = 1;
+				pgi->Macro.nInput[0] = nButton;
 				nMacroCount++;
 				pgi++;
 			}
 		}
+
+		pgi = GameInpInitAnalogClones(pgi, &pClone, nPlayer);
+		GameInpSortClones(pFirst, pgi);
+
 		if (nPunchx3[nPlayer] == 7) {		// Create a 3x punch macro
 			pgi->nInput = GIT_MACRO_AUTO;
 			pgi->nType = BIT_DIGITAL;
@@ -1190,8 +1320,20 @@ INT32 GameInpInit()
 		}
 	}
 
+	// Each analog input gets a clone in the macros
+	UINT32 nAnalogCount = 0;
+	for (UINT32 i = 0; i < nGameInpCount; i++) {
+		struct BurnInputInfo bii;
+		memset(&bii, 0, sizeof(bii));
+		BurnDrvGetInputInfo(&bii, i);
+		if (bii.nType & BIT_GROUP_ANALOG) {
+			nAnalogCount++;
+		}
+	}
+	nMaxMacro += nAnalogCount;
+
 	// Allocate space for all the inputs
-	INT32 nSize = (nGameInpCount + nMaxMacro) * sizeof(struct GameInp);
+	INT32 nSize = (nGameInpCount + nMaxMacro + nAnalogCount) * sizeof(struct GameInp);
 	GameInp = (struct GameInp*)malloc(nSize);
 	if (GameInp == NULL) {
 		return 1;
@@ -1290,21 +1432,6 @@ static INT32 StringToMouseAxis(struct GameInp* pgi, TCHAR* s)
 	}
 
 	return 0;
-}
-
-static INT32 StringToMacro(struct GameInp* pgi, TCHAR* s)
-{
-	TCHAR* szRet = NULL;
-
-	szRet = LabelCheck(s, _T("switch"));
-	if (szRet) {
-		s = szRet;
-		pgi->Macro.nMode = 0x01;
-		pgi->Macro.Switch.nCode = (UINT16)_tcstol(s, &szRet, 0);
-		return 0;
-	}
-
-	return 1;
 }
 
 static INT32 StringToInp(struct GameInp* pgi, TCHAR* s)
@@ -1413,6 +1540,31 @@ static INT32 StringToInp(struct GameInp* pgi, TCHAR* s)
 	return 1;
 }
 
+static INT32 StringToMacro(struct GameInp* pgi, TCHAR* s)
+{
+	TCHAR* szRet = NULL;
+
+	if (pgi->nInput == GIT_MACRO_ANALOG) {
+		if (LabelCheck(s, _T("constant"))) {
+			return 1;
+		}
+
+		INT32 nRet = StringToInp(pgi->Macro.pAnalog, s);
+		pgi->Macro.nMode = pgi->Macro.pAnalog->nInput ? 1 : 0;
+		return nRet;
+	}
+
+	szRet = LabelCheck(s, _T("switch"));
+	if (szRet) {
+		s = szRet;
+		pgi->Macro.nMode = 0x01;
+		pgi->Macro.Switch.nCode = (UINT16)_tcstol(s, &szRet, 0);
+		return 0;
+	}
+
+	return 1;
+}
+
 static INT32 ConfigSubDrv(struct GameInp* pgi, TCHAR* s)
 {
 	if (nSubDrvSelected >= 0) {
@@ -1485,6 +1637,10 @@ TCHAR* InpToString(struct GameInp* pgi)
 TCHAR* InpMacroToString(struct GameInp* pgi)
 {
 	static TCHAR szString[256];
+
+	if (pgi->nInput == GIT_MACRO_ANALOG) {
+		return InpToString(pgi->Macro.pAnalog);
+	}
 
 	if (pgi->nInput == GIT_MACRO_AUTO) {
 		if (pgi->Macro.nMode) {
@@ -1805,6 +1961,10 @@ TCHAR* InpToDesc(struct GameInp* pgi)
 
 TCHAR* InpMacroToDesc(struct GameInp* pgi)
 {
+	if (pgi->nInput == GIT_MACRO_ANALOG) {
+		return InpToDesc(pgi->Macro.pAnalog);
+	}
+
 	if (pgi->nInput & GIT_GROUP_MACRO) {
 		if (pgi->Macro.nMode) {
 			return InputCodeDesc(pgi->Macro.Switch.nCode);
@@ -2164,7 +2324,7 @@ INT32 GameInputAutoIni(INT32 nPlayer, TCHAR* lpszFile, bool bOverWrite)
 				i = MacroNameToNum(szQuote);
 				if (i != ~0U) {
 					i += nGameInpCount;
-					if (GameInp[i].Macro.nMode == 0 || bOverWrite) {
+					if (GameInp[i].nInput != GIT_MACRO_ANALOG && (GameInp[i].Macro.nMode == 0 || bOverWrite)) {
 						(GameInp + i)->Macro.nSysMacro = 15;
 					}
 				}
@@ -2395,6 +2555,9 @@ INT32 GameInpWrite(FILE* h, bool bSaveDips)
 					}
 					_ftprintf(h, _T("macro  \"%hs\" "), pgi->Macro.szName);
 					break;
+				case GIT_MACRO_ANALOG:									// Cloned analog inputs
+					_ftprintf(h, _T("macro  \"%hs\" "), pgi->Macro.szName);
+					break;
 				case GIT_MACRO_CUSTOM:									// Custom macros
 					_ftprintf(h, _T("custom \"%hs\" "), pgi->Macro.szName);
 					break;
@@ -2487,7 +2650,7 @@ INT32 GameMacroAutofireRead(TCHAR* szVal, bool bOverWrite)
 	i = MacroNameToNum(szQuote);
 	if (i != ~0U) {
 		i += nGameInpCount;
-		if (GameInp[i].Macro.nMode == 0 || bOverWrite) {
+		if (GameInp[i].nInput != GIT_MACRO_ANALOG && (GameInp[i].Macro.nMode == 0 || bOverWrite)) {
 			(GameInp + i)->Macro.nSysMacro = 15;
 		}
 	}

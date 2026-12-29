@@ -34,7 +34,12 @@ static int InpsInit()
 	pgi = GameInp + nInpsInput;
 
 	memset(&bii,0,sizeof(bii));
-	BurnDrvGetInputInfo(&bii, nInpsInput);
+	if (GameInpGetAnalogClone(nInpsInput)) {				// Map it like the analog input it clones
+		BurnDrvGetInputInfo(&bii, pgi->Macro.nInput[0]);
+		pgi = GameInpGetAnalogClone(nInpsInput);
+	} else {
+		BurnDrvGetInputInfo(&bii, nInpsInput);
+	}
 
 	if (bii.nType & BIT_GROUP_CONSTANT) {					// This dialog doesn't handle constants
 		return 1;
@@ -54,7 +59,7 @@ static int InpsInit()
 	// Set the dialog title
 	if (nInpsInput >= nGameInpCount) {
 		// Macro
-		_stprintf(szTitle, FBALoadStringEx(hAppInst, IDS_INPSET_MOVENAME, true), pgi->Macro.szName);
+		_stprintf(szTitle, FBALoadStringEx(hAppInst, IDS_INPSET_MOVENAME, true), GameInp[nInpsInput].Macro.szName);
 	} else {
 		// Normal input
 		if (bii.szName == NULL || bii.szName[0] == _T('\0')) {
@@ -87,6 +92,7 @@ static int InpsExit()
 	bOldPush = 0;
 	if (pgi != NULL) {
 		*pgi=OldInp;
+		GameInpUpdateAnalogClone(nInpsInput);
 	}
 	memset(&OldInp, 0, sizeof(OldInp));
 
@@ -106,6 +112,8 @@ static int SetInput(int nCode)
 		unsigned int slider = SendDlgItemMessage(hInpsDlg, IDC_INPS_DIGSLIDER, TBM_GETPOS, 0, 0);
 
 		pgi->nInput = GIT_KEYSLIDER;
+		pgi->Input.Slider.nSliderValue = 0x8000;		// Put slider in the middle
+		pgi->Input.Slider.nSliderPreview = 0;
 		pgi->Input.Slider.nSliderSpeed = slider;
 
 		// x1000 - xe000 = 2, e001 - x2000 = 0  <------------ DO
@@ -121,6 +129,7 @@ static int SetInput(int nCode)
 		pgi->Input.Slider.SliderAxis.nSlider[0] = slider1;
 
 		OldInp = *pgi;
+		GameInpUpdateAnalogClone(nInpsInput);
 		InpdListMake(0);												// Update list with new input type
 
 		return 0;
@@ -140,7 +149,7 @@ static int SetInput(int nCode)
 			return 0;
 		}
 
-		if ((bii.nType & BIT_GROUP_ANALOG) && (nCode & 0xFF) < 0x10) {	// Analog controls
+		if ((bii.nType & BIT_GROUP_ANALOG) && (nCode == 0 || nCode >= 0x4000) && (nCode & 0xFF) < 0x10) {	// Analog controls
 			if (strcmp(bii.szInfo + 4, "-axis-neg") == 0 || strcmp(bii.szInfo + 4, "-axis-pos") == 0) {
 				if ((nCode & 0xF000) == 0x4000) {
 					if (nCode & 1) {
@@ -192,6 +201,7 @@ static int SetInput(int nCode)
 	}
 
 	OldInp = *pgi;
+	GameInpUpdateAnalogClone(nInpsInput);
 
 	InpdListMake(0);													// Update list with new input type
 
@@ -343,7 +353,8 @@ int InpsUpdate()
 		return 0;
 	}
 
-	nFind = InputFind(nDlgState & 0xFF);
+	// Analog input: prefer the joystick axis if it comes in together with a key
+	nFind = InputFind(nDlgState & 0xFF, (bii.nType & BIT_GROUP_ANALOG) && !bDigitalAnalog);
 
 	if (nDlgState & 4) {										//  4 = Waiting for all controls to be released
 

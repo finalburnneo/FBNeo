@@ -275,7 +275,7 @@ int InpdListMake(int bBuild)
 			SendMessage(hInpdList, bBuild ? LVM_INSERTITEM : LVM_SETITEM, 0, (LPARAM)&LvItem);
 
 			// When Macro is auto-fire, the checkbox is checked.
-			if (pgi->Macro.nSysMacro != 1) { // only non-system Macros!
+			if (pgi->Macro.nSysMacro != 1 && pgi->nInput != GIT_MACRO_ANALOG) { // only non-system Macros!
 				ListView_SetCheckState(hInpdList, j, (pgi->Macro.nSysMacro == 15 && pgi->Input.pVal) ? TRUE : FALSE);
 			}
 		}
@@ -445,6 +445,9 @@ static int GameInpConfig(int nPlayer, int nPcDev, int nAnalog)
 	}
 
 	for (i = 0; i < nMacroCount; i++, pgi++) {
+		if (pgi->nInput == GIT_MACRO_ANALOG) {
+			continue;
+		}
 		GameInpConfigOne(nPlayer, nPcDev, nAnalog, pgi, pgi->Macro.szName);
 	}
 
@@ -550,6 +553,10 @@ static int DeleteInput(unsigned int i)
 
 		if (i < nGameInpCount + nMacroCount) {	// Macro
 			GameInp[i].Macro.nMode = 0;
+			if (GameInpGetAnalogClone(i)) {
+				GameInpGetAnalogClone(i)->nInput = 0;
+				GameInpUpdateAnalogClone(i);
+			}
 		} else { 								// out of range
 			return 1;
 		}
@@ -1063,8 +1070,8 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 			NMLISTVIEW* pNMListView = (NMLISTVIEW*)pnm;
 			struct GameInp *pgi = GameInp + pNMListView->iItem;
 
-			if (pNMListView->iItem < nGameInpCount || pgi->Macro.nSysMacro == 1) {
-				// Item is a normal game input or system macro, tell system not to draw
+			if (pNMListView->iItem < nGameInpCount || pgi->Macro.nSysMacro == 1 || pgi->nInput == GIT_MACRO_ANALOG) {
+				// Item is a normal game input, analog clone or system macro, tell system not to draw
 				// checkbox.
 				LVITEM LvItem;
 				memset(&LvItem, 0, sizeof(LvItem));

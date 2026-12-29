@@ -138,6 +138,7 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_badlands.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_batman.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_blstroid.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_dragrace.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_eprom.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_gauntlet.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_klax.cpp" />
@@ -149,6 +150,7 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_relief.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_shuuz.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_skullxbo.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\atari\d_skyraid.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_thunderj.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_toobin.cpp" />
     <ClCompile Include="..\..\src\burn\drv\atari\d_vindictr.cpp" />
@@ -1563,6 +1565,7 @@ del %(Filename).exe
     <ClCompile Include="..\..\src\burn\snd\zsg2.cpp" />
     <ClCompile Include="..\..\src\burner\win32\hotkeys.cpp" />
     <ClCompile Include="..\..\src\cpu\ccpu\ccpu.cpp" />
+    <ClCompile Include="..\..\src\cpu\dsp32\dsp32.cpp" />
     <ClCompile Include="..\..\src\cpu\h8\h83002.cpp" />
     <ClCompile Include="..\..\src\cpu\mn10200\mn10200.cpp" />
     <ClCompile Include="..\..\src\cpu\tms32025\tms32025.cpp" />

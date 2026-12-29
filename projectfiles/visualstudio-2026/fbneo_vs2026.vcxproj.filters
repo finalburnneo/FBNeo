@@ -322,6 +322,9 @@
     <ClCompile Include="..\..\src\burn\drv\atari\d_blstroid.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_dragrace.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_eprom.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
@@ -353,6 +356,9 @@
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_skullxbo.cpp">
+      <Filter>burn\drv\atari</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\atari\d_skyraid.cpp">
       <Filter>burn\drv\atari</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\atari\d_thunderj.cpp">
@@ -4051,6 +4057,9 @@
     <ClCompile Include="..\..\src\cpu\ccpu\ccpu.cpp">
       <Filter>cpus\ccpu</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\dsp32\dsp32.cpp">
+      <Filter>cpus\dsp32</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\h8\h83002.cpp">
       <Filter>cpus\h8</Filter>
     </ClCompile>
@@ -4358,6 +4367,9 @@
     </Filter>
     <Filter Include="cpus\e132xs">
       <UniqueIdentifier>{9a8ac64b-becf-4203-b8a7-345308b6514e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\dsp32">
+      <UniqueIdentifier>{a3d7f24e-6c15-4b89-9e2f-1d84c0a57b36}</UniqueIdentifier>
     </Filter>
     <Filter Include="cpus\tlcs900">
       <UniqueIdentifier>{f99a460c-59bd-4aa3-9fcd-4dabb2165835}</UniqueIdentifier>

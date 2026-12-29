@@ -519,6 +519,32 @@ private:
 	int ended = 0, ended_slot = 0;      // 1 end, 2 failed page: delivered at the next frame
 	u32 ended_generation = 0;
 
+	// Whether a loaded state is one save() could have written: what the
+	// player indexes, divides or shifts by is within its bounds.
+	bool state_ok() const
+	{
+		Host const &h = host;
+		if (h.level < 0 || h.level > UNITY || level < 0 || level > 32768) return false;
+		if (h.fading && !(h.fade.total > 0 && h.fade.total <= 0x7fffffff && h.fade.left > 0 && h.fade.left <= h.fade.total
+				&& h.fade.start >= 0 && h.fade.start <= UNITY && h.fade.target >= 0 && h.fade.target <= UNITY)) return false;
+		if (h.pending != Host::NONE && !((h.pending == Host::PEND_REPLAY || h.pending == Host::PEND_STOP) && h.pending_cue
+				&& (h.pending == Host::PEND_REPLAY || h.slots.count(h.pending_slot)))) return false;
+		if (device.phase < 0 || device.phase > 4 || ended < 0 || ended > 2) return false;
+		if (!voice.s.active) return true;
+		if (!h.is_playing || int(voice.s.slot) != h.playing.slot) return false;
+		// The row's own fields must be the pack's.
+		Voice fresh;
+		fresh.start(h.playing.slot, h.playing.row, h.slots.find(h.playing.slot)->second.pack.xfade);
+		Voice::State const &a = voice.s, &b = fresh.s;
+		if (a.active != 1 || a.offset != b.offset || a.length != b.length || a.loop_start != b.loop_start || a.loop_end != b.loop_end
+			|| a.flags != b.flags || a.gains != b.gains) return false;
+		if (a.pos > a.length || a.pos % voice.unit() || a.sample >= 32 || a.wraps > 3 || a.blending > voice.window() || a.phase >= out_rate) return false;
+		for (int i = 0; i < 4; ++i)
+			for (s32 v : { a.history[i], a.loop[i], a.tail[i], i < 2 ? a.previous[i] : a.current[i - 2] })
+				if (v < -32768 || v > 32767) return false;
+		return true;
+	}
+
 	bool first_page_ok(int slot, const Row &row)
 	{
 		std::map<int, std::unique_ptr<Blob> >::iterator b = blobs.find(slot);
@@ -652,6 +678,7 @@ inline void Session::load(const u8 *in)
 	h.is_playing = r.b() != 0; h.playing.slot = int(r.w()); h.playing.command = r.w(); h.playing.frames = r.w(); h.playing.total = r.w();
 	if (h.is_playing && h.slots.count(h.playing.slot)) h.playing.row = h.row(h.playing.slot, h.playing.command);
 	else h.is_playing = false;
+	if (!h.playing.row.plays()) h.is_playing = false;
 	h.level = int(r.w()); h.fading = r.b() != 0;
 	h.fade.verb = int(r.w()); h.fade.target = s64(r.q()); h.fade.left = s64(r.q()); h.fade.start = s64(r.q()); h.fade.total = s64(r.q());
 	h.frame_no = r.w();
@@ -671,6 +698,11 @@ inline void Session::load(const u8 *in)
 	ended = r.b(); ended_slot = r.b();
 	ended_generation = r.w() ? h.generation : h.generation + 1;
 	voice.have_encoded = voice.have_overlap = false;
+	// A damaged state restarts cleanly, like one from another launcher.
+	if (!state_ok()) {
+		reset();
+		return;
+	}
 	if (voice.s.active && h.is_playing && h.slots.count(int(voice.s.slot)) && blobs.count(int(voice.s.slot))) {
 		reader.bind(blobs[int(voice.s.slot)].get(), &h.slots[int(voice.s.slot)].pack);
 		// A partly decoded frame needs its bytes again.

@@ -975,8 +975,8 @@ static void sort_and_render(struct atarirle_data *mo)
 void draw_rle(struct atarirle_data *mo, UINT16 *bitmap, int code, int color, int hflip, int vflip,
 	int x, int y, int xscale, int yscale, const clip_struct *clip)
 {
-	UINT32 palettebase = mo->palettebase + color;
 	const struct atarirle_info *info = &mo->info[code];
+	UINT32 palettebase = (mo->palettebase + color) & ~UINT32((1 << info->bpp) - 1);
 	int scaled_xoffs = (xscale * info->xoffs) >> 12;
 	int scaled_yoffs = (yscale * info->yoffs) >> 12;
 

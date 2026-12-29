@@ -14583,10 +14583,9 @@ STD_ROM_PICK(Sf2mdtc)
 STD_ROM_FN(Sf2mdtc)
 
 static struct BurnRomInfo Sf2mdtdRomDesc[] = {
-	// hack of sf2mdt, tile and program roms are modified and padded to give the crcs of the sf2mdt roms
-	// sha1: 3.ic172 91d719ba, 1.ic171 53383eb5, 8.ic86 5ce295dc, 14.ic85 5129fde3, 11.ic84 61f37cd7, 17.ic83 046b9b53
-	{ "3.ic172", 	  	0x0080000, 0x5301b41f, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
-	{ "1.ic171", 	  	0x0080000, 0xc1c803f6, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	// hack of sf2mdt, tile and program roms are modified
+	{ "3.ic172", 	  	0x0080000, 0xda0ea75d, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	{ "1.ic171", 	  	0x0080000, 0xdfc296c4, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
 	{ "4.ic176", 	  	0x0020000, 0x1073b7b6, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
 	{ "2.ic175", 	  	0x0020000, 0x924c6ce2, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
 
@@ -14598,10 +14597,10 @@ static struct BurnRomInfo Sf2mdtdRomDesc[] = {
 	{ "12.ic92",      	0x0080000, 0x87e069e8, BRF_GRA | CPS1_TILES },
 	{ "9.ic93",       	0x0080000, 0x818ca33d, BRF_GRA | CPS1_TILES },	
 	{ "15.ic94",      	0x0080000, 0x5dfb44d1, BRF_GRA | CPS1_TILES },
-	{ "8.ic86",       	0x0080000, 0x34bbb3fa, BRF_GRA | CPS1_TILES },
-	{ "14.ic85",      	0x0080000, 0x7d9f1a67, BRF_GRA | CPS1_TILES },
-	{ "11.ic84",      	0x0080000, 0xcea6d1d6, BRF_GRA | CPS1_TILES },	
-	{ "17.ic83",      	0x0080000, 0x91a9a05d, BRF_GRA | CPS1_TILES },
+	{ "8.ic86",       	0x0080000, 0xb715dd25, BRF_GRA | CPS1_TILES },
+	{ "14.ic85",      	0x0080000, 0xf594acf0, BRF_GRA | CPS1_TILES },
+	{ "11.ic84",      	0x0080000, 0xc9473997, BRF_GRA | CPS1_TILES },	
+	{ "17.ic83",      	0x0080000, 0x20b51bad, BRF_GRA | CPS1_TILES },
 
 	{ "5.ic26",       	0x0020000, 0x17d5ba8a, BRF_PRG | CPS1_Z80_PROGRAM },
 };
@@ -14636,12 +14635,11 @@ STD_ROM_PICK(Sf2mdte)
 STD_ROM_FN(Sf2mdte)
 
 static struct BurnRomInfo Sf2mdtfRomDesc[] = {
-	// hack of sf2mdtb, same tile roms as sf2mdtd, modified roms are padded to give the crcs of the sf2mdtb roms
-	// sha1: 3.ic172 16c10d8f, 1.ic171 f1d7cea1, 4.ic176 d5b101f9, 2.ic175 e341d0ce
-	{ "3.ic172", 	  	0x0080000, 0x0bdb9da2, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
-	{ "1.ic171", 	  	0x0080000, 0xd88abbce, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
-	{ "4.ic176", 	  	0x0020000, 0x74844192, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
-	{ "2.ic175", 	  	0x0020000, 0xbd98ff15, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	// hack of sf2mdtd for the sf2mdtb hardware
+	{ "3.ic172", 	  	0x0080000, 0x82d48ee0, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	{ "1.ic171", 	  	0x0080000, 0x9476bc44, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	{ "4.ic176", 	  	0x0020000, 0x1073b7b6, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
+	{ "2.ic175", 	  	0x0020000, 0x924c6ce2, BRF_ESS | BRF_PRG | CPS1_68K_PROGRAM_BYTESWAP },
 
 	{ "7.ic90",       	0x0080000, 0x896eaf48, BRF_GRA | CPS1_TILES },
 	{ "13.ic89",      	0x0080000, 0x305dd72a, BRF_GRA | CPS1_TILES },	
@@ -14651,10 +14649,10 @@ static struct BurnRomInfo Sf2mdtfRomDesc[] = {
 	{ "12.ic92",      	0x0080000, 0x87e069e8, BRF_GRA | CPS1_TILES },
 	{ "9.ic93",       	0x0080000, 0x818ca33d, BRF_GRA | CPS1_TILES },	
 	{ "15.ic94",      	0x0080000, 0x5dfb44d1, BRF_GRA | CPS1_TILES },
-	{ "8.ic86",       	0x0080000, 0x34bbb3fa, BRF_GRA | CPS1_TILES },
-	{ "14.ic85",      	0x0080000, 0x7d9f1a67, BRF_GRA | CPS1_TILES },
-	{ "11.ic84",      	0x0080000, 0xcea6d1d6, BRF_GRA | CPS1_TILES },	
-	{ "17.ic83",      	0x0080000, 0x91a9a05d, BRF_GRA | CPS1_TILES },
+	{ "8.ic86",       	0x0080000, 0xb715dd25, BRF_GRA | CPS1_TILES },
+	{ "14.ic85",      	0x0080000, 0xf594acf0, BRF_GRA | CPS1_TILES },
+	{ "11.ic84",      	0x0080000, 0xc9473997, BRF_GRA | CPS1_TILES },	
+	{ "17.ic83",      	0x0080000, 0x20b51bad, BRF_GRA | CPS1_TILES },
 
 	{ "5.ic28",       	0x0020000, 0xd5bee9cc, BRF_PRG | CPS1_Z80_PROGRAM },
 };

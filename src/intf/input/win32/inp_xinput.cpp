@@ -14,13 +14,14 @@
 // XInput devices are filtered out of the DirectInput enumeration so the same
 // physical pad doesn't show up twice.
 //
-// XInput gamepad sub-codes (layout follows the DirectInput plugin):
+// XInput gamepad sub-codes (layout follows the DirectInput plugin, so that stick, d-pad
+// and button mappings keep working when switching between the two plugins):
 //   0x00/0x01  Left stick  left/right    (axis 0)
 //   0x02/0x03  Left stick  up/down       (axis 1)
-//   0x04/0x05  Right stick left/right    (axis 2)
-//   0x06/0x07  Right stick up/down       (axis 3)
-//   0x09       Left trigger              (axis 4, 0 .. 32767)
-//   0x0B       Right trigger             (axis 5, 0 .. 32767)
+//   0x05       Left trigger              (axis 2 / Z,  0 .. 32767)
+//   0x06/0x07  Right stick left/right    (axis 3 / rX)
+//   0x08/0x09  Right stick up/down       (axis 4 / rY)
+//   0x0B       Right trigger             (axis 5 / rZ, 0 .. 32767)
 //   0x10-0x13  D-pad left/right/up/down  (reported like POV hat 0)
 //   0x80-0x89  A, B, X, Y, LB, RB, Back, Start, LS click, RS click
 //   0x8A       Guide ("jewel") button - only via the undocumented XInputGetStateEx
@@ -93,8 +94,8 @@ static const wchar_t* xiButtonName[XI_NUM_BUTTONS] = {
 
 static const wchar_t* xiAxisName[0x0C] = {
 	L"Left stick left",  L"Left stick right",  L"Left stick up",  L"Left stick down",
-	L"Right stick left", L"Right stick right", L"Right stick up", L"Right stick down",
-	L"Left trigger",     L"Left trigger",      L"Right trigger",  L"Right trigger"
+	L"Left trigger",     L"Left trigger",      L"Right stick left", L"Right stick right",
+	L"Right stick up",   L"Right stick down",  L"Right trigger",  L"Right trigger"
 };
 
 static const wchar_t* xiDpadName[4] = { L"D-pad left", L"D-pad right", L"D-pad up", L"D-pad down" };
@@ -241,9 +242,9 @@ static int xiAxisValue(xiPadData* pad, int axis)
 	switch (axis) {
 		case 0: return g->sThumbLX;
 		case 1: return ~(int)g->sThumbLY;				// invert: XInput Y is up-positive
-		case 2: return g->sThumbRX;
-		case 3: return ~(int)g->sThumbRY;
-		case 4: return (g->bLeftTrigger  * 32767) / 255;
+		case 2: return (g->bLeftTrigger  * 32767) / 255;
+		case 3: return g->sThumbRX;
+		case 4: return ~(int)g->sThumbRY;
 		case 5: return (g->bRightTrigger * 32767) / 255;
 	}
 
@@ -260,11 +261,11 @@ static int xiPadState(xiPadData* pad, unsigned int subCode)
 			case 0x01: return xiAxisValue(pad, 0) >  XI_DEADZONE;
 			case 0x02: return xiAxisValue(pad, 1) < -XI_DEADZONE;
 			case 0x03: return xiAxisValue(pad, 1) >  XI_DEADZONE;
-			case 0x04: return xiAxisValue(pad, 2) < -XI_DEADZONE;
-			case 0x05: return xiAxisValue(pad, 2) >  XI_DEADZONE;
+			case 0x05: return g->bLeftTrigger  > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
 			case 0x06: return xiAxisValue(pad, 3) < -XI_DEADZONE;
 			case 0x07: return xiAxisValue(pad, 3) >  XI_DEADZONE;
-			case 0x09: return g->bLeftTrigger  > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
+			case 0x08: return xiAxisValue(pad, 4) < -XI_DEADZONE;
+			case 0x09: return xiAxisValue(pad, 4) >  XI_DEADZONE;
 			case 0x0B: return g->bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
 		}
 		return 0;

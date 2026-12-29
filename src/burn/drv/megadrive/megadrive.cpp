@@ -830,7 +830,7 @@ static void DmaSlow(INT32 len)
 		source &= ~1;
 		// dma from word ram responds with a one-access delay
 		if ((source & 0x3c0000) == 0x200000) source -= 2;
-	} else if (SVPMode && (source & 0xf00000) == 0x300000) { // SVP dram
+	} else if (SVPMode && (source < RomSize || (source & 0xf00000) == 0x300000)) { // SVP cart rom / dram
 		fromrom = 1;
 		source = SVPDmaSource(source & ~1);
 	} else if( source < RomSize) {	// ROM

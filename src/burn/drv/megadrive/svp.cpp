@@ -610,9 +610,10 @@ static void __fastcall svp_io_write_byte(UINT32 address, UINT8 data)
 	io_write(address, data | (data << 8));
 }
 
+// dma from the svp cart (rom and dram) responds with a one-access delay, the game adds 2 to the source to compensate
 INT32 SVPDmaSource(UINT32 source)
 {
-	if (source >= 0x300000 && source < 0x400000) source -= 2;
+	if (source >= 2 && source < 0x400000) source -= 2;
 	return source;
 }
 

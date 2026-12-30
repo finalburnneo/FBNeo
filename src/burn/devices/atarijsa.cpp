@@ -542,6 +542,8 @@ void AtariJSA3Init(UINT8 *rom, void (*int_cb)(), UINT8 *samples0, UINT8 *samples
 	AtariJSAInit(rom, int_cb, samples0, samples1);
 
 	is_jsa3 = 1;
+	has_pokey = 0;
+	has_tms5220 = 0; // some boards have no oki, but there is no speech chip either
 	oki_large_bank = large_bank;
 	is_mono = mono;
 	ym2151_mix = ym_volume;

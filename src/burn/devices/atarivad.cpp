@@ -218,6 +218,30 @@ static UINT16 __fastcall atari_vad_read_word(UINT32 address)
 
 static void __fastcall atari_vad_write_byte(UINT32 address, UINT8 data)
 {
+	UINT32 offset = address & 0x1ffff;
+	UINT16 *ram = NULL;
+
+	if ((offset & 0x1f000) == 0x00000) {
+		ram = (UINT16*)(palette_ram + (offset & 0xffe));
+	} else if ((offset & 0x1e000) == 0x10000) {
+		ram = pf_data[1] + ((offset & 0x1ffe) / 2);
+	} else if ((offset & 0x1e000) == 0x12000 || (offset & 0x1e000) == 0x14000 || (offset & 0x1e000) == 0x18000) {
+		ram = pf_data[0] + ((offset & 0x1ffe) / 2);
+	}
+
+	if (ram) {
+		UINT16 word = BURN_ENDIAN_SWAP_INT16(*ram);
+
+		if (address & 1) {
+			word = (word & 0xff00) | data;
+		} else {
+			word = (word & 0x00ff) | (data << 8);
+		}
+
+		atari_vad_write_word(address & ~1, word);
+		return;
+	}
+
 	bprintf (0, _T("VAD,WB: %5.5x, %2.2x\n"), address & 0x1ffff, data);
 }
 

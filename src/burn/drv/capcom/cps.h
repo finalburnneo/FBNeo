@@ -334,6 +334,7 @@ void CpsOstInit();						// soundtrack packs, see burn/snd/burn_soundtrack.h
 void CpsOstExit();
 void CpsOstReset();
 void CpsOstFrame();
+void CpsOstScan(INT32 nAction);
 INT32 CpsOstQsndMailbox(UINT8 nTrigger);	// returns 0 if the command is to be dropped
 // Prepare inputs before port compilation; return the number of stock-port players.
 typedef INT32 (*CpsRwGetInpCallback)();

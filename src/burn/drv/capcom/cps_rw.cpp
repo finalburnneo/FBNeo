@@ -263,6 +263,26 @@ void CpsOstReset()
 	BurnSoundtrackReset();
 }
 
+void CpsOstScan(INT32 nAction)
+{
+	INT32 bPack = BurnOstActive();
+#ifdef FBNEO_CPS_SOUNDTRACK
+	bPack |= CpsPlusActive();
+#endif
+	if (!bPack || !(nAction & ACB_DRIVER_DATA)) return;
+
+	if (nAction & ACB_WRITE) {		// not in older states
+		nOstQsndCue = -1;
+		nOstLatchHold = 0;
+	}
+
+	SCAN_VAR(nOstQsndTrigger);
+	SCAN_VAR(OstQsndCue);
+	SCAN_VAR(nOstQsndCue);
+	SCAN_VAR(nOstLatchGame);
+	SCAN_VAR(nOstLatchHold);
+}
+
 void CpsOstFrame()
 {
 	BurnSoundtrackFrame();

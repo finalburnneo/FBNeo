@@ -509,6 +509,7 @@ INT32 CpsAreaScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	BurnOstScan(nAction, pnMin);
+	CpsOstScan(nAction);
 #ifdef FBNEO_CPS_SOUNDTRACK
 	CpsPlusScan(nAction, pnMin);
 #endif

@@ -1425,6 +1425,114 @@ struct BurnDriver BurnDrvCpsVsavarj = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Vampire Savior EX (Hack, USA RC1)
+// 2026-12-29
+static struct BurnRomInfo VsavexRomDesc[] = {
+	{ "vsex.03d",		0x080000, 0xf7d94059, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.04d",		0x080000, 0x74a714be, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.05a",		0x080000, 0x2b02f280, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3j.06b",		0x080000, 0x2c4297e0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.07b",		0x080000, 0xfd4c6caa, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3j.08a",		0x080000, 0x5773e5c9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.09b",		0x080000, 0x6428a025, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.10b",		0x080000, 0x4c5ee04b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.prg",		0x400000, 0x5d969a66, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "vsex.13m",		0x400000, 0x1d901e7d, CPS2_GFX | BRF_GRA },
+	{ "vsex.15m",		0x400000, 0xa5faa579, CPS2_GFX | BRF_GRA },
+	{ "vsex.17m",		0x400000, 0xea73e873, CPS2_GFX | BRF_GRA },
+	{ "vsex.19m",		0x400000, 0xd947063b, CPS2_GFX | BRF_GRA },
+	{ "vm3.14m",		0x400000, 0xc1a28e6c, CPS2_GFX | BRF_GRA },
+	{ "vm3.16m",		0x400000, 0x194a7304, CPS2_GFX | BRF_GRA },
+	{ "vm3.18m",		0x400000, 0xdf9a9f47, CPS2_GFX | BRF_GRA },
+	{ "vm3.20m",		0x400000, 0xc22fc3d9, CPS2_GFX | BRF_GRA },
+	{ "vsex.21m",		0x200000, 0xd015d692, CPS2_GFX | BRF_GRA },
+	{ "vsex.23m",		0x200000, 0x0fa94d8b, CPS2_GFX | BRF_GRA },
+	{ "vsex.25m",		0x200000, 0x07f100d0, CPS2_GFX | BRF_GRA },
+	{ "vsex.27m",		0x200000, 0x1ce74d45, CPS2_GFX | BRF_GRA },
+	{ "vsex.22m",		0x200000, 0xa67246a8, CPS2_GFX | BRF_GRA },
+	{ "vsex.24m",		0x200000, 0xe9d20a0c, CPS2_GFX | BRF_GRA },
+	{ "vsex.26m",		0x200000, 0x84ea669c, CPS2_GFX | BRF_GRA },
+	{ "vsex.28m",		0x200000, 0x89423a09, CPS2_GFX | BRF_GRA },
+
+	{ "vsex.01",		0x020000, 0x577efbea, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vm3.02",		0x020000, 0xcc09faa1, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vsex.z80",		0x040000, 0x96b3dca0, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vm3.11m",		0x400000, 0xe80e956e, CPS2_QSND | BRF_SND },
+	{ "vm3.12m",		0x400000, 0x9cd71557, CPS2_QSND | BRF_SND },
+	{ "vsex.q3",		0x800000, 0x2b748676, CPS2_QSND | BRF_SND },
+
+	{ "vsavj.key",		0x000014, 0x36d28ab8, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Vsavex)
+STD_ROM_FN(Vsavex)
+
+struct BurnDriver BurnDrvCpsVsavex = {
+	"vsavex", "vsav", NULL, NULL, "2026",
+	"Vampire Savior EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, VsavexRomInfo, VsavexRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	VampireArrangeInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Vampire Savior EX (Hack, Japan RC1)
+// 2026-12-29
+static struct BurnRomInfo VsavexjRomDesc[] = {
+	{ "vsexj.03d",		0x080000, 0xc1d29db9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsexj.04d",		0x080000, 0x74a195a4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.05a",		0x080000, 0x2b02f280, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3j.06b",		0x080000, 0x2c4297e0, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsexj.07b",		0x080000, 0x0289e348, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vm3j.08a",		0x080000, 0x5773e5c9, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.09b",		0x080000, 0x6428a025, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsex.10b",		0x080000, 0x4c5ee04b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "vsexj.prg",		0x400000, 0xd3a6bd35, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "vsex.13m",		0x400000, 0x1d901e7d, CPS2_GFX | BRF_GRA },
+	{ "vsex.15m",		0x400000, 0xa5faa579, CPS2_GFX | BRF_GRA },
+	{ "vsex.17m",		0x400000, 0xea73e873, CPS2_GFX | BRF_GRA },
+	{ "vsex.19m",		0x400000, 0xd947063b, CPS2_GFX | BRF_GRA },
+	{ "vm3.14m",		0x400000, 0xc1a28e6c, CPS2_GFX | BRF_GRA },
+	{ "vm3.16m",		0x400000, 0x194a7304, CPS2_GFX | BRF_GRA },
+	{ "vm3.18m",		0x400000, 0xdf9a9f47, CPS2_GFX | BRF_GRA },
+	{ "vm3.20m",		0x400000, 0xc22fc3d9, CPS2_GFX | BRF_GRA },
+	{ "vsex.21m",		0x200000, 0xd015d692, CPS2_GFX | BRF_GRA },
+	{ "vsex.23m",		0x200000, 0x0fa94d8b, CPS2_GFX | BRF_GRA },
+	{ "vsex.25m",		0x200000, 0x07f100d0, CPS2_GFX | BRF_GRA },
+	{ "vsex.27m",		0x200000, 0x1ce74d45, CPS2_GFX | BRF_GRA },
+	{ "vsex.22m",		0x200000, 0xa67246a8, CPS2_GFX | BRF_GRA },
+	{ "vsex.24m",		0x200000, 0xe9d20a0c, CPS2_GFX | BRF_GRA },
+	{ "vsex.26m",		0x200000, 0x84ea669c, CPS2_GFX | BRF_GRA },
+	{ "vsex.28m",		0x200000, 0x89423a09, CPS2_GFX | BRF_GRA },
+
+	{ "vsex.01",		0x020000, 0x577efbea, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vm3.02",		0x020000, 0xcc09faa1, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "vsex.z80",		0x040000, 0x96b3dca0, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "vm3.11m",		0x400000, 0xe80e956e, CPS2_QSND | BRF_SND },
+	{ "vm3.12m",		0x400000, 0x9cd71557, CPS2_QSND | BRF_SND },
+	{ "vsex.q3",		0x800000, 0x2b748676, CPS2_QSND | BRF_SND },
+
+	{ "vsavj.key",		0x000014, 0x36d28ab8, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Vsavexj)
+STD_ROM_FN(Vsavexj)
+
+struct BurnDriver BurnDrvCpsVsavexj = {
+	"vsavexj", "vsav", NULL, NULL, "2026",
+	"Vampire Savior EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_DSTLK,
+	NULL, VsavexjRomInfo, VsavexjRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	VampireArrangeInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // Vampire Savior 2 Arrange (Hack, English RC7)
 // 2026-12-27
 static struct BurnRomInfo Vsav2aruRomDesc[] = {

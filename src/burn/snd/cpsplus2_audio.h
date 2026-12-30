@@ -38,7 +38,7 @@ namespace cpsplus2 {
 
 // ------------------------------------------------------------- file access --
 // Where a session finds its packs. Paths are UTF-8. A host with its own file
-// layer (HBMAME's search paths) supplies its own Source; FolderSource reads
+// layer supplies its own Source; FolderSource reads
 // one plain folder.
 struct Source
 {
@@ -154,7 +154,7 @@ struct FolderSource : Source
 #endif // CPSPLUS2_NO_FOLDER_SOURCE
 
 // Audio pages are 16 KiB from the pack's audio start. Each page is checked
-// against its CRC32 the first time it is read (R1).
+// against its CRC32 the first time it is read.
 struct PageReader
 {
 	Blob *blob = nullptr;
@@ -346,7 +346,7 @@ public:
 	std::map<int, std::string> slot_files;  // slot -> file name
 	Host host;
 	Device device;
-	unsigned pack_volume_step = 0;          // V1: 0 100%, 1 125%, 2 150%, 3 75%
+	unsigned pack_volume_step = 0;          // 0 100%, 1 125%, 2 150%, 3 75%
 
 	Session() { host.init(launcher, std::map<int, Admitted>()); device.init(host); }
 	Session(const Session &) = delete;
@@ -355,7 +355,7 @@ public:
 	// Finds the packs for `set` on a `board` (CPS1, CPS15 or CPS2) and
 	// admits them. Returns whether a launcher was derived for this set and
 	// board, even when no slot was admitted: the device (has_device) then
-	// reports no media (D11). rejected and rejected_files say why.
+	// reports no media. rejected and rejected_files say why.
 	bool open(Source &source, const std::string &set, int board, u32 rate = 48000)
 	{
 		close();
@@ -433,7 +433,7 @@ public:
 		ended = 0;
 	}
 
-	// X18: a machine reset. The host and the device start again, failed
+	// A machine reset. The host and the device start again, failed
 	// slots return and media lost clears; the selection stays.
 	void reset()
 	{
@@ -444,13 +444,13 @@ public:
 	}
 
 	bool automatic() const { return launcher.automatic(); }
-	// D11: the game sees the device whenever the launcher has a namespace.
-	bool has_device() const { return derived && launcher.ns != 0 && (on("D11") || !host.slots.empty()); }
+	// The game sees the device whenever the launcher has a namespace.
+	bool has_device() const { return derived && launcher.ns != 0; }
 	int selected() const { return host.selected; }
 	// The key a menu shows as selected (a host selection not yet applied counts).
 	int shown_key() const { return device.shown(); }
 
-	// Host OSD selection (key 0 = Original). Applied at the next frame (D8: the host wins).
+	// Host OSD selection (key 0 = Original). Applied at the next frame (the menu wins over the game).
 	void select(int key) { device.host_select(key); }
 
 	// Once per emulated video frame.
@@ -490,7 +490,7 @@ public:
 				voice.stop();
 				return true;
 			}
-			level = glide(level, target);   // F2
+			level = glide(level, target);
 			for (int ch = 0; ch < 2; ++ch) {
 				s64 v = (s64(pcm[ch]) * gain) >> 14;
 				v = (v * level) >> 15;
@@ -567,7 +567,7 @@ private:
 		int const slot = host.playing.slot;
 		reader.bind(blobs[slot].get(), &host.slots[slot].pack);
 		voice.start(slot, host.playing.row, host.slots[slot].pack.xfade);
-		level = host.target();   // F2: a start sets the level
+		level = host.target();   // a start sets the level
 	}
 };
 

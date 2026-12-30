@@ -55,7 +55,7 @@ INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam, void 
 		folder.erase(folder.size() - 1);
 	cpsplus2::Session *s = new cpsplus2::Session;
 	UINT32 const rate = nBurnSoundRate > 0 ? UINT32(nBurnSoundRate) : 48000;
-	// The board family check (B6) is part of the contract.
+	// open() also checks that the pack is for this board.
 	bool const derived = s->open(folder, szSetName, nFamily, rate);
 	for (std::map<std::string, std::string>::const_iterator r = s->rejected_files.begin(); r != s->rejected_files.end(); ++r)
 		bprintf(PRINT_IMPORTANT, _T("CPS+ rejected %S (%S)\n"), r->first.c_str(), r->second.c_str());
@@ -65,7 +65,7 @@ INT32 CpsPlusInit(const char *szSetName, INT32 nFamily, UINT8 *pSharedRam, void 
 		delete s;
 		return 0;
 	}
-	// A derived launcher keeps the device even with no admitted slot (D11).
+	// A derived launcher keeps the device even with no admitted slot.
 	session = s;
 	family = nFamily;
 	shared = pSharedRam;

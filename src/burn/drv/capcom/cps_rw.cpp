@@ -187,8 +187,8 @@ static void __fastcall CpsPlusWriteByte(UINT32 a, UINT8 v)
 	else CpsWriteByte(a, v);
 }
 
-// CPS+ 2.0 packs name the sets they serve. A derived launcher installs the
-// device (D11).
+// CPS+ 2.0 packs name the sets they serve. A game with a music menu of its own
+// also gets the registers above.
 static void CpsPlusStart()
 {
 	const INT32 family = Cps == 2 ? CPSPLUS_CPS2 : Cps1Qs == 1 ? CPSPLUS_CPS15 : (Cps & 1) ? CPSPLUS_CPS1 : 0;

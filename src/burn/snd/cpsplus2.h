@@ -27,16 +27,18 @@ typedef int32_t s32;
 typedef int64_t s64;
 
 // ------------------------------------------------------------------ rules --
-// Mutation tests can disable individual checks. Host builds enforce every rule.
-#ifdef CPSPLUS2_MUTATION
-inline std::set<std::string> &disabled_rules() { static std::set<std::string> s; return s; }
-inline bool on(const char *rule) { return !disabled_rules().count(rule); }
-#else
-inline bool on(const char *) { return true; }
-#endif
-
-// A failed check names its rule. "!" stops parsing a malformed input even in a mutation test.
-#define CPSPLUS2_NEED(cond, rule) do { if (!(cond) && ::cpsplus2::on(rule)) return rule; } while (0)
+// A file that fails a check is left out, and its rule is printed in the log.
+// The rules are numbered as in the CPS+ Audio specification:
+//   P1 file header          P4 index checksum       P5 control commands
+//   P6 mailbox layout       P7 track row            P8 row used as a control
+//   P9 track position       S1 slot block           S2 slot block sizes
+//   S4 slot and recording   M1 directory checksum   M2 directory layout
+//   M3 set names            M4 command ranges       M5 replay settings
+//   M6 targets              M7 hold address         B1 set not listed
+//   B2 mailbox address      B4 packs don't match    B5 slot taken or unusable
+//   B6 other board
+// Checks return the failed rule. "!" is a file that is cut short.
+#define CPSPLUS2_NEED(cond, rule) do { if (!(cond)) return rule; } while (0)
 #define CPSPLUS2_SAFE(cond) do { if (!(cond)) return "!"; } while (0)
 #define CPSPLUS2_TRY(expr) do { const char *e_ = (expr); if (e_) return e_; } while (0)
 
@@ -147,63 +149,6 @@ struct Launcher
 	}
 };
 
-// Returns nullptr (accepted) or the first failing rule. image enables L11 (MiSTer).
-inline const char *parse_launcher(const u8 *raw, size_t len, Launcher &out, const u8 *image = nullptr, size_t image_len = 0)
-{
-	CPSPLUS2_NEED(len == DESC_SIZE && !memcmp(raw, "CPSM", 4) && raw[4] == DESC_VERSION, "L1");
-	CPSPLUS2_SAFE(len == DESC_SIZE);
-	CPSPLUS2_NEED(crc32(raw, 0x3c) == le32(raw + 0x3c), "L2");
-	int const family = raw[5];
-	unsigned const n = raw[6], flags = raw[7];
-	u16 ids[6];
-	u8 sflags[6];
-	for (int i = 0; i < 6; ++i) { ids[i] = le16(raw + 8 + 2 * i); sflags[i] = raw[0x14 + i]; }
-	u16 const ns = le16(raw + 0x1a);
-	u32 const mailbox = le32(raw + 0x1c), size = le32(raw + 0x20), crc = le32(raw + 0x24);
-	CPSPLUS2_NEED(family_ok(family), "L3");
-	unsigned const m = std::min(n, 6u);
-	{
-		std::set<u16> used;
-		size_t count = 0;
-		for (unsigned i = 0; i < m; ++i) if (ids[i]) { used.insert(ids[i]); ++count; }
-		bool rest = false;
-		for (unsigned i = m; i < 6; ++i) if (ids[i]) rest = true;
-		CPSPLUS2_NEED(n <= MAX_SLOTS && (n == 0 || ids[n - 1]) && used.size() == count && !rest, "L4");
-	}
-	{
-		bool ok = true;
-		for (unsigned i = 0; i < m; ++i) if (!((sflags[i] == 0 || sflags[i] == 1) && (ids[i] || !sflags[i]))) ok = false;
-		for (unsigned i = m; i < 6; ++i) if (sflags[i]) ok = false;
-		CPSPLUS2_NEED(ok, "L5");
-	}
-	{
-		bool all = m > 0, any = false;
-		for (unsigned i = 0; i < m; ++i) { if (!sflags[i]) all = false; else any = true; }
-		CPSPLUS2_NEED(bool(flags & FLAG_AUTOMATIC) == (n > 0 && all) && (!any || n == 1), "L6");
-	}
-	CPSPLUS2_NEED(!(flags & ~3u) && bool(flags & FLAG_DEVICE) == bool(ns), "L7");
-	if (family_ok(family))
-		CPSPLUS2_NEED(mailbox == 0 || (mailbox_lo(family) <= mailbox && mailbox <= mailbox_hi(family) && !(mailbox & 1)), "L8");
-	std::string name;
-	{
-		// Only trailing NUL padding is allowed in a set name.
-		CPSPLUS2_NEED(set_name_ok(raw + 0x28, 16, &name), "L9");
-	}
-	CPSPLUS2_NEED(all_zero(raw, 0x38, 0x3c), "L10");
-	if (image)
-		CPSPLUS2_NEED(image_len == size && crc32(image, image_len) == crc, "L11");
-	CPSPLUS2_SAFE(family_ok(family));
-	out = Launcher();
-	out.family = family;
-	out.set_name = name;
-	for (unsigned i = 0; i < m; ++i) { out.slots.push_back(ids[i]); out.companions.push_back(sflags[i] != 0); }
-	out.ns = ns;
-	out.mailbox = mailbox;
-	out.image_size = size;
-	out.image_crc = crc;
-	return nullptr;
-}
-
 // ------------------------------------------------------------- byte source --
 // Admission reads the 4 KiB header and the index pages through this
 // interface. read() returns the bytes it could read.
@@ -222,21 +167,6 @@ struct Blob
 		out.resize(size_t(to - from));
 		out.resize(read(from, out.empty() ? nullptr : &out[0], out.size()));
 		return out;
-	}
-};
-
-struct MemBlob : Blob
-{
-	const u8 *data;
-	size_t length;
-	MemBlob(const u8 *d, size_t n) : data(d), length(n) { }
-	u64 size() const override { return length; }
-	size_t read(u64 offset, u8 *dst, size_t len) override
-	{
-		if (offset >= length) return 0;
-		size_t n = std::min<size_t>(len, size_t(length - offset));
-		memcpy(dst, data + offset, n);
-		return n;
 	}
 };
 
@@ -362,8 +292,6 @@ inline const char *parse_directory(const u8 *h, u32 rows, Directory &out)
 		unsigned const t = h[at + 16];
 		CPSPLUS2_NEED(set_name_ok(h + at, 16, &text) && text > previous && t < nt && all_zero(h, at + 17, at + SET_SIZE), "M3");
 		CPSPLUS2_SAFE(t < nt);
-		// A set name must be decodable even with M3 disabled.
-		if (text.empty()) { size_t n = 16; while (n && !h[at + n - 1]) --n; text.assign(reinterpret_cast<const char *>(h + at), n); }
 		previous = text;
 		out.targets[t].sets.push_back(text);
 	}
@@ -400,13 +328,12 @@ inline const char *check_replay(const Directory &d, const Protocol &p, int famil
 	return nullptr;
 }
 
-// Effective role of a command for one target (rule X3).
+// Effective role of a command for one target.
 inline int role_of(const std::vector<RowRule> &rules, u32 command, size_t rows)
 {
 	if (command >= rows) return ROLE_LEAVE;
-	if (on("X3"))
-		for (size_t i = 0; i < rules.size(); ++i)
-			if (rules[i].first <= command && command <= rules[i].last) return rules[i].role;
+	for (size_t i = 0; i < rules.size(); ++i)
+		if (rules[i].first <= command && command <= rules[i].last) return rules[i].role;
 	return ROLE_TABLE;
 }
 
@@ -476,7 +403,7 @@ struct Pack
 	Directory directory;
 	unsigned xfade = 0;
 	u64 file_size = 0, audio_start = 0;
-	std::vector<u32> page_crcs;           // audio page CRCs (checked on read, rule R1)
+	std::vector<u32> page_crcs;           // audio page CRCs (checked on read)
 	std::string title;
 
 	int control(u16 command) const { return command < proto.control_start ? -1 : proto.verb(command); }
@@ -602,7 +529,7 @@ inline const char *admit(Blob &data, const Launcher &launcher, int slot, const s
 	return nullptr;
 }
 
-// B4: every admitted slot of one launcher shares the record layout.
+// Every admitted slot of one launcher shares the record layout.
 inline bool same_mailbox(const Pack &a, const Pack &b)
 {
 	const Protocol &x = a.proto, &y = b.proto;
@@ -620,10 +547,10 @@ struct Admitted
 	Target target;
 };
 
-// B6: a launcher arms only on a board of its own family (CPS1, CPS15 or CPS2).
+// A launcher arms only on a board of its own family (CPS1, CPS15 or CPS2).
 inline const char *check_board(const Launcher &launcher, int board)
 {
-	return (launcher.family != board && on("B6")) ? "B6" : nullptr;
+	return launcher.family != board ? "B6" : nullptr;
 }
 
 // Admit every slot. good: slot -> pack; bad: slot -> rule. An empty slot
@@ -642,7 +569,7 @@ inline void admit_all(const Launcher &launcher, std::map<int, Blob *> &files, co
 		}
 		Admitted a;
 		const char *rule = admit(*f->second, launcher, slot, running_set, a.pack, a.target);
-		if (!rule && !good.empty() && !same_mailbox(good.begin()->second.pack, a.pack) && on("B4"))
+		if (!rule && !good.empty() && !same_mailbox(good.begin()->second.pack, a.pack))
 			rule = "B4";
 		if (rule) bad[slot] = rule;
 		else good[slot] = a;
@@ -848,7 +775,7 @@ inline unsigned catalog_order(const u8 *h)
 // MiSTer layout and the namespace-0 files follow them as host-menu entries
 // (Launcher::extras), in catalog order. An entry needs the device's mailbox,
 // is no companion, follows a launcher that is not automatic and repeats no
-// recording; otherwise it is rejected (B5).
+// recording; otherwise it is rejected.
 inline bool derive_launcher(const std::string &set_name, const std::map<std::string, std::vector<u8> > &headers,
 	Launcher &launcher, std::map<int, std::string> &slots_out, std::map<std::string, std::string> &rejected)
 {
@@ -863,8 +790,8 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 		u8 h[HEADER_SIZE];
 		memset(h, 0, sizeof(h));
 		memcpy(h, raw.empty() ? h : &raw[0], std::min<size_t>(raw.size(), HEADER_SIZE));
-		if (!(raw.size() >= HEADER_SIZE && !memcmp(h, "CP2A", 4)) && on("P1")) rule = "P1";
-		else if (!(!memcmp(h + LOC, "CPS3", 4) && crc32(h, LOC + 56) == le32(h + LOC + 56)) && on("S1")) rule = "S1";
+		if (!(raw.size() >= HEADER_SIZE && !memcmp(h, "CP2A", 4))) rule = "P1";
+		else if (!(!memcmp(h + LOC, "CPS3", 4) && crc32(h, LOC + 56) == le32(h + LOC + 56))) rule = "S1";
 		else rule = parse_directory(h, le32(h + LOC + 8), dir);
 		if (rule) {
 			rejected[f->first] = rule;
@@ -899,11 +826,11 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 		for (size_t i = 0; i < claims.size(); ++i) ++uses[claims[i].rid];
 		std::vector<Claim> kept;
 		for (size_t i = 0; i < claims.size(); ++i) {
-			if (uses[claims[i].rid] > 1 && on("B5")) rejected[claims[i].name] = "B5";
+			if (uses[claims[i].rid] > 1) rejected[claims[i].name] = "B5";
 			else kept.push_back(claims[i]);
 		}
 		std::stable_sort(kept.begin(), kept.end(), catalog_less);
-		if (!kept.empty() && on("B5")) {
+		if (!kept.empty()) {
 			u32 const latch = kept[0].latch;
 			std::vector<Claim> same;
 			for (size_t i = 0; i < kept.size(); ++i) {
@@ -913,7 +840,7 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 			kept.swap(same);
 		}
 		for (size_t i = 0; i < kept.size(); ++i) {
-			if (i >= ORDERED_SLOTS && on("B5")) rejected[kept[i].name] = "B5";
+			if (i >= ORDERED_SLOTS) rejected[kept[i].name] = "B5";
 			else slots[int(i) + 1] = kept[i];
 		}
 	} else {
@@ -925,7 +852,7 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 			keys[k].second.push_back(claims[i]);
 		}
 		for (size_t i = 0; i < keys.size(); ++i) {
-			if (keys[i].second.size() > 1 && on("B5")) {
+			if (keys[i].second.size() > 1) {
 				for (size_t j = 0; j < keys[i].second.size(); ++j) rejected[keys[i].second[j].name] = "B5";
 			} else slots[keys[i].first] = keys[i].second[0];
 		}
@@ -937,7 +864,7 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 		for (std::map<int, Claim>::iterator s = slots.begin(); s != slots.end(); ++s) keys.push_back(s->first);
 		for (size_t i = 0; i < keys.size(); ++i) {
 			const Claim &c = slots[keys[i]];
-			if ((c.ns != ref.ns || c.latch != ref.latch) && on("B5")) {
+			if (c.ns != ref.ns || c.latch != ref.latch) {
 				rejected[c.name] = "B5";
 				slots.erase(keys[i]);
 			}
@@ -963,8 +890,8 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 			for (size_t i = 0; i < extras.size(); ++i) ++uses[extras[i].rid];
 			for (size_t i = 0; i < extras.size(); ++i) {
 				const Claim &c = extras[i];
-				if (on("B5") && (c.latch != ref.latch || c.companion || automatic || taken.count(c.rid)
-						|| uses[c.rid] > 1 || launcher.slots.size() >= ORDERED_SLOTS)) {
+				if (c.latch != ref.latch || c.companion || automatic || taken.count(c.rid)
+						|| uses[c.rid] > 1 || launcher.slots.size() >= ORDERED_SLOTS) {
 					rejected[c.name] = "B5";
 					continue;
 				}
@@ -986,23 +913,22 @@ inline bool derive_launcher(const std::string &set_name, const std::map<std::str
 }
 
 // -------------------------------------------------------------- Pack Volume --
-// V1: Q8 multipliers 100, 125, 150 and 75 percent, saturated to signed 16-bit.
+// Q8 multipliers 100, 125, 150 and 75 percent, saturated to signed 16-bit.
 inline s16 pack_volume(s32 sample, unsigned step)
 {
 	static const s32 q8[4] = { 256, 320, 384, 192 };
-	s64 v = floordiv(s64(sample) * q8[on("V1") ? (step & 3) : 0], 256);
+	s64 v = floordiv(s64(sample) * q8[step & 3], 256);
 	return s16(std::max<s64>(-32768, std::min<s64>(32767, v)));
 }
 
 // ----------------------------------------------------------------- playback --
 enum { UNITY = 32, RESTORE_FRAMES = 8, FRAME_HZ = 60, GLIDE = 32 };
 
-// F2: the Q15 level of the next output sample on its way to `target`, the
+// The Q15 level of the next output sample on its way to `target`, the
 // frame level (0-32) times 1024. A full swing takes 1,024 samples. A start
 // sets the level without a glide; a stop cuts the output.
 inline s32 glide(s32 level, s32 target)
 {
-	if (!on("F2")) return target;
 	return level + std::max<s32>(-GLIDE, std::min<s32>(GLIDE, target - level));
 }
 
@@ -1086,8 +1012,8 @@ public:
 
 	// Host bindings.
 	std::vector<Event> *log = nullptr;
-	std::function<bool(int, const Row &)> readable;              // R1 on the pages a row reads
-	std::vector<int> fail_due;                                   // R1 at a start: slots whose first read failed
+	std::function<bool(int, const Row &)> readable;              // whether the first page of a row can be read
+	std::vector<int> fail_due;                                   // slots whose first read failed at a start
 	std::function<void(u32, u8)> poke;                           // injected mailbox writes
 	bool clock_ends = true;  // set false when the renderer reports the end of a one-shot
 
@@ -1104,7 +1030,7 @@ public:
 		proto = slots.empty() ? nullptr : &slots.begin()->second.pack.proto;
 		dir = slots.empty() ? nullptr : &slots.begin()->second.pack.directory;
 		byte = l.family == CPS1;
-		selected = (l.automatic() && slots.count(1) && on("D10")) ? 1 : 0;   // D10
+		selected = (l.automatic() && slots.count(1)) ? 1 : 0;   // a companion recording plays by itself
 		applied = selected;
 		fail_due.clear();
 		paused = held = false;
@@ -1158,12 +1084,12 @@ public:
 		return shadow[proto->off_handshake & 31] == proto->handshake_ready && record.empty();
 	}
 
-	// R1 at a start is no special case: the row starts (its command is
+	// A bad first page is no special case: the row starts (its command is
 	// blocked like any other) and the failed read arrives afterwards, as
-	// page_fail (X17). A host learns of a bad page only by reading it.
+	// page_fail. A host learns of a bad page only by reading it.
 	void start(int slot, u32 command, const Row &r)
 	{
-		if (readable && on("R1") && !readable(slot, r)
+		if (readable && !readable(slot, r)
 		    && std::find(fail_due.begin(), fail_due.end(), slot) == fail_due.end())
 			fail_due.push_back(slot);
 		is_playing = true;
@@ -1179,7 +1105,7 @@ public:
 		emit(Event(Event::START, slot, command, r.offset));
 	}
 
-	// Failed first reads (R1) reach the host after the step that started them.
+	// Failed first reads reach the host after the step that started them.
 	void deliver()
 	{
 		while (!fail_due.empty()) {
@@ -1207,7 +1133,7 @@ public:
 		if (!proto) return 1;
 		if (byte) return latch_write(value);
 		if (dir->hold && address == default_mailbox(launcher.family) + dir->hold) {
-			if (on("X16")) {
+			{
 				emit(Event(Event::HOLD, value));
 				bool const was = held;
 				held = value != 0;
@@ -1253,7 +1179,7 @@ public:
 
 	int latch_write(u8 value)
 	{
-		bool const changed = value != latch || !on("X13");
+		bool const changed = value != latch;
 		latch = value;
 		if (presenting && changed) presenting = false;   // a changed byte from the game wins
 		if (!changed || value == dir->idle) {
@@ -1268,33 +1194,33 @@ public:
 		// The block decision is made in the step that publishes the byte: the
 		// sound CPU never sees a command that ends up blocked. A host reads the
 		// result here or from z80(), never the game's raw value.
-		return on("host:latch-same-step") ? z80() : value;
+		return z80();
 	}
 
 	// Byte latch: the value the sound CPU reads.
 	u8 z80() const
 	{
 		if (presenting) return present_value;
-		if (has_blocked && blocked_value == latch && on("X13")) return dir->block;
+		if (has_blocked && blocked_value == latch) return dir->block;
 		return latch;
 	}
 
 	// Apply one committed command; return whether the native driver receives it.
 	bool command(u32 c, const std::vector<std::pair<u8, u8> > &rec)
 	{
-		if (pending && on("X15")) {
+		if (pending) {
 			emit(Event(Event::CANCEL, 0, 0, 0, pending == PEND_REPLAY ? "replay" : "stop"));
 			pending = NONE;
 			pending_cue.reset();
 		}
 		int const slot = effective();
 		const Pack *pack = slot ? &slots[slot].pack : nullptr;
-		// X12: a recording a fade-deferred switch left playing in another slot.
+		// A recording that a fade-deferred switch left playing in another slot.
 		int const left = is_playing && playing.slot != slot ? playing.slot : 0;
 		if (c >= proto->control_start) {
-			if (left && on("X12")) control(slots[left].pack.proto.verb(u16(c)), rec);   // X4 still reaches it
+			if (left) control(slots[left].pack.proto.verb(u16(c)), rec);   // controls still reach it
 			else if (pack) control(pack->proto.verb(u16(c)), rec);
-			else if (cue && on("X4")) {
+			else if (cue) {
 				for (std::map<int, Admitted>::iterator s = slots.begin(); s != slots.end(); ++s) {
 					if (failed.count(s->first)) continue;
 					int const v = s->second.pack.proto.verb(u16(c));
@@ -1303,40 +1229,38 @@ public:
 			}
 			return true;
 		}
-		if (left && on("X12") && is_song(c)) stop("switch");   // X12: the deferred switch applies at the next song
+		if (left && is_song(c)) stop("switch");   // the deferred switch applies at the next song
 		Row const r = row(slot, c);
 		if (!slot) {
 			if (is_song(c)) cue = std::make_shared<Cue>(c, rec, false);
 			return true;
 		}
-		int kind = r.kind;
-		if (!on("X2") && kind == RELEASE) kind = LEAVE;
+		int const kind = r.kind;
 		if (kind == REPLACE || kind == OVERLAY) {
-			if (same_track(slot, r)) emit(Event(Event::CONTINUE, slot, c, r.offset));   // X19: the cue stays
+			if (same_track(slot, r)) emit(Event(Event::CONTINUE, slot, c, r.offset));   // the same music: keep playing
 			else {
 				start(slot, c, r);
-				cue = std::make_shared<Cue>(c, rec, r.blocks() && on("X1"));
+				cue = std::make_shared<Cue>(c, rec, r.blocks());
 			}
 		} else if (kind == RELEASE || kind == STOP) {
 			stop(kind_name(kind));
 			if (kind == RELEASE) cue = std::make_shared<Cue>(c, rec, false);
 			else cue.reset();
-		} else if (on("X2") && is_song(c)) {
-			cue = std::make_shared<Cue>(c, rec, r.blocks() && on("X1"));   // leave or block: still the current cue
+		} else if (is_song(c)) {
+			cue = std::make_shared<Cue>(c, rec, r.blocks());   // leave or block: still the current cue
 		}
-		return !(r.blocks() && on("X1"));
+		return !r.blocks();
 	}
 
-	// X19: the row already playing in this slot, not fading and not ended.
+	// The row already playing in this slot, not fading and not ended.
 	bool same_track(int slot, const Row &r) const
 	{
-		return on("X19") && is_playing && playing.slot == slot && playing.row.offset == r.offset && !fading
+		return is_playing && playing.slot == slot && playing.row.offset == r.offset && !fading
 			&& level == UNITY && !(playing.total && playing.frames >= playing.total);
 	}
 
 	void control(int verb, const std::vector<std::pair<u8, u8> > &rec)
 	{
-		if (!on("X4")) return;
 		if (verb == VERB_STOP) {
 			stop("control");
 			cue.reset();
@@ -1348,7 +1272,7 @@ public:
 		} else if ((verb == VERB_FADE_OUT || verb == VERB_FADE_KEEP || verb == VERB_MASTER_FADE) && is_playing) {
 			start_fade(verb, rec);
 		} else if (verb == VERB_RESTORE && is_playing) {
-			int const frames = on("F1") ? RESTORE_FRAMES : 0;
+			int const frames = RESTORE_FRAMES;
 			fading = true;
 			Fade f = { verb, UNITY, frames, level, frames };
 			fade = f;
@@ -1374,7 +1298,6 @@ public:
 		int target = 0;
 		if (verb == VERB_FADE_KEEP && p.fade_law == FADE_ANTHOLOGY && p.off_arg_byte)
 			target = std::min<int>(UNITY, values.count(p.off_arg_byte) ? values[p.off_arg_byte] : 0);
-		if (!on("F1")) { frames = 0; target = 0; }
 		fading = true;
 		Fade f = { verb, target, frames, level, frames };
 		fade = f;
@@ -1387,28 +1310,26 @@ public:
 		Fade const f = fade;
 		fading = false;
 		level = f.target;
-		if (level == 0 && (f.verb != VERB_FADE_KEEP || !on("F1"))) {
+		if (level == 0 && f.verb != VERB_FADE_KEEP) {
 			stop("faded");
 			if (cue) cue->live = false;
 		}
 	}
 
-	// X18: a machine reset. The host starts again on the same admitted slots;
+	// A machine reset. The host starts again on the same admitted slots;
 	// failed slots return. Device::reset keeps the selection.
 	void reset()
 	{
-		std::set<int> const lost = failed;
 		Launcher const l = launcher;
 		std::map<int, Admitted> const s = slots;
 		init(l, s);
-		if (!on("X18")) failed = lost;
 	}
 
 	// -------------------------------------------------------- host events --
 	void select(int key)
 	{
 		selected = key;
-		if (!(paused || held) || !on("X9")) apply();
+		if (!(paused || held)) apply();
 	}
 
 	void pause(bool value)
@@ -1428,20 +1349,18 @@ public:
 
 	void resumed()
 	{
-		if (is_playing && !on("X10")) { Playing p = playing; start(p.slot, p.command, p.row); }
 		apply();
 		try_pending();
 	}
 
-	// R1: an audio page CRC failed while reading `slot`.
+	// An audio page CRC failed while reading `slot`.
 	void page_fail(int slot)
 	{
 		if (failed.count(slot)) return;
 		int const before = effective();
 		failed.insert(slot);
 		emit(Event(Event::FAILED, slot));
-		if (before == slot && on("X17")) switch_to(slot, 0);
-		else if (before == slot) stop("failed");
+		if (before == slot) switch_to(slot, 0);
 	}
 
 	// A renderer reached the end of a one-shot (hosts with clock_ends off).
@@ -1450,7 +1369,7 @@ public:
 		if (!is_playing) return;
 		u32 const command = playing.command;
 		stop("end");
-		if (cue && cue->command == command && on("X5")) cue->live = false;
+		if (cue && cue->command == command) cue->live = false;
 	}
 
 	void apply()
@@ -1467,7 +1386,7 @@ public:
 		emit(Event(Event::SWITCH, old, now));
 		if (old == now) return;
 		bool const busy = is_playing && (fading || level != UNITY);
-		if (busy && on("X12")) return;
+		if (busy) return;
 		CuePtr c = cue;
 		if (!c || !c->live) {
 			stop("switch");
@@ -1477,7 +1396,7 @@ public:
 		if (r.plays()) {
 			if (!c->blocked && r.blocks()) {
 				u16 const native = slots[now].pack.directory.native_stop;
-				if (!native || !on("X14")) {
+				if (!native) {
 					stop("switch");
 					return;
 				}
@@ -1485,12 +1404,12 @@ public:
 				inject(PEND_STOP, c, native, now);
 				return;
 			}
-			if (on("X11")) start(now, c->command, r);
+			start(now, c->command, r);
 			c->blocked = r.blocks();
 			return;
 		}
 		stop("switch");
-		if (c->blocked && on("X6")) {
+		if (c->blocked) {
 			const Directory *d = old ? &slots[old].pack.directory : dir;
 			if (d->replay != REPLAY_NONE) inject(PEND_REPLAY, c, 0, 0);
 		}
@@ -1508,8 +1427,8 @@ public:
 	void try_pending()
 	{
 		if (!pending) return;
-		if (on("X9") && (paused || held)) return;
-		if (on("X8") && !idle()) return;
+		if (paused || held) return;
+		if (!idle()) return;
 		int const kind = pending;
 		CuePtr const c = pending_cue;
 		pending = NONE;
@@ -1519,8 +1438,7 @@ public:
 			if (byte) show(u8(c->command));
 			else {
 				std::vector<std::pair<u8, u8> > writes;
-				if (on("X7")) writes = c->record;
-				else for (u8 o = 0; o < 32; ++o) if (o != p.off_handshake) writes.push_back(std::make_pair(o, shadow[o]));
+				writes = c->record;
 				writes.push_back(std::make_pair(p.off_handshake, p.handshake_pending));
 				write(writes);
 			}
@@ -1582,13 +1500,13 @@ public:
 			if (playing.total && playing.frames >= playing.total) {
 				u32 const command = playing.command;
 				stop("end");
-				if (cue && cue->command == command && on("X5")) cue->live = false;
+				if (cue && cue->command == command) cue->live = false;
 			}
 		}
 		try_pending();
 	}
 
-	// F2: the frame level as a Q15 render target.
+	// The frame level as a Q15 render target.
 	s32 target() const { return s32(level) * 1024; }
 };
 
@@ -1646,14 +1564,13 @@ public:
 		if (answered) *answered = true;
 		if (phase == 3) return 0x4155;
 		online = true;
-		if (on("D1")) armed = false;
-		else phase = 0;
+		armed = false;
 		return 0x4421;
 	}
 
-	// D13: the device offers only device slots; host-menu entries after them
+	// The device offers only device slots; host-menu entries after them
 	// are the host's own, and ACTIVE or PENDING read FFFE for one.
-	bool offered(int slot) const { return size_t(slot) <= host->launcher.device_slots() || !on("D13"); }
+	bool offered(int slot) const { return size_t(slot) <= host->launcher.device_slots(); }
 	u16 host_choice(int key) const { return key == 0xFFFF || offered(key) ? u16(key) : u16(0xFFFE); }
 
 	Snapshot snapshot() const
@@ -1664,20 +1581,18 @@ public:
 		for (std::map<int, Admitted>::const_iterator s = h.slots.begin(); s != h.slots.end(); ++s) {
 			if (!offered(s->first)) continue;
 			bool const healthy = !h.failed.count(s->first);
-			if (healthy || !on("D5")) avail |= u32(1) << s->first;
+			if (healthy) avail |= u32(1) << s->first;
 			if (healthy && s->second.pack.companion) companion = true;
 		}
 		Snapshot r;
 		r.caps = h.launcher.slots.empty() ? 0 : 7;
-		if (companion && on("D9")) r.caps |= 8;   // D9
-		if (!on("D3")) r.caps = 7;
+		if (companion) r.caps |= 8;   // companion recording
 		r.avail = avail;
 		r.active = host_choice(h.effective());
 		r.pending = has_request ? request_key : 0xFFFF;
 		if (h.selected != h.applied) r.pending = u16(h.selected);
 		r.pending = host_choice(r.pending);
 		r.status = u16(1 | (r.pending != 0xFFFF ? 2 : 0) | (failed_select ? 4 : 0) | (lost ? 8 : 0) | (avail == 1 ? 16 : 0));
-		if (!on("D6")) r.status &= 3;
 		return r;
 	}
 
@@ -1690,21 +1605,20 @@ public:
 			has_published = true;
 			seq = u16(seq + 2);
 			if (!seq) seq = 2;
-			if (!on("D4")) seq |= 1;
-			if (on("D7")) result = 0;
+			result = 0;
 		}
 	}
 
 	u16 read(u32 offset, int size = 2) const
 	{
 		if (size != 2) return 0xFF;
-		if (!online && on("D2")) return 0xFFFF;
+		if (!online) return 0xFFFF;
 		Snapshot const &s = published;
 		switch (offset) {
 		case 0x00: return 0x4350;
-		case 0x02: return on("D3") ? DEVICE_VERSION : 0x0100;
+		case 0x02: return DEVICE_VERSION;
 		case 0x04: return s.caps;
-		case 0x06: return on("D3") ? host->launcher.ns : 0x5401;
+		case 0x06: return host->launcher.ns;
 		case 0x08: return seq;
 		case 0x0A: return u16(s.avail >> 16);
 		case 0x0C: return u16(s.avail & 0xFFFF);
@@ -1719,9 +1633,9 @@ public:
 
 	void write(u32 offset, u16 value, int size = 2)
 	{
-		if (size != 2 || (!online && on("D2"))) return;
+		if (size != 2 || !online) return;
 		if (offset == 0x14) {
-			if (has_request && request_host && on("D8")) return;
+			if (has_request && request_host) return;
 			has_request = true;
 			request_key = value;
 			request_host = false;
@@ -1750,19 +1664,14 @@ public:
 	// applied, otherwise the selection.
 	int shown() const { return (has_request && request_host) ? int(request_key) : host->selected; }
 
-	// X18: a machine reset of the host and the device. The media-lost bit
+	// A machine reset of the host and the device. The media-lost bit
 	// clears and the detector re-arms. The selection stays: a key other than
 	// the launcher's default is selected again at the first frame.
 	void reset()
 	{
 		int const key = shown();
-		bool const was_lost = lost;
 		host->reset();
 		init(*host);
-		if (!on("X18")) {
-			lost = was_lost;
-			publish();
-		}
 		if (key != host->selected) host_select(key);
 	}
 

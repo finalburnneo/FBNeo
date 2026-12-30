@@ -518,8 +518,10 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_kncljoe.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_kyugo.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ladybug.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_laserbat.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lasso.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lastduel.cpp" />
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_lazercmd.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lockon.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lwings.cpp" />
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_magmax.cpp" />
@@ -1180,6 +1182,7 @@
     <ClCompile Include="..\..\src\cpu\m6800\m6800.cpp" />
     <ClCompile Include="..\..\src\cpu\m6805\m6805.cpp" />
     <ClCompile Include="..\..\src\cpu\m6809\m6809.cpp" />
+    <ClCompile Include="..\..\src\cpu\m740\m37450.cpp" />
     <ClCompile Include="..\..\src\cpu\m68k\m68kcpu.c" />
     <ClCompile Include="..\..\src\cpu\m68k\m68kdasm.c">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>

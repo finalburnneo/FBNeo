@@ -1459,10 +1459,16 @@
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_ladybug.cpp">
       <Filter>burn\drv\pre90s</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_laserbat.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lasso.cpp">
       <Filter>burn\drv\pre90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lastduel.cpp">
+      <Filter>burn\drv\pre90s</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\burn\drv\pre90s\d_lazercmd.cpp">
       <Filter>burn\drv\pre90s</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\burn\drv\pre90s\d_lockon.cpp">
@@ -3433,6 +3439,9 @@
     <ClCompile Include="..\..\src\cpu\m6809\m6809.cpp">
       <Filter>cpus\m6809</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\cpu\m740\m37450.cpp">
+      <Filter>cpus\m740</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\cpu\m68k\m68kcpu.c">
       <Filter>cpus\m68k</Filter>
     </ClCompile>
@@ -4271,6 +4280,9 @@
     </Filter>
     <Filter Include="cpus\m6805">
       <UniqueIdentifier>{3d547c1f-d964-4d1b-bb82-71e414c1a83f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="cpus\m740">
+      <UniqueIdentifier>{65f45cd8-6b36-46a4-a8b7-c730396de5b4}</UniqueIdentifier>
     </Filter>
     <Filter Include="cpus\nec">
       <UniqueIdentifier>{3a50b1b9-d941-4370-b3f0-33fec23251ad}</UniqueIdentifier>

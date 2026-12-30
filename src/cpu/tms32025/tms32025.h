@@ -33,6 +33,9 @@ void tms32025Reset();
 INT32 tms32025Run(INT32 nCycles);	// cycles are input clock ticks (4 ticks per instruction cycle)
 INT32 tms32025Idle(INT32 nCycles);
 void tms32025RunEnd();
+void tms32025EatCycles();	// from a handler: idle for the rest of the timeslice (when polling for something that can't change until then)
+INT32 tms32025SkipCountLoop(INT32 count, INT32 limit);	// see tms32025.cpp
+void tms32025SetFastMode(INT32 enable);	// faster run loop, which also skips to the end of the timeslice in loops that wait for memory to change or for an interrupt
 void tms32025NewFrame();
 INT32 tms32025TotalCycles();
 INT32 tms32025Scan(INT32 nAction);
@@ -45,6 +48,7 @@ INT32 tms32025GetRESETLine();
 void tms32025SetIRQLineCpu(INT32 nCpu, INT32 line, INT32 state);
 void tms32025SetRESETLineCpu(INT32 nCpu, INT32 state);
 UINT16 tms32025GetPC();
+UINT16 tms32025GetAR(INT32 n);	// auxiliary register
 
 // internal rom, 0x1000 words, native endian (only used when installed)
 void tms32025SetInternalROM(UINT16 *rom);

@@ -67,6 +67,12 @@ struct tms32025_state
 	// end of scanned area
 	UINT8	scan_end;
 
+	INT32	eat_cycles;		// drop the rest of this timeslice
+	INT32	pending;		// clocks not yet taken off icount and the timer, always 0 between runs
+	INT32	pending_max;	// something happens (timer interrupt, end of run) when pending gets here
+	INT32	event;			// idle, hold, end_run or eat_cycles need a look
+	INT32	fast_mode;		// see tms32025SetFastMode()
+
 	UINT16 *internal_rom;
 
 	UINT16 *prg_r[0x100];
@@ -167,23 +173,28 @@ static inline void prg_write_word(UINT32 a, UINT16 d)
 
 #define M_RDOP(a)	prg_read_word(a)
 
+static void timer_sync();
+
 static UINT16 internal_page0_r(UINT32 a)
 {
+	if (a >= 0x60 && a < 0x80) return T->b2[a - 0x60];
+
 	switch (a)
 	{
 		case 0: return T->drr;
 		case 1: return T->dxr;
-		case 2: return T->tim;
+		case 2: timer_sync(); return T->tim;
 		case 3: return T->prd;
 		case 4: return T->imr;
 		case 5: return T->greg;
 	}
-	if (a >= 0x60 && a < 0x80) return T->b2[a - 0x60];
 	return 0;
 }
 
 static void internal_page0_w(UINT32 a, UINT16 d)
 {
+	if (a >= 0x60 && a < 0x80) { T->b2[a - 0x60] = d; return; }
+
 	switch (a)
 	{
 		case 0: T->drr = d; return;
@@ -196,12 +207,11 @@ static void internal_page0_w(UINT32 a, UINT16 d)
 					T->IFR |= 0x20;
 			}
 			return;
-		case 2: T->tim = d; return;
-		case 3: T->prd = d; return;
+		case 2: timer_sync(); T->tim = d; return;
+		case 3: timer_sync(); T->prd = d; return;
 		case 4: T->imr = d; return;
 		case 5: T->greg = d; return;
 	}
-	if (a >= 0x60 && a < 0x80) T->b2[a - 0x60] = d;
 }
 
 static inline UINT16 data_read_word(UINT32 a)
@@ -301,9 +311,8 @@ static UINT16 reverse_carry_add(UINT16 arg0, UINT16 arg1)
 
 static inline void MODIFY_AR_ARP_EX(INT32 ignore_arp)
 {
-	switch (T->opcode.b.l & 0x70)
+	if (T->opcode.b.l & 0x70) switch (T->opcode.b.l & 0x70)
 	{
-		case 0x00: break;
 		case 0x10: T->AR[ARP]--; break;
 		case 0x20: T->AR[ARP]++; break;
 		case 0x30: break;
@@ -658,9 +667,42 @@ static void bnv()
 	}
 	MODIFY_AR_ARP();
 }
+// Taken bz / bnz.  A loop of "lac x; (sub y;) bz loop" can only end when something outside of
+// the dsp changes the memory, or with an interrupt.  Nothing else runs until the end of the
+// timeslice, so there's no need to go around until then.
+static inline void branch_wait_loop()
+{
+	const UINT16 dest = M_RDOP(T->PC);
+
+	if (T->fast_mode && T->opcode.b.l == 0x80)
+	{
+		const UINT16 len = (T->PC - 1) - dest;
+
+		if (len == 1 || len == 2)
+		{
+			INT32 wait = 1;
+
+			for (INT32 i = 0; i < len; i++) {
+				const UINT16 op = M_RDOP(dest + i);
+				const UINT16 addr = (op & 0x80) ? IND : (DP | (op & 0x7f));
+
+				if ((op & 0xff00) != (i ? 0x1000 : 0x2000)) wait = 0;	// lac, sub
+				if ((op & 0x80) && (op & 0x78)) wait = 0;				// changes ar / arp
+				if (addr < 6) wait = 0;									// timer etc.
+			}
+
+			if (wait) {
+				T->eat_cycles = 1;
+				T->event = 1;
+			}
+		}
+	}
+
+	T->PC = dest;
+}
 static void bnz()
 {
-	if (T->ACC.d != 0) T->PC = M_RDOP(T->PC);
+	if (T->ACC.d != 0) branch_wait_loop();
 	else T->PC++;
 	MODIFY_AR_ARP();
 }
@@ -675,7 +717,7 @@ static void bv()
 }
 static void bz()
 {
-	if (T->ACC.d == 0) T->PC = M_RDOP(T->PC);
+	if (T->ACC.d == 0) branch_wait_loop();
 	else T->PC++;
 	MODIFY_AR_ARP();
 }
@@ -757,6 +799,7 @@ static void idle()
 {
 	CLR0(INTM_FLAG);
 	T->idle = 1;
+	T->event = 1;
 }
 static void in()
 {
@@ -1490,6 +1533,16 @@ static inline int process_IRQs()
 
 static inline void process_timer(int clocks)
 {
+	// no timer interrupt in this many clocks (nearly always)
+	const UINT32 total = T->timerover + clocks;
+	if ((total / CLK) <= T->tim)
+	{
+		T->tim -= total / CLK;
+		T->timerover = total % CLK;
+		T->icount -= clocks;
+		return;
+	}
+
 	while (1)
 	{
 		int const preclocks = CLK - T->timerover;
@@ -1522,6 +1575,17 @@ static inline void process_timer(int clocks)
  *  Execute
  ****************************************************************************/
 
+// bring icount and the timer up to date
+static void timer_sync()
+{
+	const INT32 clocks = T->pending;
+
+	T->pending = 0;
+	T->pending_max = 0;
+
+	if (clocks) process_timer(clocks);
+}
+
 static void common_reset()
 {
 	T->PC = 0;
@@ -1549,6 +1613,376 @@ void tms32025Reset()
 {
 	config_b0(0);
 	common_reset();
+}
+
+// Runs the common instructions with the registers in local variables.  It stops at the first
+// instruction which isn't here, or which needs anything more than plain memory (registers, i/o,
+// handlers, wait loops), before anything of it is done.  tms32025Run() does that one the normal way.
+// Interrupts can't happen in here: there's nothing that could request or enable one.
+static void run_fast()
+{
+	tms32025_state * const t = T;
+	UINT16 * const AR_ = t->AR;
+	UINT32 pc = t->PC;
+	UINT32 acc = t->ACC.d;
+	UINT32 preg = t->Preg.d;
+	UINT32 treg = t->Treg;
+	UINT32 str0 = t->STR0 | 0x0400;
+	UINT32 str1 = t->STR1 | fixed_STR1;
+	INT32 pending = t->pending;
+	const INT32 pending_max = t->pending_max;
+	UINT32 op = t->opcode.d;
+	UINT32 oppc = t->PREVPC;
+
+#define F_ARP		(str0 >> 13)
+
+// address of the operand, and where that is
+#define F_EA(map) \
+	const UINT32 ea = (op & 0x80) ? AR_[F_ARP] : (((str0 & DP_REG) << 7) | (op & 0x7f)); \
+	if ((op & 0xc0) == 0xc0 && ((op & 0x70) == 0x40 || (op & 0x70) == 0x70)) goto done; \
+	UINT16 *mem = t->map[ea >> 8]; \
+	if (mem) mem += ea & 0xff; \
+	else if (ea >= 0x60 && ea < 0x80) mem = &t->b2[ea - 0x60]; \
+	else goto done;
+
+#define F_MODIFY() \
+	if (op & 0x80) { \
+		const UINT32 arp = F_ARP; \
+		switch (op & 0x70) { \
+			case 0x10: AR_[arp]--; break; \
+			case 0x20: AR_[arp]++; break; \
+			case 0x50: AR_[arp] -= AR_[0]; break; \
+			case 0x60: AR_[arp] += AR_[0]; break; \
+		} \
+		if (op & 8) { \
+			str1 = (str1 & ~ARB_REG) | (str0 & ARP_REG); \
+			str0 = (str0 & ~ARP_REG) | ((op & 7) << 13); \
+		} \
+	}
+
+#define F_READ()			F_EA(data_r) const UINT32 data = *mem; F_MODIFY()
+#define F_WRITE(d)			{ F_EA(data_w) *mem = (UINT16)(d); F_MODIFY() }
+#define F_SIGNED(d)			((str1 & SXM_FLAG) ? (UINT32)(INT32)(INT16)(d) : (UINT32)(d))
+
+#define F_ADD(v) { \
+		const UINT32 val = (v), old = acc; \
+		acc += val; \
+		if ((INT32)((acc ^ val) & (old ^ acc)) < 0) { \
+			str0 |= OV_FLAG; \
+			if (str0 & OVM_FLAG) acc = ((INT32)old < 0) ? 0x80000000 : 0x7fffffff; \
+		} \
+		if (old > acc) str1 |= C_FLAG; else str1 &= ~C_FLAG; \
+	}
+
+#define F_SUB(v) { \
+		const UINT32 val = (v), old = acc; \
+		acc -= val; \
+		if ((INT32)((old ^ val) & (old ^ acc)) < 0) { \
+			str0 |= OV_FLAG; \
+			if (str0 & OVM_FLAG) acc = ((INT32)old < 0) ? 0x80000000 : 0x7fffffff; \
+		} \
+		if (old < acc) str1 &= ~C_FLAG; else str1 |= C_FLAG; \
+	}
+
+#define F_PREG()	(((str1 & PM_REG) == 0) ? preg : ((str1 & PM_REG) == 1) ? (preg << 1) : ((str1 & PM_REG) == 2) ? (preg << 4) : (UINT32)((INT32)preg >> 6))
+
+// a program word without side effects
+#define F_PROG(dest, a) { \
+		const UINT16 *prg = t->prg_r[((a) >> 8) & 0xff]; \
+		if (prg == NULL) goto done; \
+		dest = prg[(a) & 0xff]; \
+	}
+
+// tight loops might be waiting for something, those are for branch_wait_loop() and the like
+#define F_BRANCH(cond) { \
+		if ((op & 0xc0) == 0xc0 && ((op & 0x70) == 0x40 || (op & 0x70) == 0x70)) goto done; \
+		if (cond) { \
+			UINT32 dest; \
+			F_PROG(dest, pc + 1) \
+			if ((op & 0xff) == 0x80 && ((pc - dest) & 0xffff) <= 2) goto done; \
+			next = dest; \
+		} else { \
+			next = pc + 2; \
+		} \
+		F_MODIFY() \
+		cycles = 2 * CLK; \
+	}
+
+	while (pending < pending_max)
+	{
+		pc &= 0xffff;
+
+		const UINT16 *page = t->prg_r[pc >> 8];
+		if (page == NULL) break;
+
+		const UINT32 lastop = op;	// in case this one doesn't get done
+		UINT32 next = pc + 1;
+		INT32 cycles = 1 * CLK;
+
+		op = page[pc & 0xff];
+
+		switch (op >> 8)
+		{
+			case 0x00: case 0x01: case 0x02: case 0x03: case 0x04: case 0x05: case 0x06: case 0x07:
+			case 0x08: case 0x09: case 0x0a: case 0x0b: case 0x0c: case 0x0d: case 0x0e: case 0x0f: { // add
+				F_READ() F_ADD(F_SIGNED(data) << ((op >> 8) & 0xf)) break;
+			}
+
+			case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15: case 0x16: case 0x17:
+			case 0x18: case 0x19: case 0x1a: case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f: { // sub
+				F_READ() F_SUB(F_SIGNED(data) << ((op >> 8) & 0xf)) break;
+			}
+
+			case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27:
+			case 0x28: case 0x29: case 0x2a: case 0x2b: case 0x2c: case 0x2d: case 0x2e: case 0x2f: { // lac
+				F_READ() acc = F_SIGNED(data) << ((op >> 8) & 0xf); break;
+			}
+
+			case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37: { // lar
+				F_READ() AR_[(op >> 8) & 7] = data; break;
+			}
+
+			case 0x38: { F_READ() preg = (INT32)(INT16)data * (INT16)treg; break; }		// mpy
+			case 0x3c: { F_READ() treg = data; break; }									// lt
+			case 0x3d: { F_READ() treg = data; F_ADD(F_PREG()) break; }					// lta
+			case 0x3e: { F_READ() treg = data; acc = F_PREG(); break; }					// ltp
+			case 0x40: { F_READ() acc = data << 16; break; }							// zalh
+			case 0x41: { F_READ() acc = data; break; }									// zals
+			case 0x45: { F_READ() F_SUB(data) break; }									// subs
+			case 0x49: { F_READ() F_ADD(data) break; }									// adds
+			case 0x4d: { F_READ() acc |= data; break; }									// or
+			case 0x4e: { F_READ() acc &= data; break; }									// and
+
+			case 0x44: { // subh
+				F_READ()
+				const UINT32 old = acc >> 16;
+				UINT32 hi = (old - data) & 0xffff;
+				if (old < hi) str1 &= ~C_FLAG;
+				if ((old ^ data) & (old ^ hi) & 0x8000) {
+					str0 |= OV_FLAG;
+					if (str0 & OVM_FLAG) hi = (old & 0x8000) ? 0x8000 : 0x7fff;
+				}
+				acc = (hi << 16) | (acc & 0xffff);
+				break;
+			}
+
+			case 0x48: { // addh
+				F_READ()
+				const UINT32 old = acc >> 16;
+				UINT32 hi = (old + data) & 0xffff;
+				if (old > hi) str1 |= C_FLAG;
+				if ((hi ^ data) & (old ^ hi) & 0x8000) {
+					str0 |= OV_FLAG;
+					if (str0 & OVM_FLAG) hi = (old & 0x8000) ? 0x8000 : 0x7fff;
+				}
+				acc = (hi << 16) | (acc & 0xffff);
+				break;
+			}
+
+			case 0x55: // mar
+				if ((op & 0xc0) == 0xc0 && ((op & 0x70) == 0x40 || (op & 0x70) == 0x70)) goto done;
+				F_MODIFY()
+			break;
+
+			case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x65: case 0x66: case 0x67: // sacl
+				F_WRITE(acc << ((op >> 8) & 7))
+			break;
+
+			case 0x68: case 0x69: case 0x6a: case 0x6b: case 0x6c: case 0x6d: case 0x6e: case 0x6f: // sach
+				F_WRITE((acc << ((op >> 8) & 7)) >> 16)
+			break;
+
+			case 0x70: case 0x71: case 0x72: case 0x73: case 0x74: case 0x75: case 0x76: case 0x77: // sar
+				F_WRITE(AR_[(op >> 8) & 7])
+			break;
+
+			case 0x7c: F_WRITE(F_PREG()) break;			// spl
+			case 0x7d: F_WRITE(F_PREG() >> 16) break;	// sph
+			case 0x7e: AR_[F_ARP] += op & 0xff; break;	// adrk
+			case 0x7f: AR_[F_ARP] -= op & 0xff; break;	// sbrk
+
+			case 0xa0: case 0xa1: case 0xa2: case 0xa3: case 0xa4: case 0xa5: case 0xa6: case 0xa7:
+			case 0xa8: case 0xa9: case 0xaa: case 0xab: case 0xac: case 0xad: case 0xae: case 0xaf:
+			case 0xb0: case 0xb1: case 0xb2: case 0xb3: case 0xb4: case 0xb5: case 0xb6: case 0xb7:
+			case 0xb8: case 0xb9: case 0xba: case 0xbb: case 0xbc: case 0xbd: case 0xbe: case 0xbf: // mpyk
+				preg = (INT32)(INT16)treg * ((INT16)(op << 3) >> 3);
+			break;
+
+			case 0xc0: case 0xc1: case 0xc2: case 0xc3: case 0xc4: case 0xc5: case 0xc6: case 0xc7: // lark
+				AR_[(op >> 8) & 7] = op & 0xff;
+			break;
+
+			case 0xc8: case 0xc9: str0 = (str0 & ~DP_REG) | (op & DP_REG); break;	// ldpk
+			case 0xca: acc = op & 0xff; break;										// lack
+			case 0xcc: F_ADD(op & 0xff) break;										// addk
+			case 0xcd: F_SUB(op & 0xff) break;										// subk
+			case 0xcf: { F_READ() preg = data * treg; break; }						// mpyu
+
+			case 0xcb: { // rptk, for a division (subc)
+				const UINT32 count = (op & 0xff) + 1;
+				UINT32 rpt;
+				F_PROG(rpt, pc + 1)
+				if ((rpt >> 8) != 0x47 || ((rpt & 0x80) && (rpt & 0x78))) goto done; // not with a changing address
+
+				op = rpt;
+				F_EA(data_r)
+				const UINT32 val = F_SIGNED(*mem) << 15;
+
+				for (UINT32 i = 0; i < count; i++) {
+					const UINT32 old = acc;
+					const UINT32 dif = old - val;
+					if ((INT32)((old ^ val) & (old ^ dif)) < 0) str0 |= OV_FLAG;
+					if (old < dif) str1 &= ~C_FLAG; else str1 |= C_FLAG;
+					acc = (old >= val) ? ((dif << 1) | 1) : (old << 1);
+				}
+
+				next = pc + 2;
+				t->RPTC = 0;
+				t->PFC = next;
+				cycles = (2 + count) * CLK;
+				break;
+			}
+
+			case 0xce:
+				switch (op & 0xff)
+				{
+					case 0x06: str1 &= ~SXM_FLAG; break;	// rsxm
+					case 0x07: str1 |= SXM_FLAG; break;		// ssxm
+					case 0x14: acc = F_PREG(); break;		// pac
+					case 0x15: F_ADD(F_PREG()) break;		// apac
+					case 0x16: F_SUB(F_PREG()) break;		// spac
+
+					case 0x18: // sfl
+						if (acc & 0x80000000) str1 |= C_FLAG; else str1 &= ~C_FLAG;
+						acc <<= 1;
+					break;
+
+					case 0x19: // sfr
+						if (acc & 1) str1 |= C_FLAG; else str1 &= ~C_FLAG;
+						acc = (str1 & SXM_FLAG) ? (UINT32)((INT32)acc >> 1) : (acc >> 1);
+					break;
+
+					case 0x1b: // abs
+						if (acc & 0x80000000) {
+							acc = 0 - acc;
+							if (acc == 0x80000000) {
+								str0 |= OV_FLAG;
+								if (str0 & OVM_FLAG) acc--;
+							}
+						}
+						str1 &= ~C_FLAG;
+					break;
+
+					case 0x23: // neg
+						if (acc == 0x80000000) {
+							str0 |= OV_FLAG;
+							if (str0 & OVM_FLAG) acc = 0x7fffffff;
+						} else {
+							acc = 0 - acc;
+						}
+						if (acc) str1 &= ~C_FLAG; else str1 |= C_FLAG;
+					break;
+
+					case 0x25: next = acc & 0xffff; cycles = 2 * CLK; break;	// bacc
+					case 0x26: next = POP_STACK(); cycles = 2 * CLK; break;		// ret
+					case 0x27: acc = ~acc; break;								// cmpl
+
+					default: goto done;
+				}
+			break;
+
+			case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xd4: case 0xd5: case 0xd6: case 0xd7:
+			case 0xd8: case 0xd9: case 0xda: case 0xdb: case 0xdc: case 0xdd: case 0xde: case 0xdf: { // long immediates
+				UINT32 data;
+				const UINT32 shift = (op >> 8) & 0xf;
+				F_PROG(data, pc + 1)
+
+				switch (op & 0xff)
+				{
+					case 0x00: AR_[shift & 7] = data; break;			// lrlk
+					case 0x01: acc = F_SIGNED(data) << shift; break;	// lalk
+					case 0x02: F_ADD(F_SIGNED(data) << shift) break;	// adlk
+					case 0x03: F_SUB(F_SIGNED(data) << shift) break;	// sblk
+					case 0x04: acc &= data << shift; break;				// andk
+					case 0x05: acc |= data << shift; break;				// ork
+					case 0x06: acc ^= data << shift; break;				// xork
+					default: goto done;
+				}
+
+				next = pc + 2;
+				cycles = 2 * CLK;
+				break;
+			}
+
+			case 0xf0: { // bv
+				const UINT32 ov = str0 & OV_FLAG;
+				F_BRANCH(ov)
+				str0 &= ~OV_FLAG;
+				break;
+			}
+
+			case 0xf7: { // bnv
+				const UINT32 ov = str0 & OV_FLAG;
+				F_BRANCH(ov == 0)
+				str0 &= ~OV_FLAG;
+				break;
+			}
+
+			case 0xfe: { // call
+				if (op & 0x70) goto done;
+				UINT32 dest;
+				F_PROG(dest, pc + 1)
+				PUSH_STACK(pc + 2);
+				next = dest;
+				F_MODIFY()
+				cycles = 2 * CLK;
+				break;
+			}
+
+			case 0xf1: F_BRANCH((INT32)acc > 0) break;		// bgz
+			case 0xf2: F_BRANCH((INT32)acc <= 0) break;		// blez
+			case 0xf3: F_BRANCH((INT32)acc < 0) break;		// blz
+			case 0xf4: F_BRANCH((INT32)acc >= 0) break;		// bgez
+			case 0xf5: F_BRANCH(acc != 0) break;			// bnz
+			case 0xf6: F_BRANCH(acc == 0) break;			// bz
+			case 0xfb: F_BRANCH(AR_[F_ARP] != 0) break;		// banz
+			case 0xff: F_BRANCH(1) break;					// b
+
+			default:
+				goto done;
+		}
+
+		oppc = pc;
+		pc = next;
+		pending += cycles;
+		continue;
+
+done:
+		op = lastop;
+		break;
+	}
+
+	t->PC = pc;
+	t->PREVPC = oppc;
+	t->opcode.d = op;
+	t->ACC.d = acc;
+	t->Preg.d = preg;
+	t->Treg = treg;
+	t->STR0 = str0;
+	t->STR1 = str1;
+	t->pending = pending;
+
+#undef F_ARP
+#undef F_EA
+#undef F_MODIFY
+#undef F_READ
+#undef F_WRITE
+#undef F_SIGNED
+#undef F_ADD
+#undef F_SUB
+#undef F_PREG
+#undef F_PROG
+#undef F_BRANCH
 }
 
 INT32 tms32025Run(INT32 nCycles)
@@ -1588,11 +2022,30 @@ INT32 tms32025Run(INT32 nCycles)
 	while (T->idle && T->icount > 0)
 		process_timer(T->icount);
 
-	while (T->icount > 0 && !T->end_run)
+	T->event = T->hold;
+	T->pending = 0;
+	T->pending_max = 0;
+
+	while (1)
 	{
+		if (T->pending >= T->pending_max)
+		{
+			timer_sync();
+
+			if (T->icount <= 0) break;
+
+			T->pending_max = (T->tim + 1) * CLK - T->timerover;
+			if (T->pending_max > T->icount) T->pending_max = T->icount;
+		}
+
+		if (T->fast_mode && !T->hold && (INTM || !(T->IFR & T->imr))) {
+			run_fast();
+			if (T->pending >= T->pending_max) continue;
+		}
+
 		T->dec_cycles = 0;
 
-		if (T->IFR) {
+		if (T->IFR & T->imr) {
 			T->dec_cycles += process_IRQs();
 		}
 
@@ -1601,7 +2054,12 @@ INT32 tms32025Run(INT32 nCycles)
 		T->opcode.d = M_RDOP(T->PC);
 		T->PC++;
 
-		if (T->opcode.b.h == 0xCE)
+		if (T->opcode.b.h < 0xCE)
+		{
+			T->dec_cycles += s_opcode_main[T->opcode.b.h].cycles;
+			s_opcode_main[T->opcode.b.h].function();
+		}
+		else if (T->opcode.b.h == 0xCE)
 		{
 			T->dec_cycles += s_opcode_CE_subset[T->opcode.b.l].cycles;
 			s_opcode_CE_subset[T->opcode.b.l].function();
@@ -1643,17 +2101,37 @@ INT32 tms32025Run(INT32 nCycles)
 			T->init_load_addr = 1;
 		}
 
-		process_timer(T->dec_cycles);
+		T->pending += T->dec_cycles;
 
-		while (T->idle && T->icount > 0)
-			process_timer(T->icount);
+		if (T->PC == T->PREVPC && T->fast_mode && T->opcode.b.l == 0x80) {
+			// a branch to itself, only an interrupt gets it out of there
+			T->eat_cycles = 1;
+			T->event = 1;
+		}
 
-		if (T->hold) {
-			if (T->external_mem_access || HM) {
-				if (T->icount > 0) {
-					T->icount = 0;
+		if (T->event)
+		{
+			timer_sync();
+
+			if (T->eat_cycles) {
+				T->eat_cycles = 0;
+				if (T->icount > 0) process_timer(T->icount);
+			}
+
+			while (T->idle && T->icount > 0)
+				process_timer(T->icount);
+
+			if (T->hold) {
+				if (T->external_mem_access || HM) {
+					if (T->icount > 0) {
+						T->icount = 0;
+					}
 				}
 			}
+
+			if (T->end_run) break;
+
+			T->event = T->hold;
 		}
 	}
 
@@ -1674,11 +2152,61 @@ INT32 tms32025Idle(INT32 nCycles)
 void tms32025RunEnd()
 {
 	T->end_run = 1;
+	T->event = 1;
+}
+
+void tms32025EatCycles()
+{
+	T->eat_cycles = 1;
+	T->event = 1;
+}
+
+// For the read handler of a port with a count that goes up by one each time it's read, when it's
+// read from this loop:
+//   loop: in x; lac x; andk mask; sub n; bgez done; banz loop,*-
+// "count" is the value for this read, "limit" is where it stops going up.  Goes ahead to the last
+// read the loop needs (or that fits in the timeslice) and returns the count for that one, with the
+// skipped rounds taken off the loop counter and the cycles.
+INT32 tms32025SkipCountLoop(INT32 count, INT32 limit)
+{
+	const UINT16 pc = T->PC;	// after the in
+	const UINT16 x = M_RDOP(pc - 1) & 0xff;
+
+	if ((x & 0x80) || M_RDOP(pc) != (0x2000 | x) || M_RDOP(pc + 1) != 0xd004) return count;
+	if ((M_RDOP(pc + 3) & 0xff80) != 0x1000 || M_RDOP(pc + 4) != 0xf480) return count;
+	if (M_RDOP(pc + 6) != 0xfb90 || M_RDOP(pc + 7) != (UINT16)(pc - 1)) return count;
+
+	const INT32 want = data_read_word(DP | (M_RDOP(pc + 3) & 0x7f));
+
+	if (limit > want) limit = want;
+
+	const UINT16 mask = M_RDOP(pc + 2);
+	if ((mask & (mask + 1)) || limit > mask) return count;	// only the low bits
+
+	const INT32 cycles = s_opcode_main[M_RDOP(pc - 1) >> 8].cycles + s_opcode_main[0x20].cycles + s_opcode_Dx_subset[0x04].cycles +
+		s_opcode_main[0x10].cycles + s_opcode_main[0xf4].cycles + s_opcode_main[0xfb].cycles;
+
+	INT32 skip = limit - count;
+	const INT32 fits = (T->pending_max - T->pending - T->dec_cycles - 1) / cycles;
+
+	if (skip > fits) skip = fits;
+	if (skip >= T->AR[ARP]) skip = T->AR[ARP] - 1;
+	if (skip <= 0) return count;
+
+	T->AR[ARP] -= skip;
+	T->dec_cycles += skip * cycles;
+
+	return count + skip;
+}
+
+void tms32025SetFastMode(INT32 enable)
+{
+	T->fast_mode = enable;
 }
 
 INT32 tms32025TotalCycles()
 {
-	return (INT32)(T->total_cycles + (T->cycles_start - T->icount));
+	return (INT32)(T->total_cycles + (T->cycles_start - T->icount) + T->pending);
 }
 
 void tms32025NewFrame()
@@ -1741,6 +2269,11 @@ INT32 tms32025GetRESETLine()
 UINT16 tms32025GetPC()
 {
 	return T->PC;
+}
+
+UINT16 tms32025GetAR(INT32 n)
+{
+	return T->AR[n & 7];
 }
 
 /****************************************************************************

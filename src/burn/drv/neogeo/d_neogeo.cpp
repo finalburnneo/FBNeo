@@ -31008,11 +31008,11 @@ struct BurnDriver BurnDrvWrldrc32 = {
 	0x1000,	320, 224, 4, 3
 };
 
-// World Heroes Perfect R Deathmatch (Hack, v261220)
+// World Heroes Perfect R Deathmatch (Hack, v261228)
 // https://github.com/nic034/worldheroesperfectR
 
 static struct BurnRomInfo whpdmRomDesc[] = {
-	{ "whpr-p1.p1",	0x200000, 0xcdd0076b, 1 | BRF_ESS | BRF_PRG },
+	{ "whpr-p1.p1",	0x200000, 0xaaf8adcf, 1 | BRF_ESS | BRF_PRG },
 	{ "whpr-p2.p2",	0x600000, 0xdf972c94, 1 | BRF_ESS | BRF_PRG },
 
 	{ "whpr-s1.s1",	0x020000, 0x4a2b507a, 2 | BRF_GRA },
@@ -31034,7 +31034,7 @@ static struct BurnRomInfo whpdmRomDesc[] = {
 	{ "whpr-c15.c15",	0x400000, 0x1147406a, 3 | BRF_GRA },
 	{ "whpr-c16.c16",	0x400000, 0x1147406a, 3 | BRF_GRA },
 
-	{ "whpr-m1.m1",	0x040000, 0x381336d8, 4 | BRF_ESS | BRF_PRG },
+	{ "whpr-m1.m1",	0x040000, 0x13127a54, 4 | BRF_ESS | BRF_PRG },
 
 	{ "whpr-v1.v1",	0x200000, 0x30cf2709, 5 | BRF_SND },
 	{ "whpr-v2.v2",	0x200000, 0xb6527edd, 5 | BRF_SND },
@@ -31047,7 +31047,7 @@ STD_ROM_FN(whpdm)
 
 struct BurnDriver BurnDrvWhpdm = {
 	"whpdm", "whp", "neogeo", NULL, "2026",
-	"World Heroes Perfect R Deathmatch (Hack, v261220)\0", NULL, "Nico034", "Neo Geo MVS",
+	"World Heroes Perfect R Deathmatch (Hack, v261228)\0", NULL, "Nico034", "Neo Geo MVS",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO, GBF_VSFIGHT, 0,
 	NULL, whpdmRomInfo, whpdmRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,
@@ -31056,11 +31056,11 @@ struct BurnDriver BurnDrvWhpdm = {
 };
 
 
-// Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC3b, Uncensored)
+// Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC4, Uncensored)
 // https://neo-source.com/index.php?topic=4386.0
 
 static struct BurnRomInfo samsh5pRomDesc[] = {
-	{ "samsh5p-p1.p1",	0x400000, 0x4d95ad9e, 1 | BRF_ESS | BRF_PRG },
+	{ "samsh5p-p1.p1",	0x400000, 0x37ad6b43, 1 | BRF_ESS | BRF_PRG },
 	{ "samsh5p-p2.p2",	0x400000, 0xb9c1203d, 1 | BRF_ESS | BRF_PRG },
 
 	{ "samsh5p-s1.s1",	0x020000, 0x5a11ae50, 2 | BRF_GRA },
@@ -31085,7 +31085,7 @@ STD_ROM_FN(samsh5p)
 
 struct BurnDriver BurnDrvSamsh5p = {
 	"samsh5p", "samsh5sp", "neogeo", NULL, "2026",
-	"Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC3b, Uncensored)\0", NULL, "PaBLoNeKeN", "Neo Geo MVS",
+	"Samurai Shodown V Perfect / Samurai Spirits Zero Perfect (Hack RC4, Uncensored)\0", NULL, "PaBLoNeKeN", "Neo Geo MVS",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_PREFIX_CARTRIDGE | HARDWARE_SNK_NEOGEO, GBF_VSFIGHT, FBF_SAMSHO,
 	NULL, samsh5pRomInfo, samsh5pRomName, NULL, NULL, NULL, NULL, neogeoInputInfo, neogeoDIPInfo,

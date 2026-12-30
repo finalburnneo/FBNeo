@@ -2179,6 +2179,116 @@ struct BurnDriver BurnDrvCpsSfz3dup = {
 	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
 };
 
+// Street Fighter Alpha 3 EX (Hack, USA RC1)
+// 2026-12-29
+static struct BurnRomInfo Sfa3exRomDesc[] = {
+	{ "sz3ex.03c",		0x0080000, 0xa2493b3e, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3ex.04c",		0x0080000, 0xef814a92, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3ex.05c",		0x0080000, 0xcdd2e3ef, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upu.08c",		0x0080000, 0x5b028e0b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.09c",		0x0080000, 0xb7aef8b6, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.10b",		0x0080000, 0xebd06bf4, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3ex.prg",		0x0400000, 0x01f56af5, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3max.win",		0x0400000, 0xa9f04d2b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "sz3ex.13m",		0x0400000, 0xf230dc40, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.15m",		0x0400000, 0x16252379, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.17m",		0x0400000, 0x7a429037, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.19m",		0x0400000, 0xf9918534, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.14m",		0x0400000, 0xa464b71e, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.16m",		0x0400000, 0x9c27b2d3, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.18m",		0x0400000, 0xa9b270ee, CPS2_GFX | BRF_GRA },
+	{ "sz3upu.20m",		0x0400000, 0xcfd45e7b, CPS2_GFX | BRF_GRA },
+	{ "sz3max.21m",		0x0400000, 0x9bf0a33d, CPS2_GFX | BRF_GRA },
+	{ "sz3max.23m",		0x0400000, 0x23ae1095, CPS2_GFX | BRF_GRA },
+	{ "sz3max.25m",		0x0400000, 0xc43d6378, CPS2_GFX | BRF_GRA },
+	{ "sz3max.27m",		0x0400000, 0x420e7ed2, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.22m",		0x0400000, 0xf0ce248a, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.24m",		0x0400000, 0xe5b740e4, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.26m",		0x0400000, 0x8ef28d5d, CPS2_GFX | BRF_GRA },
+	{ "sz3ex.28m",		0x0400000, 0x9b036215, CPS2_GFX | BRF_GRA },
+
+	{ "sz3ex.01",		0x0020000, 0x71df1687, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3ex.02",		0x0020000, 0x85f35068, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.z80",		0x0040000, 0xede3db47, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "sz3ex.11m",		0x0400000, 0x79e709a2, CPS2_QSND | BRF_SND },
+	{ "sz3ex.12m",		0x0400000, 0x3535ab78, CPS2_QSND | BRF_SND },
+	{ "sz3max.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
+
+	{ "sfz3j.key",		0x0000014, 0xd30cca8d, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Sfa3ex)
+STD_ROM_FN(Sfa3ex)
+
+struct BurnDriver BurnDrvCpsSfa3ex = {
+	"sfa3ex", "sfa3", NULL, NULL, "2026",
+	"Street Fighter Alpha 3 EX (Hack, USA RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Sfa3exRomInfo, Sfa3exRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	UpperBackportInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
+// Street Fighter Zero 3 EX (Hack, Japan RC1)
+// 2026-12-29
+static struct BurnRomInfo Sfz3exjRomDesc[] = {
+	{ "sz3exj.03c",		0x0080000, 0x3ddecd9b, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3exj.04c",		0x0080000, 0x033ea534, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3ex.05c",		0x0080000, 0xcdd2e3ef, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3up.06c",		0x0080000, 0x5d665555, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3up.07c",		0x0080000, 0x1c11e502, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3upj.08c",		0x0080000, 0x9cb37289, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.09c",		0x0080000, 0xa89c6229, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.10b",		0x0080000, 0xb31c70c8, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3exj.prg",		0x0400000, 0x3a0eb962, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+	{ "sz3dup.win",		0x0400000, 0xc332a020, CPS2_PRG_68K | BRF_ESS | BRF_PRG },
+
+	{ "sz3exj.13m",		0x0400000, 0xb8c6f93c, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.15m",		0x0400000, 0x5db84bd5, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.17m",		0x0400000, 0x4fd2b535, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.19m",		0x0400000, 0x9b3837a7, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.14m",		0x0400000, 0x6847af51, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.16m",		0x0400000, 0x30aebde8, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.18m",		0x0400000, 0x4baa5f38, CPS2_GFX | BRF_GRA },
+	{ "sz3upj.20m",		0x0400000, 0xeae82f1b, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.21m",		0x0400000, 0x3d130ba1, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.23m",		0x0400000, 0x235c8109, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.25m",		0x0400000, 0x977022db, CPS2_GFX | BRF_GRA },
+	{ "sz3dup.27m",		0x0400000, 0x95bb97e1, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.22m",		0x0400000, 0x3664d2d4, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.24m",		0x0400000, 0x6f729441, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.26m",		0x0400000, 0x150fc28a, CPS2_GFX | BRF_GRA },
+	{ "sz3exj.28m",		0x0400000, 0x8cdc4150, CPS2_GFX | BRF_GRA },
+
+	{ "sz3exj.01",		0x0020000, 0x68282005, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3exj.02",		0x0020000, 0x93060585, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+	{ "sz3max.z80",		0x0040000, 0xede3db47, CPS2_PRG_Z80 | BRF_ESS | BRF_PRG },
+
+	{ "sz3exj.11m",		0x0400000, 0x1e16d8e2, CPS2_QSND | BRF_SND },
+	{ "sz3exj.12m",		0x0400000, 0x53129eeb, CPS2_QSND | BRF_SND },
+	{ "sz3max.q3",		0x1800000, 0xb3037c10, CPS2_QSND | BRF_SND },
+
+	{ "sfz3j.key",		0x0000014, 0xd30cca8d, CPS2_ENCRYPTION_KEY },
+};
+
+STD_ROM_PICK(Sfz3exj)
+STD_ROM_FN(Sfz3exj)
+
+struct BurnDriver BurnDrvCpsSfz3exj = {
+	"sfz3exj", "sfa3", NULL, NULL, "2026",
+	"Street Fighter Zero 3 EX (Hack, Japan RC1)\0", NULL, "Strygo", "CPS2",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_CAPCOM_CPS2, GBF_VSFIGHT, FBF_SF,
+	NULL, Sfz3exjRomInfo, Sfz3exjRomName, NULL, NULL, NULL, NULL, Cps2CustomInputInfo, NULL,
+	UpperBackportInit, Cps2PlusExit, Cps2Frame, CpsRedraw, Cps2PlusScan,
+	&CpsRecalcPal, 0x1000, 384, 224, 4, 3
+};
+
 // Cyberbots EX: 8 MiB program, 64 MiB graphics, 8 MiB QSound samples (cybex.q4 is 0xFF padding)
 static struct BurnInputInfo CyberbotsExInputList[] = {
 	{"P1 Coin"          , BIT_DIGITAL  , CpsInp020+4, "p1 coin"   },

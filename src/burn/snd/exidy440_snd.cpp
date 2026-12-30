@@ -20,17 +20,12 @@
 #include <math.h>
 
 #define SOUND_LOG       0
-#define FADE_TO_ZERO    1
 
 
 #define EXIDY440_AUDIO_CLOCK    (12979200 / 16)
 #define EXIDY440_MC3418_CLOCK   (EXIDY440_AUDIO_CLOCK / 16)
 #define EXIDY440_MC3417_CLOCK   (EXIDY440_AUDIO_CLOCK / 32)
 #define clock()					(EXIDY440_AUDIO_CLOCK / 16)
-
-/* internal caching */
-#define MAX_CACHE_ENTRIES       1024                /* maximum separate samples we expect to ever see */
-#define SAMPLE_BUFFER_LENGTH    1024                /* size of temporary decode buffer on the stack */
 
 /* FIR digital filter parameters */
 #define FIR_HISTORY_LENGTH      57                  /* number of FIR coefficients */
@@ -42,6 +37,14 @@
 #define FILTER_MIN              0.0416
 #define FILTER_MAX              1.0954
 #define SAMPLE_GAIN             10000.0
+
+/* the games play music and loops as a chain of dma blocks, with a few clocks between
+   them. the decoder waits this many clocks for the next block before it winds down */
+#define IDLE_HOLD_CLOCKS        32
+
+/* volume changes slide this much per sample (0-255 in about 1ms), so that cutting
+   the volume in the middle of a wave doesn't pop */
+#define VOLUME_STEP             4
 
 /* constant channel parameters */
 static const int channel_bits[4] =
@@ -61,25 +64,33 @@ struct m6844_channel_data
 };
 
 
-/* channel_data structure holds info about each active sound channel */
+/* sound_channel_data structure holds info about each sound channel. the CVSD decoders
+   run all the time, a new dma block carries on from where the last one ended */
 struct sound_channel_data
 {
-	INT16 *base;
-	int offset;
+	int address;            /* start of the current block in the sample rom */
+	int offset;             /* output samples played / left in the current block */
 	int remaining;
+
+	/* CVSD decoder */
+	double filter;
+	double integrator;
+	int steps;
+	int idle;               /* clocks since the last bit */
+	int divider;            /* channels 2 and 3 are clocked every other sample */
+
+	/* FIR filter */
+	INT32 history[FIR_HISTORY_LENGTH];
+	int history_pos;
+	int output;
+
+	int volume[2];          /* current left / right volume */
 };
 
-
-/* sound_cache_entry structure contains info on each decoded sample */
-struct sound_cache_entry
-{
-	struct sound_cache_entry *next;
-	int address;
-	int length;
-	int bits;
-	int frequency;
-	INT16 data[1];
-};
+/* decoder constants, for each channel */
+static double m_charge[4];
+static double m_decay[4];
+static double m_leak[4];
 
 // internal state
 static UINT8 m_sound_command;
@@ -89,10 +100,6 @@ static UINT8 m_sound_banks[4];
 static UINT8 m_sound_volume[0x10];
 static INT32 *m_mixer_buffer_left;
 static INT32 *m_mixer_buffer_right;
-static INT32 m_sound_cache_length;
-static sound_cache_entry *m_sound_cache;
-static sound_cache_entry *m_sound_cache_end;
-static sound_cache_entry *m_sound_cache_max;
 
 /* 6844 description */
 static m6844_channel_data m_m6844_channel[4];
@@ -116,11 +123,9 @@ static INT32 exidy440_samples_len;
 
 // forwards
 static void play_cvsd(int ch);
-static void cache_cvsd(int ch); // for state-ing
 static void stop_cvsd(int ch);
-static void decode_and_filter_cvsd(UINT8 *input, int bytes, int maskbits, int frequency, INT16 *output);
+static void reset_cvsd(int ch);
 static void stream_update(INT16 **streams, INT32 samples);
-static void reset_sound_cache();
 
 //-------------------------------------------------
 //  device_start - device-specific startup
@@ -137,22 +142,11 @@ void exidy440_scan(INT32 nAction, INT32 *pnMin)
 	SCAN_VAR(m_m6844_interrupt);
 	SCAN_VAR(m_m6844_chain);
 
-	for (INT32 i = 0; i < 4; i++) {
-		SCAN_VAR(m_sound_channel[i].offset);
-		SCAN_VAR(m_sound_channel[i].remaining);
-	}
+	SCAN_VAR(m_sound_channel);
 
 	SCAN_VAR(m_channel_frequency);
 
 	m_stream.scan(nAction); // the dma counters / end flags are clocked by the stream
-
-	if (nAction & ACB_WRITE) {
-		reset_sound_cache();
-		cache_cvsd(0);
-		cache_cvsd(1);
-		cache_cvsd(2);
-		cache_cvsd(3);
-	}
 }
 
 void exidy440_reset()
@@ -165,9 +159,7 @@ void exidy440_reset()
 
 	for (INT32 i = 0; i < 4; i++)
 	{
-		m_sound_channel[i].base = NULL;
-		m_sound_channel[i].offset = 0;
-		m_sound_channel[i].remaining = 0;
+		reset_cvsd(i);
 	}
 
 	/* reset the 6844 */
@@ -179,8 +171,6 @@ void exidy440_reset()
 	m_m6844_priority = 0x00;
 	m_m6844_interrupt = 0x00;
 	m_m6844_chain = 0x00;
-
-	reset_sound_cache();
 }
 
 void exidy440_init(UINT8 *samples_rom, INT32 samples_len, INT32 (*pCPUCyclesCB)(), INT32 nCPUMhz)
@@ -190,6 +180,14 @@ void exidy440_init(UINT8 *samples_rom, INT32 samples_len, INT32 (*pCPUCyclesCB)(
 	m_channel_frequency[2] = clock()/2; /* channels 2 and 3 are run by SCLK */
 	m_channel_frequency[3] = clock()/2;
 
+	/* compute the charge, decay, and leak constants */
+	for (INT32 i = 0; i < 4; i++)
+	{
+		m_charge[i] = exp(-1.0 / (FILTER_CHARGE_TC * (double)m_channel_frequency[i]));
+		m_decay[i] = exp(-1.0 / (FILTER_DECAY_TC * (double)m_channel_frequency[i]));
+		m_leak[i] = exp(-1.0 / (INTEGRATOR_LEAK_TC * (double)m_channel_frequency[i]));
+	}
+
 	exidy440_samples = samples_rom;
 	exidy440_samples_len = samples_len;
 
@@ -198,15 +196,6 @@ void exidy440_init(UINT8 *samples_rom, INT32 samples_len, INT32 (*pCPUCyclesCB)(
 	m_stream.init(clock(), nBurnSoundRate, 2, 0, stream_update);
 	m_stream.set_buffered(pCPUCyclesCB, nCPUMhz);
 	m_stream.set_volume(0.75);
-
-	/* allocate the sample cache */
-	INT32 length = samples_len * 16 + MAX_CACHE_ENTRIES * sizeof(sound_cache_entry);
-	m_sound_cache = (sound_cache_entry *)BurnMalloc(length);
-	m_sound_cache_length = length;
-
-	/* determine the hard end of the cache and reset */
-	m_sound_cache_max = (sound_cache_entry *)((UINT8 *)m_sound_cache + length);
-	reset_sound_cache();
 
 	exidy440_reset();
 
@@ -235,57 +224,12 @@ void exidy440_update(INT16 *output, INT32 samples_len)
 void exidy440_exit()
 {
 	m_stream.exit();
-	BurnFree(m_sound_cache);
 	BurnFree(m_mixer_buffer_left);
 	BurnFree(m_mixer_buffer_right);
 
 	if (SOUND_LOG && m_debuglog)
 		fclose(m_debuglog);
 }
-
-/*************************************
- *
- *  Add a bunch of samples to the mix
- *
- *************************************/
-
-static void add_and_scale_samples(int ch, INT32 *dest, int samples, int volume)
-{
-	sound_channel_data *channel = &m_sound_channel[ch];
-	INT16 *srcdata;
-	int i;
-
-	/* channels 2 and 3 are half-rate samples */
-	if (ch & 2)
-	{
-		srcdata = &channel->base[channel->offset >> 1];
-
-		/* handle the edge case */
-		if (channel->offset & 1)
-		{
-			*dest++ += *srcdata++ * volume / 256;
-			samples--;
-		}
-
-		/* copy 1 for 2 to the destination */
-		for (i = 0; i < samples; i += 2)
-		{
-			INT16 sample = *srcdata++ * volume / 256;
-			*dest++ += sample;
-			*dest++ += sample;
-		}
-	}
-
-	/* channels 0 and 1 are full-rate samples */
-	else
-	{
-		srcdata = &channel->base[channel->offset];
-		for (i = 0; i < samples; i++)
-			*dest++ += *srcdata++ * volume / 256;
-	}
-}
-
-
 
 /*************************************
  *
@@ -616,60 +560,6 @@ void exidy440_m6844_write(INT32 offset, UINT8 data)
 
 /*************************************
  *
- *  Sound cache management
- *
- *************************************/
-
-static void reset_sound_cache()
-{
-	memset(m_sound_cache, 0, m_sound_cache_length);
-
-	m_sound_cache_end = m_sound_cache;
-}
-
-
-static INT16 *add_to_sound_cache(UINT8 *input, int address, int length, int bits, int frequency)
-{
-	sound_cache_entry *current = m_sound_cache_end;
-
-	/* compute where the end will be once we add this entry */
-	m_sound_cache_end = (sound_cache_entry *)((UINT8 *)current + sizeof(sound_cache_entry) + length * 16);
-
-	/* if this will overflow the cache, reset and re-add */
-	if (m_sound_cache_end > m_sound_cache_max)
-	{
-		reset_sound_cache();
-		return add_to_sound_cache(input, address, length, bits, frequency);
-	}
-
-	/* fill in this entry */
-	current->next = m_sound_cache_end;
-	current->address = address;
-	current->length = length;
-	current->bits = bits;
-	current->frequency = frequency;
-
-	/* decode the data into the cache */
-	decode_and_filter_cvsd(input, length, bits, frequency, current->data);
-	return current->data;
-}
-
-
-static INT16 *find_or_add_to_sound_cache(int address, int length, int bits, int frequency)
-{
-	sound_cache_entry *current;
-
-	for (current = m_sound_cache; current < m_sound_cache_end; current = current->next)
-		if (current->address == address && current->length == length && current->bits == bits && current->frequency == frequency)
-			return current->data;
-
-	return add_to_sound_cache(&exidy440_samples[address], address, length, bits, frequency);
-}
-
-
-
-/*************************************
- *
  *  Internal CVSD decoder and player
  *
  *************************************/
@@ -679,7 +569,6 @@ static void play_cvsd(int ch)
 	sound_channel_data *channel = &m_sound_channel[ch];
 	int address = m_m6844_channel[ch].address;
 	int length = m_m6844_channel[ch].counter;
-	INT16 *base;
 
 	/* add the bank number to the address */
 	if (m_sound_banks[ch] & 1)
@@ -691,15 +580,9 @@ static void play_cvsd(int ch)
 	else if (m_sound_banks[ch] & 8)
 		address += 0x18000;
 
-	/* compute the base address in the converted samples array */
-	base = find_or_add_to_sound_cache(address, length, channel_bits[ch], m_channel_frequency[ch]);
-	if (!base)
-		return;
-
 	/* if the length is 0 or 1, just do an immediate end */
 	if (length <= 3)
 	{
-		channel->base = base;
 		channel->offset = length;
 		channel->remaining = 0;
 		m6844_finished(&m_m6844_channel[ch]);
@@ -716,41 +599,23 @@ static void play_cvsd(int ch)
 				m_m6844_channel[ch].address, m_m6844_channel[ch].counter,
 				m_sound_volume[ch * 2], m_sound_volume[ch * 2 + 1]);
 
-	/* set the pointer and count */
-	channel->base = base;
+	/* set the address and count */
+	channel->address = address;
 	channel->offset = 0;
+	channel->divider = 0;
 	channel->remaining = length * 8;
 
 	/* channels 2 and 3 play twice as slow, so we need to count twice as many samples */
 	if (ch & 2) channel->remaining *= 2;
 }
 
-static void cache_cvsd(int ch) // for state-ing
+static void reset_cvsd(int ch)
 {
-	sound_channel_data *channel = &m_sound_channel[ch];
-	int address = m_m6844_channel[ch].start_address;
-	int length = m_m6844_channel[ch].start_counter;
-	INT16 *base;
+	memset(&m_sound_channel[ch], 0, sizeof(m_sound_channel[ch]));
 
-	if (channel->remaining <= 0) // time to leave
-		return;
-
-	/* add the bank number to the address */
-	if (m_sound_banks[ch] & 1)
-		address += 0x00000;
-	else if (m_sound_banks[ch] & 2)
-		address += 0x08000;
-	else if (m_sound_banks[ch] & 4)
-		address += 0x10000;
-	else if (m_sound_banks[ch] & 8)
-		address += 0x18000;
-
-	/* compute the base address in the converted samples array */
-	base = find_or_add_to_sound_cache(address, length, channel_bits[ch], m_channel_frequency[ch]);
-	if (!base)
-		return;
-
-	channel->base = base;
+	m_sound_channel[ch].steps = 0xaa;
+	m_sound_channel[ch].filter = FILTER_MIN;
+	m_sound_channel[ch].idle = IDLE_HOLD_CLOCKS;
 }
 
 
@@ -772,31 +637,31 @@ static void stop_cvsd(int ch)
  *
  *************************************/
 
-static void fir_filter(INT32 *input, INT16 *output, int count)
+static int fir_filter(const INT32 *history, int pos)
 {
-	while (count--)
-	{
-		INT32 result = (input[-1] - input[-8] - input[-48] + input[-55]) << 2;
-		result += (input[0] + input[-18] + input[-38] + input[-56]) << 3;
-		result += (-input[-2] - input[-4] + input[-5] + input[-51] - input[-52] - input[-54]) << 4;
-		result += (-input[-3] - input[-11] - input[-45] - input[-53]) << 5;
-		result += (input[-6] + input[-7] - input[-9] - input[-15] - input[-41] - input[-47] + input[-49] + input[-50]) << 6;
-		result += (-input[-10] + input[-12] + input[-13] + input[-14] + input[-21] + input[-35] + input[-42] + input[-43] + input[-44] - input[-46]) << 7;
-		result += (-input[-16] - input[-17] + input[-19] + input[-37] - input[-39] - input[-40]) << 8;
-		result += (input[-20] - input[-22] - input[-24] + input[-25] + input[-31] - input[-32] - input[-34] + input[-36]) << 9;
-		result += (-input[-23] - input[-33]) << 10;
-		result += (input[-26] + input[-30]) << 11;
-		result += (input[-27] + input[-28] + input[-29]) << 12;
-		result >>= 14;
+#define input(n) history[(pos + (n) + FIR_HISTORY_LENGTH) % FIR_HISTORY_LENGTH]
 
-		if (result < -32768)
-			result = -32768;
-		else if (result > 32767)
-			result = 32767;
+	INT32 result = (input(-1) - input(-8) - input(-48) + input(-55)) << 2;
+	result += (input(0) + input(-18) + input(-38) + input(-56)) << 3;
+	result += (-input(-2) - input(-4) + input(-5) + input(-51) - input(-52) - input(-54)) << 4;
+	result += (-input(-3) - input(-11) - input(-45) - input(-53)) << 5;
+	result += (input(-6) + input(-7) - input(-9) - input(-15) - input(-41) - input(-47) + input(-49) + input(-50)) << 6;
+	result += (-input(-10) + input(-12) + input(-13) + input(-14) + input(-21) + input(-35) + input(-42) + input(-43) + input(-44) - input(-46)) << 7;
+	result += (-input(-16) - input(-17) + input(-19) + input(-37) - input(-39) - input(-40)) << 8;
+	result += (input(-20) - input(-22) - input(-24) + input(-25) + input(-31) - input(-32) - input(-34) + input(-36)) << 9;
+	result += (-input(-23) - input(-33)) << 10;
+	result += (input(-26) + input(-30)) << 11;
+	result += (input(-27) + input(-28) + input(-29)) << 12;
+	result >>= 14;
 
-		*output++ = result;
-		input++;
-	}
+#undef input
+
+	if (result < -32768)
+		result = -32768;
+	else if (result > 32767)
+		result = 32767;
+
+	return result;
 }
 
 
@@ -807,124 +672,72 @@ static void fir_filter(INT32 *input, INT16 *output, int count)
  *
  *************************************/
 
-static void decode_and_filter_cvsd(UINT8 *input, int bytes, int maskbits, int frequency, INT16 *output)
+/* run one clock of a channel's decoder. bit is -1 when there is no data */
+static void clock_cvsd(int ch, int bit)
 {
-	INT32 buffer[SAMPLE_BUFFER_LENGTH + FIR_HISTORY_LENGTH];
-	int total_samples = bytes * 8;
-	int mask = (1 << maskbits) - 1;
-	double filter, integrator, leak;
-	double charge, decay, gain;
-	int steps;
-	int chunk_start;
+	sound_channel_data *channel = &m_sound_channel[ch];
+	int mask = (1 << channel_bits[ch]) - 1;
+	double temp;
+	int sample;
 
-	/* compute the charge, decay, and leak constants */
-	charge = pow(exp(-1.0), 1.0 / (FILTER_CHARGE_TC * (double)frequency));
-	decay = pow(exp(-1.0), 1.0 / (FILTER_DECAY_TC * (double)frequency));
-	leak = pow(exp(-1.0), 1.0 / (INTEGRATOR_LEAK_TC * (double)frequency));
-
-	/* compute the gain */
-	gain = SAMPLE_GAIN;
-
-	/* clear the history words for a start */
-	memset(&buffer[0], 0, FIR_HISTORY_LENGTH * sizeof(INT32));
-
-	/* initialize the CVSD decoder */
-	steps = 0xaa;
-	filter = FILTER_MIN;
-	integrator = 0.0;
-
-	/* loop over chunks */
-	for (chunk_start = 0; chunk_start < total_samples; chunk_start += SAMPLE_BUFFER_LENGTH)
+	if (bit >= 0)
 	{
-		INT32 *bufptr = &buffer[FIR_HISTORY_LENGTH];
-		int chunk_bytes;
-		int ind;
+		channel->idle = 0;
 
-		/* how many samples do we generate in this chunk? */
-		if (chunk_start + SAMPLE_BUFFER_LENGTH > total_samples)
-			chunk_bytes = (total_samples - chunk_start) / 8;
+		/* move the estimator up or down a step based on the bit */
+		channel->integrator += bit ? channel->filter : -channel->filter;
+
+		/* keep track of the last n bits */
+		channel->steps = ((channel->steps << 1) | bit) & mask;
+
+		/* simulate leakage */
+		channel->integrator *= m_leak[ch];
+
+		/* if we got all 0's or all 1's in the last n bits, bump the step up */
+		if (channel->steps == 0 || channel->steps == mask)
+		{
+			channel->filter = FILTER_MAX - ((FILTER_MAX - channel->filter) * m_charge[ch]);
+			if (channel->filter > FILTER_MAX)
+				channel->filter = FILTER_MAX;
+		}
+
+		/* simulate decay */
 		else
-			chunk_bytes = SAMPLE_BUFFER_LENGTH / 8;
-
-		/* loop over samples */
-		for (ind = 0; ind < chunk_bytes; ind++)
 		{
-			double temp;
-			int databyte = *input++;
-			int bit;
-			int sample;
-
-			/* loop over bits in the byte, low to high */
-			for (bit = 0; bit < 8; bit++)
-			{
-				/* move the estimator up or down a step based on the bit */
-				if (databyte & (1 << bit))
-				{
-					integrator += filter;
-					steps = (steps << 1) | 1;
-				}
-				else
-				{
-					integrator -= filter;
-					steps <<= 1;
-				}
-
-				/* keep track of the last n bits */
-				steps &= mask;
-
-				/* simulate leakage */
-				integrator *= leak;
-
-				/* if we got all 0's or all 1's in the last n bits, bump the step up */
-				if (steps == 0 || steps == mask)
-				{
-					filter = FILTER_MAX - ((FILTER_MAX - filter) * charge);
-					if (filter > FILTER_MAX)
-						filter = FILTER_MAX;
-				}
-
-				/* simulate decay */
-				else
-				{
-					filter *= decay;
-					if (filter < FILTER_MIN)
-						filter = FILTER_MIN;
-				}
-
-				/* compute the sample as a 32-bit word */
-				temp = integrator * gain;
-
-				/* compress the sample range to fit better in a 16-bit word */
-				if (temp < 0)
-					sample = (int)(temp / (-temp * (1.0 / 32768.0) + 1.0));
-				else
-					sample = (int)(temp / (temp * (1.0 / 32768.0) + 1.0));
-
-				/* store the result to our temporary buffer */
-				*bufptr++ = sample;
-			}
+			channel->filter *= m_decay[ch];
+			if (channel->filter < FILTER_MIN)
+				channel->filter = FILTER_MIN;
 		}
-
-		/* all done with this chunk, run the filter on it */
-		fir_filter(&buffer[FIR_HISTORY_LENGTH], &output[chunk_start], chunk_bytes * 8);
-
-		/* copy the last few input samples down to the start for a new history */
-		memcpy(&buffer[0], &buffer[SAMPLE_BUFFER_LENGTH], FIR_HISTORY_LENGTH * sizeof(INT32));
 	}
-
-	/* make sure the volume goes smoothly to 0 over the last 512 samples */
-	if (FADE_TO_ZERO)
+	else if (channel->idle < IDLE_HOLD_CLOCKS)
 	{
-		INT16 *data;
-
-		chunk_start = (total_samples > 512) ? total_samples - 512 : 0;
-		data = output + chunk_start;
-		for ( ; chunk_start < total_samples; chunk_start++)
-		{
-			*data = (*data * ((total_samples - chunk_start) >> 9));
-			data++;
-		}
+		/* just between blocks, hold */
+		channel->idle++;
 	}
+	else
+	{
+		/* nothing to play, wind down to silence */
+		channel->steps = 0xaa & mask;
+
+		channel->filter *= m_decay[ch];
+		if (channel->filter < FILTER_MIN)
+			channel->filter = FILTER_MIN;
+
+		channel->integrator *= m_leak[ch];
+		if (fabs(channel->integrator) < 0.0001)
+			channel->integrator = 0.0;
+	}
+
+	/* compute the sample as a 32-bit word */
+	temp = channel->integrator * SAMPLE_GAIN;
+
+	/* compress the sample range to fit better in a 16-bit word */
+	sample = (int)(temp / (fabs(temp) * (1.0 / 32768.0) + 1.0));
+
+	/* filter it */
+	channel->history_pos = (channel->history_pos + 1) % FIR_HISTORY_LENGTH;
+	channel->history[channel->history_pos] = sample;
+	channel->output = fir_filter(channel->history, channel->history_pos);
 }
 
 
@@ -949,30 +762,52 @@ static void stream_update(INT16 **streams, INT32 samples)
 	for (ch = 0; ch < 4; ch++)
 	{
 		sound_channel_data *channel = &m_sound_channel[ch];
-		int length, volume, left = samples;
-		int effective_offset;
+		int length, effective_offset;
+		int half = (ch & 2) >> 1; /* channels 2 and 3 are half-rate samples */
+
+		/* see how many samples the current block has left */
+		length = (samples > channel->remaining) ? channel->remaining : samples;
+
+		for (int i = 0; i < samples; i++)
+		{
+			if (channel->divider == 0)
+			{
+				int bit = -1;
+
+				if (i < length)
+				{
+					/* bits in the byte are played low to high */
+					int bitpos = (channel->offset + i) >> half;
+					int address = channel->address + (bitpos >> 3);
+
+					bit = (address < exidy440_samples_len) ? ((exidy440_samples[address] >> (bitpos & 7)) & 1) : 0;
+				}
+
+				clock_cvsd(ch, bit);
+			}
+			channel->divider ^= half;
+
+			for (int side = 0; side < 2; side++)
+			{
+				int target = m_sound_volume[2 * ch + side];
+
+				if (channel->volume[side] < target)
+					channel->volume[side] = (channel->volume[side] + VOLUME_STEP > target) ? target : channel->volume[side] + VOLUME_STEP;
+				else if (channel->volume[side] > target)
+					channel->volume[side] = (channel->volume[side] - VOLUME_STEP < target) ? target : channel->volume[side] - VOLUME_STEP;
+			}
+
+			m_mixer_buffer_left[i] += channel->output * channel->volume[0] / 256;
+			m_mixer_buffer_right[i] += channel->output * channel->volume[1] / 256;
+		}
 
 		/* if we're not active, bail */
 		if (channel->remaining <= 0)
 			continue;
 
-		/* see how many samples to copy */
-		length = (left > channel->remaining) ? channel->remaining : left;
-
-		/* get a pointer to the sample data and copy to the left */
-		volume = m_sound_volume[2 * ch + 0];
-		if (volume)
-			add_and_scale_samples(ch, m_mixer_buffer_left, length, volume);
-
-		/* get a pointer to the sample data and copy to the left */
-		volume = m_sound_volume[2 * ch + 1];
-		if (volume)
-			add_and_scale_samples(ch, m_mixer_buffer_right, length, volume);
-
 		/* update our counters */
 		channel->offset += length;
 		channel->remaining -= length;
-		left -= length;
 
 		/* update the MC6844 */
 		effective_offset = (ch & 2) ? channel->offset / 2 : channel->offset;

@@ -3138,7 +3138,9 @@ static void sh2_timer_activate(void)
 
 	frc = sh2->frc;
 	if(!(sh2->m[4] & OCFA)) {
-		UINT16 delta = sh2->ocra - frc;
+		// the compare match comes when FRC leaves the matching value: with the counter clear, a period is
+		// OCRA + 1 ticks (SH7604 hardware manual 11.4.6)
+		int delta = (UINT16)(sh2->ocra - frc) + 1;
 		if(delta < max_delta)
 			max_delta = delta;
 	}
@@ -3343,7 +3345,7 @@ static void sh2_timer_callback()
 	if(frc == 0x0000)
 		sh2_frt_flag(OVF);
 
-	if(frc == sh2->ocra)
+	if(frc == (UINT16)(sh2->ocra + 1))
 	{
 		sh2_frt_flag(OCFA);
 

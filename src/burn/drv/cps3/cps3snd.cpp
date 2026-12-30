@@ -4,10 +4,8 @@
 
 #define CPS3_VOICES		16
 
-#define CPS3_SND_INT_RATE		(nBurnFPS / 100)
-#define CPS3_SND_RATE			(42954500 / 3 / 384)
-#define CPS3_SND_BUFFER_SIZE	(CPS3_SND_RATE / CPS3_SND_INT_RATE)
-#define CPS3_SND_LINEAR_SHIFT	12
+#define CPS3_SND_RATE			(42954545.0 / 3 / 384)
+#define CPS3_SND_LINEAR_SHIFT	16
 
 typedef struct {
 	UINT16 regs[16];
@@ -103,13 +101,11 @@ INT32 cps3SndInit(UINT8 * sndrom)
 		chip->rombase = sndrom;
 		
 		/* 
-		 * CPS-3 Sound chip clock: 42954500 / 3 / 384 = 37286.89
-		 * Sound interupt 80Hz 
+		 * CPS-3 Sound chip clock: 42954545 / 3 / 384 = 37286.93
 		 */
 		
 		if (nBurnSoundRate) {
-			//chip->delta = 37286.9 / nBurnSoundRate;
-			chip->delta = (CPS3_SND_BUFFER_SIZE << CPS3_SND_LINEAR_SHIFT) / nBurnSoundLen;
+			chip->delta = (UINT32)(CPS3_SND_RATE * (1 << CPS3_SND_LINEAR_SHIFT) / nBurnSoundRate + 0.5);
 			//bprintf(0, _T("BurnSnd %08x, %d, %d\n"), chip->delta, chip->burnlen, nBurnSoundLen);
 		}
 		
@@ -156,7 +152,7 @@ void cps3SndUpdate()
 			UINT32 start = ((vptr->regs[ 3] << 16) | vptr->regs[ 2]) - 0x400000;
 			UINT32 end   = ((vptr->regs[11] << 16) | vptr->regs[10]) - 0x400000;
 			UINT32 loop  = ((vptr->regs[ 9] << 16) | vptr->regs[ 7]) - 0x400000;
-			UINT32 step  = ( vptr->regs[ 6] * chip->delta ) >> CPS3_SND_LINEAR_SHIFT;
+			UINT32 step  = ( (UINT64)vptr->regs[ 6] * chip->delta ) >> CPS3_SND_LINEAR_SHIFT;
 
 			//INT32 vol_l = ((signed short)vptr->regs[15] * 12) >> 4;
 			//INT32 vol_r = ((signed short)vptr->regs[14] * 12) >> 4;

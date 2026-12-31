@@ -55,7 +55,7 @@ static bool lg_has_reticle = true;
 #define TOTAL_68K_CYCLES        ((488 * 262) * 60)
 #define TOTAL_68K_CYCLES_PAL    ((488 * 312) * 50)
 
-#define MAX_CARTRIDGE_SIZE      0xf00000
+#define MAX_CARTRIDGE_SIZE      0x2000000 //32meg (32x)
 #define MAX_SRAM_SIZE           0x010000
 
 // PicoDrive Sek interface

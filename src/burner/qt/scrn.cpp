@@ -474,6 +474,14 @@ bool ScrnTakeRepaintRequest()
 	return bRet;
 }
 
+void ScrnSettleRepaint()
+{
+	if (pScrnWindow) {
+		ScrnSettleTimer.start();
+		pScrnWindow->requestUpdate();
+	}
+}
+
 static INT32 Gcd(INT32 a, INT32 b)
 {
 	while (b) {
@@ -609,6 +617,8 @@ void ScrnShow()
 	if (pScrnWindow == NULL) {
 		return;
 	}
+
+	ScrnSettleRepaint();
 
 	if (pScrnMain) {
 		pScrnMain->showNormal();
@@ -1054,6 +1064,8 @@ static void OnActivateApp(bool bActivate)
 
 	if (bActivate) {
 		if (InpdIsOpen() || bInpCheatDlgOpen || bInpDIPSWDlgOpen || MacroRecIsOpen()) {
+			InputSetCooperativeLevel(false, false);
+		} else if (DbgIsOpen()) {
 			InputSetCooperativeLevel(false, bAlwaysProcessKeyboardInput);
 		} else {
 			GameInpCheckMouse();

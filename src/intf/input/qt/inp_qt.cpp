@@ -251,8 +251,8 @@ static const TCHAR* sgButtonName[SG_NUM_BUTTONS] = {
 
 static const TCHAR* sgAxisName[0x0C] = {
 	_T("Left stick left"),  _T("Left stick right"),  _T("Left stick up"),  _T("Left stick down"),
-	_T("Right stick left"), _T("Right stick right"), _T("Right stick up"), _T("Right stick down"),
-	_T("Left trigger"),     _T("Left trigger"),      _T("Right trigger"),  _T("Right trigger")
+	_T("Left trigger"),     _T("Left trigger"),      _T("Right stick left"), _T("Right stick right"),
+	_T("Right stick up"),   _T("Right stick down"),  _T("Right trigger"),  _T("Right trigger")
 };
 
 static const TCHAR* sgDpadName[4] = { _T("D-pad left"), _T("D-pad right"), _T("D-pad up"), _T("D-pad down") };
@@ -351,9 +351,9 @@ static INT32 sgAxisValue(sgPadData* pad, INT32 axis)
 	switch (axis) {
 		case 0: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX);
 		case 1: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
-		case 2: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX);
-		case 3: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY);
-		case 4: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+		case 2: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+		case 3: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTX);
+		case 4: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHTY);
 		case 5: return SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
 	}
 
@@ -374,11 +374,11 @@ static INT32 sgPadState(sgPadData* pad, UINT32 subCode)
 			case 0x01: return sgAxisValue(pad, 0) >  SG_DEADZONE;
 			case 0x02: return sgAxisValue(pad, 1) < -SG_DEADZONE;
 			case 0x03: return sgAxisValue(pad, 1) >  SG_DEADZONE;
-			case 0x04: return sgAxisValue(pad, 2) < -SG_DEADZONE;
-			case 0x05: return sgAxisValue(pad, 2) >  SG_DEADZONE;
+			case 0x05: return sgAxisValue(pad, 2) > SG_TRIGGER_THRESHOLD;
 			case 0x06: return sgAxisValue(pad, 3) < -SG_DEADZONE;
 			case 0x07: return sgAxisValue(pad, 3) >  SG_DEADZONE;
-			case 0x09: return sgAxisValue(pad, 4) > SG_TRIGGER_THRESHOLD;
+			case 0x08: return sgAxisValue(pad, 4) < -SG_DEADZONE;
+			case 0x09: return sgAxisValue(pad, 4) >  SG_DEADZONE;
 			case 0x0B: return sgAxisValue(pad, 5) > SG_TRIGGER_THRESHOLD;
 		}
 		return 0;
@@ -562,7 +562,7 @@ static INT32 Qt6InpFind(bool CreateBaseline)
 
 		const UINT32 nAxisCodes = pad->pGamepad ? 0x0C : 0x10;
 		for (UINT32 j = 0; j < nAxisCodes && nRetVal < 0; j++) {
-			INT32 nAxis = (pad->pGamepad && j >= 0x08) ? (4 + ((j - 0x08) >> 1)) : (INT32)(j >> 1);
+			INT32 nAxis = (INT32)(j >> 1);
 			INT32 delta = pad->axisBaseline[nAxis] - sgAxisValue(pad, nAxis);
 			if (delta < -SG_DEADZONE || delta > SG_DEADZONE) {
 				if (sgPadState(pad, j)) {

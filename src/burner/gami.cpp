@@ -151,6 +151,11 @@ void GameInpCheckMouse()
 		InputSetCooperativeLevel(false, false);
 		return;
 	}
+#elif defined (BUILD_QT)
+	if (InpdIsOpen() || MacroRecIsOpen()) {
+		InputSetCooperativeLevel(false, false);
+		return;
+	}
 #endif
 
 	for (i = 0, pgi = GameInp; i < (nGameInpCount + nMacroCount); i++, pgi++) {

@@ -1816,6 +1816,8 @@ bool VidQtSetShader(const TCHAR* szPath)
 			szVidLibrashaderPreset[0] = 0;
 			bOk = false;
 		}
+		QtGLPaint(0);
+		ScrnSettleRepaint();
 	}
 	return bOk;
 }

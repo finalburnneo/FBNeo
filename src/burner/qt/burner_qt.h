@@ -224,6 +224,7 @@ void QtDebugConsoleClose();
 #endif
 int DebugCreate();
 int DebugExit();
+bool DbgIsOpen();
 INT32 MacroRecInit();
 INT32 MacroRecExit();
 void MacroRecFrame();

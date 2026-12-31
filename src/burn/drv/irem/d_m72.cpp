@@ -4176,6 +4176,8 @@ static INT32 gallopm72Init()
 {
 	Clock_16mhz = 1;
 
+	airduelm72 = 1;
+
 	return DrvInit(common_080000_0a0000, sound_ram_map, NULL, Z80_FAKE_NMI, 0, 0);
 }
 

@@ -228,9 +228,9 @@ INT32 CpsObjGet()
 		Get = CpsRam708 + ((nCpsObjectBank ^ 1) << 15);		// Select CPS2 sprite buffer
 //		Get = CpsRam708 + ((GetCurrentFrame() & 1) << 15);	// Select CPS2 sprite buffer
 
-		pof->nShiftX = (-CpsSaveFrg[0][0x9]) + nCpsGlobalXOffset;
-//		bprintf(0, _T("shift-x  %d\n"), pof->nShiftX);
-		pof->nShiftY = (-CpsSaveFrg[0][0xB]) + nCpsGlobalYOffset;
+		// Sprite offset registers (0x400008 / 0x40000a) are full words
+		pof->nShiftX = -((CpsSaveFrg[0][0x8] << 8) | CpsSaveFrg[0][0x9]);
+		pof->nShiftY = -((CpsSaveFrg[0][0xA] << 8) | CpsSaveFrg[0][0xB]);
 	} else {
 		INT32 nOff = BURN_ENDIAN_SWAP_INT16(*((UINT16*)(CpsReg + 0x00))) << 8;
 		nOff &= 0xfff800;
@@ -440,10 +440,12 @@ INT32 Cps2ObjDraw(INT32 nLevelFrom, INT32 nLevelTo)
 		n = BURN_ENDIAN_SWAP_INT16(ps[2]);
 		a = BURN_ENDIAN_SWAP_INT16(ps[3]);
 
-		if (a & 0x80) {														// marvel vs capcom ending sprite off-set
-			x += CpsSaveFrg[0][0x9];
+		// Ignore sprite offsets when raster interrupts are used (seems to work for all games).
+		if ((a & 0x80) == 0) {												// bit 7: sprite ignores the offsets (marvel vs capcom ending)
+			x += pof->nShiftX;
+			y += pof->nShiftY;
 		}
-		
+
 		// CPS2 coords are 10 bit signed (-512 to 511)
 		x &= 0x03FF; x ^= 0x200; x -= 0x200;
 		y &= 0x03FF; y ^= 0x200; y -= 0x200;
@@ -463,9 +465,8 @@ INT32 Cps2ObjDraw(INT32 nLevelFrom, INT32 nLevelTo)
 			y -= CpsSaveFrg[0][0xB];
 		}
 #else
-		// Ignore sprite offsets when raster interrupts are used (seems to work for all games).
-		x += pof->nShiftX;
-		y += pof->nShiftY;
+		x += nCpsGlobalXOffset;
+		y += nCpsGlobalYOffset;
 
 //		x -= CpsSaveFrg[0][0x9];
 //		y -= CpsSaveFrg[0][0xB];

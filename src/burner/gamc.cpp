@@ -92,6 +92,16 @@ static const struct { const char *szName; INT32 nCode; } KeybDefaults[] = {
 	{ "keyb_F10",          FBK_F10 },
 	{ "keyb_F11",          FBK_F11 },
 	{ "keyb_F12",          FBK_F12 },
+	{ "keyb_numpad0",      FBK_NUMPAD0 },
+	{ "keyb_numpad1",      FBK_NUMPAD1 },
+	{ "keyb_numpad2",      FBK_NUMPAD2 },
+	{ "keyb_numpad3",      FBK_NUMPAD3 },
+	{ "keyb_numpad4",      FBK_NUMPAD4 },
+	{ "keyb_numpad5",      FBK_NUMPAD5 },
+	{ "keyb_numpad6",      FBK_NUMPAD6 },
+	{ "keyb_numpad7",      FBK_NUMPAD7 },
+	{ "keyb_numpad8",      FBK_NUMPAD8 },
+	{ "keyb_numpad9",      FBK_NUMPAD9 },
 	{ NULL, 0 }
 };
 #define MACRO(x) { pgi->Macro.nMode = 1; pgi->Macro.Switch.nCode = (UINT16)(x); }

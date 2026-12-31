@@ -51,6 +51,11 @@ static UINT16 *sprite_framebuffer[NUM_SPRITEGROUPS];
 static UINT8 *sprite_pri_bitmap;
 static UINT8 sprite_pri_row_usage[256];
 
+// what the vram layer was last drawn from: only the tiles that differ are drawn again
+static UINT16 vram_drawn[64 * 64];
+static UINT8 vram_chars_drawn[0x100 * 8 * 8];
+static INT32 vram_drawn_flipscreen = -1; // -1: nothing drawn yet
+
 static INT32 clip_min_x = H_START;
 static INT32 clip_max_x = H_START + H_VIS - 1;
 static INT32 clip_min_y = 24;
@@ -147,6 +152,7 @@ void TaitoF3VideoReset()
 	flipscreen = 0;
 	last_flipscreen = -1;
 	last_pixel_yoffs = -1;
+	vram_drawn_flipscreen = -1;
 
 	sprite_extra_planes = 0;
 	sprite_pen_mask = 0;
@@ -236,6 +242,15 @@ static void draw_vram_layer()
 {
 	UINT16 *ram = (UINT16*)TaitoVideoRam;
 
+	const bool all = (flipscreen != vram_drawn_flipscreen);
+	vram_drawn_flipscreen = flipscreen;
+
+	bool char_changed[0x100];
+	for (INT32 i = 0; i < 0x100; i++) {
+		char_changed[i] = all || memcmp(vram_chars_drawn + i * 8 * 8, TaitoCharsB + i * 8 * 8, 8 * 8) != 0;
+		if (char_changed[i]) memcpy(vram_chars_drawn + i * 8 * 8, TaitoCharsB + i * 8 * 8, 8 * 8);
+	}
+
 	for (INT32 offs = 0; offs < 64 * 64; offs++)
 	{
 		INT32 sx = (offs & 0x3f) * 8;
@@ -244,6 +259,11 @@ static void draw_vram_layer()
 		INT32 tile = BURN_ENDIAN_SWAP_INT16(ram[offs]);
 
 		INT32 code = tile & 0x00ff;
+
+		if (ram[offs] == vram_drawn[offs] && !char_changed[code])
+			continue;
+		vram_drawn[offs] = ram[offs];
+
 		INT32 flipx = tile & 0x0100;
 		INT32 flipy = tile & 0x8000;
 
@@ -514,10 +534,15 @@ static void get_sprite_info(UINT16 *spriteram16_ptr)
 static void draw_sprites()
 {
 	if (!sprite_trails) {
-		memset(sprite_pri_bitmap, 0, FB_WIDTH * FB_HEIGHT);
-		memset(sprite_pri_row_usage, 0, sizeof(sprite_pri_row_usage));
-		for (INT32 i = 0; i < NUM_SPRITEGROUPS; i++) {
-			memset(sprite_framebuffer[i], 0, FB_WIDTH * FB_HEIGHT * sizeof(UINT16));
+		// only the rows something was drawn in
+		for (INT32 y = 0; y < FB_HEIGHT; y++) {
+			if (sprite_pri_row_usage[y] == 0) continue;
+			for (INT32 i = 0; i < NUM_SPRITEGROUPS; i++) {
+				if (sprite_pri_row_usage[y] & (1 << i))
+					memset(sprite_framebuffer[i] + y * FB_WIDTH, 0, FB_WIDTH * sizeof(UINT16));
+			}
+			memset(sprite_pri_bitmap + y * FB_WIDTH, 0, FB_WIDTH);
+			sprite_pri_row_usage[y] = 0;
 		}
 	}
 
@@ -1134,7 +1159,9 @@ void TaitoF3DrawCommon(INT32 scanline_start)
 	draw_pixel_layer();
 	draw_vram_layer();
 
-	memset (output_bitmap, 0, 512 * 512 * sizeof(UINT32));
+	// scanline_draw covers every visible pixel of the lines up to 255; any other stays black
+	if (nScreenWidth > H_VIS || scanline_start + nScreenHeight > FB_HEIGHT)
+		memset (output_bitmap, 0, 512 * 512 * sizeof(UINT32));
 
 	scanline_draw();
 

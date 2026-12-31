@@ -956,8 +956,9 @@ static int SelListMake()
 	return 0;
 }
 
-// Destroying a tree-view with this many items can take seconds, and would freeze the main window after closing
-// the dialog. So take the game list out of the dialog before it gets destroyed, and delete the items little by little.
+// Deleting this many items from a tree-view can take seconds, which would freeze the main window after closing the
+// dialog, and the dialog when changing the filters. So take the game list out of the dialog, and delete the items
+// little by little.
 #define PARKED_MAX	8
 
 static HWND hParkedList[PARKED_MAX];
@@ -991,21 +992,43 @@ static VOID CALLBACK ParkedListTimerProc(HWND, UINT, UINT_PTR, DWORD)
 	}
 }
 
-static void SelListPark()
+// returns false if it's not possible, hList is still in the dialog then
+static bool SelListPark(HWND hList)
 {
-	if (hSelList == NULL || nParkedCount >= PARKED_MAX) return;	// (it's destroyed with the dialog)
-
-	SendMessage(hSelList, TVM_SELECTITEM, TVGN_CARET, (LPARAM)NULL);
-	ShowWindow(hSelList, SW_HIDE);
-	SendMessage(hSelList, WM_SETREDRAW, (WPARAM)FALSE, 0);
+	if (hList == NULL || nParkedCount >= PARKED_MAX) return false;
 
 	if (nParkedTimer == 0) nParkedTimer = SetTimer(NULL, 0, 15, ParkedListTimerProc);
-	if (nParkedTimer == 0) return;
+	if (nParkedTimer == 0) return false;
 
-	if (SetParent(hSelList, HWND_MESSAGE) == NULL) return;
+	SendMessage(hList, TVM_SELECTITEM, TVGN_CARET, (LPARAM)NULL);
+	ShowWindow(hList, SW_HIDE);
+	SendMessage(hList, WM_SETREDRAW, (WPARAM)FALSE, 0);
 
-	hParkedList[nParkedCount++] = hSelList;
-	hSelList = NULL;
+	if (SetParent(hList, HWND_MESSAGE) == NULL) return false;
+
+	hParkedList[nParkedCount++] = hList;
+	return true;
+}
+
+// Make an empty (hidden) game list, with the same looks and position as hSelList
+static HWND SelListClone()
+{
+	RECT rect;
+	GetWindowRect(hSelList, &rect);
+	MapWindowPoints(NULL, hSelDlg, (POINT*)&rect, 2);
+
+	HWND hList = CreateWindowEx((DWORD)GetWindowLongPtr(hSelList, GWL_EXSTYLE), WC_TREEVIEW, _T(""),
+		(DWORD)GetWindowLongPtr(hSelList, GWL_STYLE) & ~(WS_VISIBLE | WS_VSCROLL | WS_HSCROLL),
+		rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
+		hSelDlg, (HMENU)IDC_TREE1, hAppInst, NULL);
+
+	if (hList) {
+		SendMessage(hList, WM_SETFONT, (WPARAM)SendMessage(hSelList, WM_GETFONT, 0, 0), 0);
+		TreeView_SetItemHeight(hList, TreeView_GetItemHeight(hSelList));
+		SetWindowPos(hList, hSelList, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);	// keep the tab order
+	}
+
+	return hList;
 }
 
 static void HwPresetToolTipExit();
@@ -1566,13 +1589,35 @@ static void RebuildEverything()
 
 	TreeBuilding = 1;
 	SendMessage(hSelList, WM_SETREDRAW, (WPARAM)FALSE,(LPARAM)TVI_ROOT);	// disable redraw
-	SendMessage(hSelList, TVM_DELETEITEM, 0, (LPARAM)TVI_ROOT);				// Destory all nodes
+
+	// Deleting a lot of items is slow, even without redraw: fill a new list instead, and get rid of the old one later
+	HWND hOldList = NULL;
+	if (TreeView_GetCount(hSelList) > 1000 && nParkedCount < PARKED_MAX) {
+		HWND hNewList = SelListClone();
+		if (hNewList) {
+			hOldList = hSelList;
+			hSelList = hNewList;
+			SendMessage(hSelList, WM_SETREDRAW, (WPARAM)FALSE,(LPARAM)TVI_ROOT);
+		}
+	}
+
+	if (hOldList == NULL) {
+		SendMessage(hSelList, TVM_DELETEITEM, 0, (LPARAM)TVI_ROOT);			// Destory all nodes
+	}
 	SelListMake();
 
 	HTREEITEM hTvRoot = TreeView_GetRoot(hSelList); // start @ the top of the list! -dink
 	if (hTvRoot) TreeView_SelectSetFirstVisible(hSelList, hTvRoot);
 
 	SendMessage(hSelList, WM_SETREDRAW, (WPARAM)TRUE, (LPARAM)TVI_ROOT);	// enable redraw
+
+	if (hOldList) {
+		// swap them
+		ShowWindow(hSelList, SW_SHOWNA);
+		if (GetFocus() == hOldList) SetFocus(hSelList);
+		if (!SelListPark(hOldList)) DestroyWindow(hOldList);
+		InvalidateRect(hSelList, NULL, TRUE);
+	}
 
 	// Clear the things in our Info-box
 	for (int i = 0; i < 6; i++) {
@@ -3351,9 +3396,14 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 		return 0;
 	}
 
+	// ignore the old game lists, their items are being deleted
+	if (Msg == WM_NOTIFY && ((NMHDR*)lParam)->idFrom == IDC_TREE1 && ((NMHDR*)lParam)->hwndFrom != hSelList) {
+		return FALSE;
+	}
+
 	if (Msg == WM_DESTROY) {
 		TreeBuilding = 1;
-		SelListPark();
+		if (SelListPark(hSelList)) hSelList = NULL;		// if not, it's destroyed with the dialog
 		return 0;
 	}
 

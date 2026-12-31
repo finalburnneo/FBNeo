@@ -1271,6 +1271,15 @@ int DebugExit()
 	return 0;
 }
 
+bool DbgIsOpen()
+{
+#if defined (FBNEO_DEBUG)
+	return pDbgDlg != NULL;
+#else
+	return false;
+#endif
+}
+
 int DebugCreate()
 {
 #if defined (FBNEO_DEBUG)

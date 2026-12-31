@@ -391,7 +391,7 @@ public:
 			}
 			struct GameInp* pgi = GameInp + i;
 			QTreeWidgetItem* pItem = pList->topLevelItem((int)nRow);
-			if (pgi->Macro.nSysMacro != 1) {
+			if (pgi->Macro.nSysMacro != 1 && pgi->nInput != GIT_MACRO_ANALOG) {
 				pItem->setFlags(pItem->flags() | Qt::ItemIsUserCheckable);
 				pItem->setCheckState(0, (pgi->Macro.nSysMacro == 15 && pgi->Input.pVal) ? Qt::Checked : Qt::Unchecked);
 			}
@@ -597,6 +597,9 @@ public:
 		}
 
 		for (i = 0; i < nMacroCount; i++, pgi++) {
+			if (pgi->nInput == GIT_MACRO_ANALOG) {
+				continue;
+			}
 			GameInpConfigOne(nPlayer, nPcDev, nAnalog, pgi, pgi->Macro.szName);
 		}
 
@@ -624,6 +627,10 @@ public:
 		if (i >= nGameInpCount) {
 			if (i < nGameInpCount + nMacroCount) {
 				GameInp[i].Macro.nMode = 0;
+				if (GameInpGetAnalogClone(i)) {
+					GameInpGetAnalogClone(i)->nInput = 0;
+					GameInpUpdateAnalogClone(i);
+				}
 			} else {
 				return 1;
 			}
@@ -950,6 +957,7 @@ public:
 		bOldPush = 0;
 		if (pgi != NULL) {
 			*pgi = OldInp;
+			GameInpUpdateAnalogClone(nInpsInput);
 		}
 		memset(&OldInp, 0, sizeof(OldInp));
 		pgi = NULL;
@@ -972,7 +980,12 @@ public:
 		pgi = GameInp + nInpsInput;
 
 		memset(&bii, 0, sizeof(bii));
-		BurnDrvGetInputInfo(&bii, nInpsInput);
+		if (GameInpGetAnalogClone(nInpsInput)) {
+			BurnDrvGetInputInfo(&bii, pgi->Macro.nInput[0]);
+			pgi = GameInpGetAnalogClone(nInpsInput);
+		} else {
+			BurnDrvGetInputInfo(&bii, nInpsInput);
+		}
 
 		if (bii.nType & BIT_GROUP_CONSTANT) {
 			pgi = NULL;
@@ -988,7 +1001,7 @@ public:
 		bLeftAltkeyMapped = true;
 
 		if (nInpsInput >= nGameInpCount) {
-			setWindowTitle(QStringLiteral("Move control or press key for ") + FromA(pgi->Macro.szName).left(100));
+			setWindowTitle(QStringLiteral("Move control or press key for ") + FromA(GameInp[nInpsInput].Macro.szName).left(100));
 		} else {
 			if (bii.szName == NULL || bii.szName[0] == '\0') {
 				setWindowTitle(QStringLiteral("Move control or press key"));
@@ -1002,6 +1015,8 @@ public:
 		} else {
 			pMapDig->hide();
 		}
+
+		InputSetCooperativeLevel(false, false);
 
 		InputFind(2);
 		nDlgState = 4;
@@ -1021,6 +1036,8 @@ public:
 		{
 			UINT32 slider = (UINT32)pDigSlider->value();
 			pgi->nInput = GIT_KEYSLIDER;
+			pgi->Input.Slider.nSliderValue = 0x8000;
+			pgi->Input.Slider.nSliderPreview = 0;
 			pgi->Input.Slider.nSliderSpeed = slider;
 			if (slider <= 0x1000) {
 				pgi->Input.Slider.nSliderCenter = (0x1100 - slider) / 0xdf;
@@ -1033,6 +1050,7 @@ public:
 			pgi->Input.Slider.SliderAxis.nSlider[0] = slider1;
 
 			OldInp = *pgi;
+			GameInpUpdateAnalogClone(nInpsInput);
 			InpdListMake(0);
 			return 0;
 		}
@@ -1049,7 +1067,7 @@ public:
 				return 0;
 			}
 
-			if ((bii.nType & BIT_GROUP_ANALOG) && (nCode & 0xFF) < 0x10) {
+			if ((bii.nType & BIT_GROUP_ANALOG) && (nCode == 0 || nCode >= 0x4000) && (nCode & 0xFF) < 0x10) {
 				if (strcmp(bii.szInfo + 4, "-axis-neg") == 0 || strcmp(bii.szInfo + 4, "-axis-pos") == 0) {
 					if ((nCode & 0xF000) == 0x4000) {
 						if (nCode & 1) {
@@ -1098,6 +1116,7 @@ public:
 		}
 
 		OldInp = *pgi;
+		GameInpUpdateAnalogClone(nInpsInput);
 
 		InpdListMake(0);
 
@@ -1188,7 +1207,7 @@ public:
 			}
 		}
 
-		nFind = InputFind(nDlgState & 0xFF);
+		nFind = InputFind(nDlgState & 0xFF, (bii.nType & BIT_GROUP_ANALOG) && !bDigitalAnalog);
 
 		if (nDlgState & 4) {
 			if (bGrabMouse ? nFind >= 0 : (nFind >= 0 && nFind < 0x8000)) {

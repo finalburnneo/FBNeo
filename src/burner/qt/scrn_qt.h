@@ -24,4 +24,5 @@ void ScrnSetMouseExclusive(bool bExclusive);
 void ScrnShowMenu();
 void ScrnRequestQuit();
 bool ScrnTakeRepaintRequest();
+void ScrnSettleRepaint();
 void ScrnPaintBlank();

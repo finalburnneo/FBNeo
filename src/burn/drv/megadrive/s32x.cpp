@@ -23,7 +23,11 @@ void (*S32XCartWrite)(UINT32 address, UINT8 data) = NULL;
 
 static UINT8 *RomMd;		// main cpu rom (68k layout, owned by the md driver)
 static UINT8 *RomSh2;		// sh-2 layout copy
-static UINT32 RomSize;		// power of two
+static UINT32 RomSize;		// power of two, 4mb window with the ssf2 mapper
+static INT32 RomBanked;		// ssf2 mapper: 8 x 512kb slots
+static UINT32 RomSh2Size;	// size of the sh-2 layout copy, power of two
+static UINT8 rom_bank[8];
+static UINT8 rom_dirty[2];	// slots to remap, per sh-2
 static UINT8 *Sdram;		// 256kb, sh-2 layout
 static UINT8 *Dram;			// 2 x 128kb frame buffers, sh-2 layout
 static UINT8 *CacheRam;		// 2 x 64kb (on-chip cache used as ram)
@@ -947,12 +951,28 @@ static void sh2_map_fb()
 	}
 }
 
+// ssf2 mapper: maps the selected slots for the currently open sh-2
+static void sh2_map_rom_banks(INT32 slots)
+{
+	for (INT32 i = 0; i < 8; i++) {
+		if (!(slots & (1 << i))) continue;
+
+		UINT8 *rom = RomSh2 + ((rom_bank[i] * 0x80000) & (RomSh2Size - 1));
+
+		for (UINT32 a = 0x02000000 + i * 0x80000; a < 0x04000000; a += 0x400000) {
+			Sh2MapMemory(rom, a, a + 0x7ffff, MAP_ROM);
+		}
+	}
+}
+
 static void sh2_map(INT32 cpu)
 {
 	Sh2MapHandler(0, 0x00000000, 0x07ffffff, MAP_RAM);
 	Sh2MapHandler(0, 0xc0000000, 0xdfffffff, MAP_RAM);
 
-	if (RomSh2) {
+	if (RomBanked) {
+		sh2_map_rom_banks(0xff);
+	} else if (RomSh2) {
 		for (UINT32 a = 0x02000000; a < 0x04000000; a += RomSize) {
 			Sh2MapMemory(RomSh2, a, a + RomSize - 1, MAP_ROM);
 		}
@@ -1100,6 +1120,7 @@ static void sh2_run_cpus(INT32 target)
 		Sh2Open(i);
 		if (irq_dirty[i]) { irq_dirty[i] = 0; sh2_irq_apply(i); }
 		if (map_dirty[i]) { map_dirty[i] = 0; sh2_map_fb(); }
+		if (rom_dirty[i]) { sh2_map_rom_banks(rom_dirty[i]); rom_dirty[i] = 0; }
 		run_cpu = i;
 		run_base = Sh2TotalCycles();
 		Sh2Run(cyc);
@@ -1322,7 +1343,17 @@ void S32XSetPAL(INT32 pal)
 	is_pal = pal ? 1 : 0;
 }
 
-INT32 S32XInit(UINT8 *rom, INT32 rom_size)
+// the md driver changes the main cpu side (RomMd), the sh-2s are remapped before they run again
+void S32XSetRomBank(INT32 slot, INT32 bank)
+{
+	if (!RomBanked || rom_bank[slot & 7] == bank) return;
+
+	rom_bank[slot & 7] = bank;
+	rom_dirty[0] |= 1 << (slot & 7);
+	rom_dirty[1] |= 1 << (slot & 7);
+}
+
+INT32 S32XInit(UINT8 *rom, INT32 rom_size, INT32 banked)
 {
 	S32XMode = (rom) ? 1 : 2; // 2: sega cd 32x (no cartridge)
 
@@ -1331,7 +1362,18 @@ INT32 S32XInit(UINT8 *rom, INT32 rom_size)
 	while (RomSize < (UINT32)rom_size) RomSize <<= 1;
 	if (RomSize < 0x80000) RomSize = 0x80000;
 
-	RomSh2   = (rom) ? (UINT8*)BurnMalloc(RomSize) : NULL;
+	RomSh2Size = RomSize;
+	RomBanked = (rom) ? banked : 0;
+	if (RomBanked) {
+		// the md driver fills the unused space up to the maximum cartridge size
+		if (RomSh2Size < 0x400000) RomSh2Size = 0x400000;
+		rom_size = RomSh2Size;
+		RomSize = 0x400000;
+	}
+	for (INT32 i = 0; i < 8; i++) rom_bank[i] = i;
+	rom_dirty[0] = rom_dirty[1] = 0;
+
+	RomSh2   = (rom) ? (UINT8*)BurnMalloc(RomSh2Size) : NULL;
 	Sdram    = (UINT8*)BurnMalloc(0x40000);
 	Dram     = (UINT8*)BurnMalloc(0x40000);
 	CacheRam = (UINT8*)BurnMalloc(0x20000);
@@ -1339,7 +1381,7 @@ INT32 S32XInit(UINT8 *rom, INT32 rom_size)
 	pwm_buf  = (INT16*)BurnMalloc(PWM_BUF_SIZE * 2 * sizeof(INT16));
 
 	// sh-2 layout rom copy (mirrored up to the next power of two)
-	for (UINT32 a = 0; rom && a < RomSize; a += 2) {
+	for (UINT32 a = 0; rom && a < RomSh2Size; a += 2) {
 		*((UINT16*)(RomSh2 + SH2_WADDR(a))) = *((UINT16*)(RomMd + (a % rom_size)));
 	}
 
@@ -1378,6 +1420,7 @@ void S32XExit()
 	BurnFree(pwm_buf);
 
 	RomMd = NULL;
+	RomBanked = 0;
 	S32XMode = 0;
 	S32XMainCycles = NULL;
 	S32XCartRemap = NULL;
@@ -1394,6 +1437,20 @@ INT32 S32XScan(INT32 nAction, INT32 *pnMin)
 	}
 
 	if (nAction & ACB_DRIVER_DATA) {
+		if (RomBanked) {
+			SCAN_VAR(rom_bank);
+
+			if (nAction & ACB_WRITE) {
+				// before Sh2Scan(), it reloads the opcode fetch pointer
+				for (INT32 i = 0; i < 2; i++) {
+					Sh2Open(i);
+					sh2_map_rom_banks(0xff);
+					Sh2Close();
+					rom_dirty[i] = 0;
+				}
+			}
+		}
+
 		Sh2Scan(nAction);
 
 		SCAN_VAR(st);

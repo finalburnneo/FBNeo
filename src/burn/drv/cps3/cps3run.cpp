@@ -25,7 +25,6 @@ Port to FBA by OopsWare
 #define	BE_GFX		1
 #define BE_GFX_CRAM 0   // do not touch!
 //#define	FAST_BOOT	1
-#define SPEED_HACK	1		// Default should be 1, if not FPS would drop.
 
 static UINT8 *Mem = NULL, *MemEnd = NULL;
 static UINT8 *RamStart, *RamEnd;
@@ -90,18 +89,51 @@ static UINT32 paldma_length = 0;
 static UINT32 chardma_source = 0;
 static UINT32 chardma_table_address = 0;
 
-static INT32 dma_timer = 0;
+// dma status bits, and cycle of the current frame when each dma ends (0: not running)
+#define DMA_PALETTE		0x02
+#define DMA_CHARACTER	0x04
 static UINT16 dma_status = 0;
+static INT32 dma_end[2];
 
-static INT32 palette_dmas = 0; // debugging
+// dip "SH7604 Timing": cache, pipeline and wait states of the sh-2, duration of the dmas. when off, a cheap approximation
+static INT32 sh7604_timing = 0;
+static INT32 dma_timer = 0;
+static INT32 cps_int10_cnt = 0;
+
+// measured on hardware (issue #3014), in clocks of the 42.954545 MHz crystal: 82 colors per line of 2730 clocks,
+// 17811.6 clocks for 4096 decompressed bytes, plus the start of a transfer
+#define CPS3_CPU_CLOCK		25000000
+#define PALDMA_CYCLES(n)	((INT32)(((n) * (2730.0 / 82.0) + 1365.0) * CPS3_CPU_CLOCK / 42954545.0))
+#define CHARDMA_CYCLES(n)	((INT32)(((n) * (17811.6 / 4096.0) + 600.0) * CPS3_CPU_CLOCK / 42954545.0))
+
+// the refresh of the work ram stops the cpu 6.56 cycles out of 400: taken in REFRESH_PARTS times per frame, away from
+// the vblank and from the sh-2 timer interrupts of sfiii3 (4 per frame), whose order must not change
+#define REFRESH_PARTS		4
+#define REFRESH_RATE		(6.56 / 400.0)
+
+static void cps3_dma_start(INT32 type, INT32 cycles)
+{
+	if (!sh7604_timing) {
+		if (type == DMA_CHARACTER) {
+			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+		} else {
+			dma_status |= type;
+			dma_timer = ((CPS3_CPU_CLOCK / 1000000) * 100);
+			Sh2StopRun();
+		}
+		return;
+	}
+
+	dma_status |= type;
+	dma_end[type == DMA_CHARACTER] = Sh2TotalCycles() + ((cycles > 0) ? cycles : 1);
+	Sh2StopRun();
+}
 
 static UINT16 spritelist_dma = 0;
 static UINT16 spritelist_dma_prev = 0;
 
-static INT32 cps_int10_cnt = 0;
-
 static INT32 cps3_gfx_width, cps3_gfx_height;
-static INT32 cps3_gfx_max_x, cps3_gfx_max_y;
+static INT32 cps3_gfx_max_x;
 
 static INT32 nExtraCycles;
 
@@ -435,6 +467,8 @@ static void cps3_do_alt_char_dma(UINT32 src, UINT32 real_dest, UINT32 real_lengt
 
 static void cps3_process_character_dma(UINT32 address)
 {
+	UINT32 total = 0;
+
 	for (INT32 i=0; i<0x1000; i+=3) {
 		UINT32 dat1 = RamCRam[i+0+(address)];
 		UINT32 dat2 = RamCRam[i+1+(address)];
@@ -448,18 +482,18 @@ static void cps3_process_character_dma(UINT32 address)
 		switch ( dat1 & 0x00e00000 ) {
 		case 0x00800000:
 			chardma_table_address = real_source;
-			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			total += 256;
 			break;
 		case 0x00400000:
 			cps3_do_char_dma( real_source, real_destination, real_length );
-			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			total += real_length;
 			break;
 		case 0x00600000:
 			//bprintf(PRINT_NORMAL, _T("Character DMA (alt) start %08x to %08x with %d\n"), real_source, real_destination, real_length);
 			/* 8bpp DMA decompression
 			   - this is used on SFIII NG Sean's Stage ONLY */
 			cps3_do_alt_char_dma( real_source, real_destination, real_length );
-			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			total += real_length;
 			break;
 		case 0x00000000:
 			// Red Earth need this. 8192 byte trans to 0x00003000 (from 0x007ec000???)
@@ -469,12 +503,14 @@ static void cps3_process_character_dma(UINT32 address)
 			//memcpy( (UINT8 *)RamCRam + real_destination, RomUser + real_source, real_length );
 			for (INT32 j = 0; j < real_length; j++)
 				((UINT8 *)RamCRam)[real_destination + j] = RomUser[(real_source + j) ^ 3];
-			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			total += real_length;
 			break;
 		default:
 			bprintf(PRINT_NORMAL, _T("Character DMA Unknown DMA List Command Type %08x\n"), dat1);
 		}
 	}
+
+	if (total) cps3_dma_start(DMA_CHARACTER, CHARDMA_CYCLES(total));
 }
 
 static INT32 MemIndex()
@@ -639,9 +675,23 @@ inline static UINT8 cps3_get_fade(INT32 c, INT32 f)
 	// bit 6 fade enable / disable
 	// bit 5 fade mode (1 = invert input values and output)
 	// bit 4-0 fade value
+	if ((f & 0x7f) == 0x7f) return 30; // full white doesn't reach 31
 	if (f & 0x40) // Fading enable / disable
 		c = (f & 0x20) ? ((((c ^ 0x1f) * (~f & 0x1f)) >> 5) ^ 0x1f) : (c * (f & 0x1f) >> 5);
 	return c;
+}
+
+static inline UINT32 cps3_get_color(UINT16 data)
+{
+	INT32 r = (data & 0x001F) << 3;	// Red
+	INT32 g = (data & 0x03E0) >> 2;	// Green
+	INT32 b = (data & 0x7C00) >> 7;	// Blue
+
+	r |= r >> 5;
+	g |= g >> 5;
+	b |= b >> 5;
+
+	return BurnHighCol(r, g, b, 0);
 }
 
 static void bankswitch_cram()
@@ -724,28 +774,21 @@ void __fastcall cps3WriteWord(UINT32 addr, UINT16 data)
 				UINT32 g = (coldata & 0x03E0) >>  5;
 				UINT32 b = (coldata & 0x7C00) >> 10;
 				if (paldma_fade & 0x40400040) {
-					r = cps3_get_fade(r, (paldma_fade & 0x7f000000)>>24);
-					g = cps3_get_fade(g, (paldma_fade & 0x007f0000)>>16);
+					r = cps3_get_fade(r, (paldma_fade & 0x007f0000)>>16);
+					g = cps3_get_fade(g, (paldma_fade & 0x7f000000)>>24);
 					b = cps3_get_fade(b, (paldma_fade & 0x0000007f)>>0);
 					coldata = (coldata & 0x8000) | (r << 0) | (g << 5) | (b << 10);
 				}
 				
-				r = r << 3;
-				g = g << 3;
-				b = b << 3;
-
 #ifdef LSB_FIRST
 				RamPal[(paldma_dest + i) ^ 1] = coldata;
 #else
 				RamPal[(paldma_dest + i)] = coldata;
 #endif
-				Cps3CurPal[(paldma_dest + i) ] = BurnHighCol(r, g, b, 0);
+				Cps3CurPal[(paldma_dest + i) ] = cps3_get_color(coldata);
 			}
 
-			dma_status |= 4;
-			dma_timer = ((25000000 / 1000000) * 100);
-			palette_dmas++;
-			Sh2StopRun();
+			cps3_dma_start(DMA_PALETTE, PALDMA_CYCLES(paldma_length));
 		}
 		break;
 	
@@ -987,15 +1030,7 @@ void __fastcall cps3VidWriteWord(UINT32 addr, UINT16 data)
 		RamPal[palindex] = data;
 #endif
 
-		INT32 r = (data & 0x001F) << 3;	// Red
-		INT32 g = (data & 0x03E0) >> 2;	// Green
-		INT32 b = (data & 0x7C00) >> 7;	// Blue
-		
-		r |= r >> 5;
-		g |= g >> 5;
-		b |= b >> 5;
-			
-		Cps3CurPal[palindex] = BurnHighCol(r, g, b, 0);
+		Cps3CurPal[palindex] = cps3_get_color(data);
 	
 	} else
 	bprintf(PRINT_NORMAL, _T("Video Attempt to write word value %4x to location %8x\n"), data, addr);
@@ -1015,6 +1050,7 @@ void __fastcall cps3VidWriteLong(UINT32 addr, UINT32 data)
 }
 
 
+// without the sh7604 timing, the cpu sleeps until the next interrupt when it reaches the idle loop
 UINT8 __fastcall cps3RamReadByte(UINT32 addr)
 {
 	if (addr == cps3_speedup_ram_address )
@@ -1031,15 +1067,7 @@ UINT8 __fastcall cps3RamReadByte(UINT32 addr)
 
 UINT16 __fastcall cps3RamReadWord(UINT32 addr)
 {
-	//bprintf(PRINT_NORMAL, _T("Ram Attempt to read long value of location %8x\n"), addr);
 	addr &= 0x7ffff;
-
-	if (addr == cps3_speedup_ram_address )
-		if (Sh2GetPC(0) == cps3_speedup_code_address) {
-			bprintf(PRINT_NORMAL, _T("Ram Attempt to read long value of location %8x\n"), addr);
-			Sh2BurnUntilInt(0);
-		}
-	
 #ifdef LSB_FIRST
 	return *(UINT16 *)(RamMain + (addr ^ 0x02));
 #else
@@ -1047,15 +1075,33 @@ UINT16 __fastcall cps3RamReadWord(UINT32 addr)
 #endif
 }
 
-
 UINT32 __fastcall cps3RamReadLong(UINT32 addr)
 {
 	if (addr == cps3_speedup_ram_address )
 		if (Sh2GetPC(0) == cps3_speedup_code_address)
 			Sh2BurnUntilInt(0);
-		
+
 	addr &= 0x7ffff;
 	return *(UINT32 *)(RamMain + addr);
+}
+
+static void cps3_set_timings(INT32 enable)
+{
+	UINT32 start = cps3_speedup_ram_address & 0x030000;
+
+	if (!enable && (dma_end[0] || dma_end[1])) {	// end of the dmas in progress
+		dma_end[0] = dma_end[1] = 0;
+		dma_timer = 1;
+	}
+
+	sh7604_timing = enable;
+	Sh2SetTimings(0, enable);
+
+	if (enable) {
+		Sh2MapMemory(RamMain + start, 0x02000000 | start, 0x0200ffff | start, MAP_READ);
+	} else {
+		Sh2MapHandler(5, 0x02000000 | start, 0x0200ffff | start, MAP_READ);
+	}
 }
 
 // CPS3 Region Patch
@@ -1101,6 +1147,9 @@ static INT32 Cps3Reset()
 		}
 	}
 
+	// the bios, not run here, purges the cache and turns it on
+	Sh2WriteByte(0xfffffe92, 0x11);
+
 	if (cps3_dip & 0x80) {
 		EEPROM[0x11] = 0x100 + (EEPROM[0x11] & 0xff);
 		EEPROM[0x29] = 0x100 + (EEPROM[0x29] & 0xff);
@@ -1124,13 +1173,13 @@ static INT32 Cps3Reset()
 	chardma_source = 0;
 	chardma_table_address = 0;
 
-	dma_timer = -1;
 	dma_status = 0;
+	dma_end[0] = dma_end[1] = 0;
+	dma_timer = -1;
+	cps_int10_cnt = 0;
 
 	spritelist_dma = 0;
 	spritelist_dma_prev = 0;
-
-	cps_int10_cnt = 0;
 
 	cps3SndReset();
 
@@ -1151,6 +1200,33 @@ static void be_to_le(UINT8 * p, INT32 size)
 	for(INT32 i=0; i<size; i+=4, p+=4) {
 		c = *(p+0);	*(p+0) = *(p+3);	*(p+3) = c;
 		c = *(p+1);	*(p+1) = *(p+2);	*(p+2) = c;
+	}
+}
+
+// cpu cycles measured on hardware (issue #3014), per 16-bit access except for the 32-bit program flash. a video
+// capture of the real board between two rounds of sfiii3 gives the same number of frames
+static void cps3_sh2_timings()
+{
+	static const struct { UINT32 start, end; INT32 read, burst, write, split; } area[] = {
+		{ 0x00000000, 0x0007ffff, 14, 14, 14, 3 },	// bios, 8-bit
+		{ 0x02000000, 0x03ffffff,  5,  4,  4, 3 },	// work ram
+		{ 0x04000000, 0x0407ffff, 10, 10, 10, 3 },	// sprite ram
+		{ 0x04080000, 0x040bffff,  9,  9,  7, 3 },	// palette ram
+		{ 0x040c0000, 0x040fffff,  5,  5,  5, 3 },	// video and sound registers
+		{ 0x04100000, 0x04ffffff, 20, 20, 20, 3 },	// character ram and graphics flash windows
+		{ 0x05000000, 0x0503ffff,  5,  5,  5, 3 },	// i/o
+		{ 0x05040000, 0x0505ffff, 19, 19, 17, 3 },	// score screen ram, 8-bit
+		{ 0x05060000, 0x05ffffff,  5,  5,  5, 3 },	// i/o
+		{ 0x06000000, 0x07ffffff,  5,  5,  5, 0 },	// program flash
+	};
+
+	Sh2SetCacheEmulation(0, 1);
+	Sh2SetCacheOpcodeMap(0, 1);
+	Sh2SetPipelineTiming(0, 1);
+
+	for (UINT32 i = 0; i < sizeof(area) / sizeof(area[0]); i++) {
+		Sh2SetWaitStates(0, area[i].start, area[i].end, area[i].read, area[i].burst, area[i].write);
+		Sh2SetBusSplit(0, area[i].start, area[i].end, area[i].split);
 	}
 }
 
@@ -1251,6 +1327,7 @@ INT32 cps3Init()
 	{
 		Sh2Init(1);
 		Sh2Open(0);
+		cps3_sh2_timings();
 
 		// Map sh-2 memory:
 		Sh2MapMemory(RomBios,		0x00000000, 0x0007ffff, MAP_ROM);	// BIOS
@@ -1322,14 +1399,11 @@ INT32 cps3Init()
 		Sh2SetWriteWordHandler(4, cps3VidWriteWord);
 		Sh2SetWriteLongHandler(4, cps3VidWriteLong);
 
-#ifdef SPEED_HACK
 		// install speedup read handler
-		Sh2MapHandler(5,			0x02000000 | (cps3_speedup_ram_address & 0x030000),
-							0x0200ffff | (cps3_speedup_ram_address & 0x030000), MAP_READ);
 		Sh2SetReadByteHandler (5, cps3RamReadByte);
 		Sh2SetReadWordHandler (5, cps3RamReadWord);
 		Sh2SetReadLongHandler (5, cps3RamReadLong);
-#endif
+		cps3_set_timings(0);
 
 	}
 	
@@ -1358,446 +1432,273 @@ INT32 cps3Exit()
 }
 
 
-static void cps3_drawgfxzoom_0(UINT32 code, UINT32 pal, INT32 flipx, INT32 flipy, INT32 x, INT32 y)
-{
-	if ((x > (cps3_gfx_width - 8)) || (y > (cps3_gfx_height - 8))) return;
-	UINT16 * dst = (UINT16 *) pBurnDraw;
-	UINT8 * src = (UINT8 *)RamSS;
-	UINT16 * color = Cps3CurPal + (pal << 4);
-	dst += (y * cps3_gfx_width + x);
-	src += code * 64;
-	
-	if ( flipy ) {
-		dst += cps3_gfx_width * 7;
-#ifdef LSB_FIRST
-		if ( flipx )
-			for(INT32 i=0; i<8; i++, dst-= cps3_gfx_width, src += 8) {
-				if ( src[ 2] & 0xf ) dst[7] = color [ src[ 2] & 0xf ];
-				if ( src[ 2] >>  4 ) dst[6] = color [ src[ 2] >>  4 ];
-				if ( src[ 0] & 0xf ) dst[5] = color [ src[ 0] & 0xf ];
-				if ( src[ 0] >>  4 ) dst[4] = color [ src[ 0] >>  4 ];
-				if ( src[ 6] & 0xf ) dst[3] = color [ src[ 6] & 0xf ];
-				if ( src[ 6] >>  4 ) dst[2] = color [ src[ 6] >>  4 ];
-				if ( src[ 4] & 0xf ) dst[1] = color [ src[ 4] & 0xf ];
-				if ( src[ 4] >>  4 ) dst[0] = color [ src[ 4] >>  4 ];
-			}
-		else
-			for(INT32 i=0; i<8; i++, dst-= cps3_gfx_width, src += 8) {
-				if ( src[ 2] & 0xf ) dst[0] = color [ src[ 2] & 0xf ];
-				if ( src[ 2] >>  4 ) dst[1] = color [ src[ 2] >>  4 ];
-				if ( src[ 0] & 0xf ) dst[2] = color [ src[ 0] & 0xf ];
-				if ( src[ 0] >>  4 ) dst[3] = color [ src[ 0] >>  4 ];
-				if ( src[ 6] & 0xf ) dst[4] = color [ src[ 6] & 0xf ];
-				if ( src[ 6] >>  4 ) dst[5] = color [ src[ 6] >>  4 ];
-				if ( src[ 4] & 0xf ) dst[6] = color [ src[ 4] & 0xf ];
-				if ( src[ 4] >>  4 ) dst[7] = color [ src[ 4] >>  4 ];
-			}
-		
-	} else {
-		if ( flipx )
-			for(INT32 i=0; i<8; i++, dst+= cps3_gfx_width, src += 8) {
-				if ( src[ 2] & 0xf ) dst[7] = color [ src[ 2] & 0xf ];
-				if ( src[ 2] >>  4 ) dst[6] = color [ src[ 2] >>  4 ];
-				if ( src[ 0] & 0xf ) dst[5] = color [ src[ 0] & 0xf ];
-				if ( src[ 0] >>  4 ) dst[4] = color [ src[ 0] >>  4 ];
-				if ( src[ 6] & 0xf ) dst[3] = color [ src[ 6] & 0xf ];
-				if ( src[ 6] >>  4 ) dst[2] = color [ src[ 6] >>  4 ];
-				if ( src[ 4] & 0xf ) dst[1] = color [ src[ 4] & 0xf ];
-				if ( src[ 4] >>  4 ) dst[0] = color [ src[ 4] >>  4 ];
-			}
-		else
-			for(INT32 i=0; i<8; i++, dst+= cps3_gfx_width, src += 8) {
-				if ( src[ 2] & 0xf ) dst[0] = color [ src[ 2] & 0xf ];
-				if ( src[ 2] >>  4 ) dst[1] = color [ src[ 2] >>  4 ];
-				if ( src[ 0] & 0xf ) dst[2] = color [ src[ 0] & 0xf ];
-				if ( src[ 0] >>  4 ) dst[3] = color [ src[ 0] >>  4 ];
-				if ( src[ 6] & 0xf ) dst[4] = color [ src[ 6] & 0xf ];
-				if ( src[ 6] >>  4 ) dst[5] = color [ src[ 6] >>  4 ];
-				if ( src[ 4] & 0xf ) dst[6] = color [ src[ 4] & 0xf ];
-				if ( src[ 4] >>  4 ) dst[7] = color [ src[ 4] >>  4 ];
-			}
-	}
+#if BE_GFX_CRAM
+#define CRAM_PIXEL(x)	(x)
 #else
-		if ( flipx )
-			for(int i=0; i<8; i++, dst-= cps3_gfx_width, src += 8) {
-				if ( src[ 1] & 0xf ) dst[7] = color [ src[ 1] & 0xf ];
-				if ( src[ 1] >>  4 ) dst[6] = color [ src[ 1] >>  4 ];
-				if ( src[ 3] & 0xf ) dst[5] = color [ src[ 3] & 0xf ];
-				if ( src[ 3] >>  4 ) dst[4] = color [ src[ 3] >>  4 ];
-				if ( src[ 5] & 0xf ) dst[3] = color [ src[ 5] & 0xf ];
-				if ( src[ 5] >>  4 ) dst[2] = color [ src[ 5] >>  4 ];
-				if ( src[ 7] & 0xf ) dst[1] = color [ src[ 7] & 0xf ];
-				if ( src[ 7] >>  4 ) dst[0] = color [ src[ 7] >>  4 ];
-			}
-		else
-			for(int i=0; i<8; i++, dst-= cps3_gfx_width, src += 8) {
-				if ( src[ 1] & 0xf ) dst[0] = color [ src[ 1] & 0xf ];
-				if ( src[ 1] >>  4 ) dst[1] = color [ src[ 1] >>  4 ];
-				if ( src[ 3] & 0xf ) dst[2] = color [ src[ 3] & 0xf ];
-				if ( src[ 3] >>  4 ) dst[3] = color [ src[ 3] >>  4 ];
-				if ( src[ 5] & 0xf ) dst[4] = color [ src[ 5] & 0xf ];
-				if ( src[ 5] >>  4 ) dst[5] = color [ src[ 5] >>  4 ];
-				if ( src[ 7] & 0xf ) dst[6] = color [ src[ 7] & 0xf ];
-				if ( src[ 7] >>  4 ) dst[7] = color [ src[ 7] >>  4 ];
-			}
-
-	} else {
-		if ( flipx )
-			for(int i=0; i<8; i++, dst+= cps3_gfx_width, src += 8) {
-				if ( src[ 1] & 0xf ) dst[7] = color [ src[ 1] & 0xf ];
-				if ( src[ 1] >>  4 ) dst[6] = color [ src[ 1] >>  4 ];
-				if ( src[ 3] & 0xf ) dst[5] = color [ src[ 3] & 0xf ];
-				if ( src[ 3] >>  4 ) dst[4] = color [ src[ 3] >>  4 ];
-				if ( src[ 5] & 0xf ) dst[3] = color [ src[ 5] & 0xf ];
-				if ( src[ 5] >>  4 ) dst[2] = color [ src[ 5] >>  4 ];
-				if ( src[ 7] & 0xf ) dst[1] = color [ src[ 7] & 0xf ];
-				if ( src[ 7] >>  4 ) dst[0] = color [ src[ 7] >>  4 ];
-			}
-		else
-			for(int i=0; i<8; i++, dst+= cps3_gfx_width, src += 8) {
-				if ( src[ 1 ] & 0xf ) dst[0] = color [ src[ 1 ] & 0xf ];
-				if ( src[ 1 ] >>  4 ) dst[1] = color [ src[ 1 ] >>  4 ];
-				if ( src[ 3 ] & 0xf ) dst[2] = color [ src[ 3 ] & 0xf ];
-				if ( src[ 3 ] >>  4 ) dst[3] = color [ src[ 3 ] >>  4 ];
-				if ( src[ 5 ] & 0xf ) dst[4] = color [ src[ 5 ] & 0xf ];
-				if ( src[ 5 ] >>  4 ) dst[5] = color [ src[ 5 ] >>  4 ];
-				if ( src[ 7 ] & 0xf ) dst[6] = color [ src[ 7 ] & 0xf ];
-				if ( src[ 7 ] >>  4 ) dst[7] = color [ src[ 7 ] >>  4 ];
-			}
-	}
-
+#define CRAM_PIXEL(x)	((x) ^ 3)
 #endif
-	
+
+// Tiles the chip can fetch per line. Each tilemap uses one more slot than its width in tiles
+#define LINE_TILES		159
+// Records the internal sprite list can hold
+#define LIST_RECORDS	1023
+
+static INT32 line_sprites[224];	// line seen by the sprites, for each line of the screen (whole screen zoom)
+static INT32 line_tilemaps[224];	// same for the tilemaps
+static INT32 line_tiles[224];		// tiles fetched so far on each line of the screen
+static INT32 screen_zoomed;
+
+// Width on screen of one column of tiles : the counter is 5 bits wide, 0 meaning 32,
+// and a column of 64 pixels or more is drawn as one of 32 without its last pixel
+static inline INT32 cps3_column_width(INT32 column, INT32 columns, INT32 width, INT32 &scale)
+{
+	INT32 size = ((column + 1) * width) / columns - (column * width) / columns;
+
+	if (size >= 64) {
+		scale = 32;
+		return 31;
+	}
+	scale = ((size - 1) & 31) + 1;
+	return scale;
 }
 
-static void cps3_drawgfxzoom_1(UINT32 code, UINT32 pal, INT32 flipx, INT32 flipy, INT32 x, INT32 y, INT32 drawline)
+static inline INT32 cps3_blank_line(const UINT8 *source)
 {
-	UINT32 * dst = RamScreen;
-	UINT8 * src = (UINT8 *) RamCRam;
-	dst += (drawline * 1024 + x);
-
-#if BE_GFX_CRAM
-
-	if ( flipy ) {
-		src += code * 256 + 16 * (15 - (drawline - y));
-		if ( flipx ) {
-			if ( src[ 0] ) dst[15] = src[ 0] | pal;
-			if ( src[ 1] ) dst[14] = src[ 1] | pal;
-			if ( src[ 2] ) dst[13] = src[ 2] | pal;
-			if ( src[ 3] ) dst[12] = src[ 3] | pal;
-			if ( src[ 4] ) dst[11] = src[ 4] | pal;
-			if ( src[ 5] ) dst[10] = src[ 5] | pal;
-			if ( src[ 6] ) dst[ 9] = src[ 6] | pal;
-			if ( src[ 7] ) dst[ 8] = src[ 7] | pal;
-			if ( src[ 8] ) dst[ 7] = src[ 8] | pal;
-			if ( src[ 9] ) dst[ 6] = src[ 9] | pal;
-			if ( src[10] ) dst[ 5] = src[10] | pal;
-			if ( src[11] ) dst[ 4] = src[11] | pal;
-			if ( src[12] ) dst[ 3] = src[12] | pal;
-			if ( src[13] ) dst[ 2] = src[13] | pal;
-			if ( src[14] ) dst[ 1] = src[14] | pal;
-			if ( src[15] ) dst[ 0] = src[15] | pal;
-		} else {
-			if ( src[ 0] ) dst[ 0] = src[ 0] | pal;
-			if ( src[ 1] ) dst[ 1] = src[ 1] | pal;
-			if ( src[ 2] ) dst[ 2] = src[ 2] | pal;
-			if ( src[ 3] ) dst[ 3] = src[ 3] | pal;
-			if ( src[ 4] ) dst[ 4] = src[ 4] | pal;
-			if ( src[ 5] ) dst[ 5] = src[ 5] | pal;
-			if ( src[ 6] ) dst[ 6] = src[ 6] | pal;
-			if ( src[ 7] ) dst[ 7] = src[ 7] | pal;
-			if ( src[ 8] ) dst[ 8] = src[ 8] | pal;
-			if ( src[ 9] ) dst[ 9] = src[ 9] | pal;
-			if ( src[10] ) dst[10] = src[10] | pal;
-			if ( src[11] ) dst[11] = src[11] | pal;
-			if ( src[12] ) dst[12] = src[12] | pal;
-			if ( src[13] ) dst[13] = src[13] | pal;
-			if ( src[14] ) dst[14] = src[14] | pal;
-			if ( src[15] ) dst[15] = src[15] | pal;
-		}
-	} else {
-		src += code * 256 + 16 * (drawline - y);
-		if ( flipx ) {
-			if ( src[ 0] ) dst[15] = src[ 0] | pal;
-			if ( src[ 1] ) dst[14] = src[ 1] | pal;
-			if ( src[ 2] ) dst[13] = src[ 2] | pal;
-			if ( src[ 3] ) dst[12] = src[ 3] | pal;
-			if ( src[ 4] ) dst[11] = src[ 4] | pal;
-			if ( src[ 5] ) dst[10] = src[ 5] | pal;
-			if ( src[ 6] ) dst[ 9] = src[ 6] | pal;
-			if ( src[ 7] ) dst[ 8] = src[ 7] | pal;
-			if ( src[ 8] ) dst[ 7] = src[ 8] | pal;
-			if ( src[ 9] ) dst[ 6] = src[ 9] | pal;
-			if ( src[10] ) dst[ 5] = src[10] | pal;
-			if ( src[11] ) dst[ 4] = src[11] | pal;
-			if ( src[12] ) dst[ 3] = src[12] | pal;
-			if ( src[13] ) dst[ 2] = src[13] | pal;
-			if ( src[14] ) dst[ 1] = src[14] | pal;
-			if ( src[15] ) dst[ 0] = src[15] | pal;
-		} else {
-			if ( src[ 0] ) dst[ 0] = src[ 0] | pal;
-			if ( src[ 1] ) dst[ 1] = src[ 1] | pal;
-			if ( src[ 2] ) dst[ 2] = src[ 2] | pal;
-			if ( src[ 3] ) dst[ 3] = src[ 3] | pal;
-			if ( src[ 4] ) dst[ 4] = src[ 4] | pal;
-			if ( src[ 5] ) dst[ 5] = src[ 5] | pal;
-			if ( src[ 6] ) dst[ 6] = src[ 6] | pal;
-			if ( src[ 7] ) dst[ 7] = src[ 7] | pal;
-			if ( src[ 8] ) dst[ 8] = src[ 8] | pal;
-			if ( src[ 9] ) dst[ 9] = src[ 9] | pal;
-			if ( src[10] ) dst[10] = src[10] | pal;
-			if ( src[11] ) dst[11] = src[11] | pal;
-			if ( src[12] ) dst[12] = src[12] | pal;
-			if ( src[13] ) dst[13] = src[13] | pal;
-			if ( src[14] ) dst[14] = src[14] | pal;
-			if ( src[15] ) dst[15] = src[15] | pal;
-		}
-	}
-	
-#else
-
-	if ( flipy ) {
-		src += code * 256 + 16 * (15 - (drawline - y));
-		if ( flipx ) {
-			if ( src[ 3] ) dst[15] = src[ 3] | pal;
-			if ( src[ 2] ) dst[14] = src[ 2] | pal;
-			if ( src[ 1] ) dst[13] = src[ 1] | pal;
-			if ( src[ 0] ) dst[12] = src[ 0] | pal;
-			if ( src[ 7] ) dst[11] = src[ 7] | pal;
-			if ( src[ 6] ) dst[10] = src[ 6] | pal;
-			if ( src[ 5] ) dst[ 9] = src[ 5] | pal;
-			if ( src[ 4] ) dst[ 8] = src[ 4] | pal;
-			if ( src[11] ) dst[ 7] = src[11] | pal;
-			if ( src[10] ) dst[ 6] = src[10] | pal;
-			if ( src[ 9] ) dst[ 5] = src[ 9] | pal;
-			if ( src[ 8] ) dst[ 4] = src[ 8] | pal;
-			if ( src[15] ) dst[ 3] = src[15] | pal;
-			if ( src[14] ) dst[ 2] = src[14] | pal;
-			if ( src[13] ) dst[ 1] = src[13] | pal;
-			if ( src[12] ) dst[ 0] = src[12] | pal;
-		} else {
-			if ( src[ 3] ) dst[ 0] = src[ 3] | pal;
-			if ( src[ 2] ) dst[ 1] = src[ 2] | pal;
-			if ( src[ 1] ) dst[ 2] = src[ 1] | pal;
-			if ( src[ 0] ) dst[ 3] = src[ 0] | pal;
-			if ( src[ 7] ) dst[ 4] = src[ 7] | pal;
-			if ( src[ 6] ) dst[ 5] = src[ 6] | pal;
-			if ( src[ 5] ) dst[ 6] = src[ 5] | pal;
-			if ( src[ 4] ) dst[ 7] = src[ 4] | pal;
-			if ( src[11] ) dst[ 8] = src[11] | pal;
-			if ( src[10] ) dst[ 9] = src[10] | pal;
-			if ( src[ 9] ) dst[10] = src[ 9] | pal;
-			if ( src[ 8] ) dst[11] = src[ 8] | pal;
-			if ( src[15] ) dst[12] = src[15] | pal;
-			if ( src[14] ) dst[13] = src[14] | pal;
-			if ( src[13] ) dst[14] = src[13] | pal;
-			if ( src[12] ) dst[15] = src[12] | pal;
-		}
-	} else {
-		src += code * 256 + 16 * (drawline - y);
-		if ( flipx ) {
-			if ( src[ 3] ) dst[15] = src[ 3] | pal;
-			if ( src[ 2] ) dst[14] = src[ 2] | pal;
-			if ( src[ 1] ) dst[13] = src[ 1] | pal;
-			if ( src[ 0] ) dst[12] = src[ 0] | pal;
-			if ( src[ 7] ) dst[11] = src[ 7] | pal;
-			if ( src[ 6] ) dst[10] = src[ 6] | pal;
-			if ( src[ 5] ) dst[ 9] = src[ 5] | pal;
-			if ( src[ 4] ) dst[ 8] = src[ 4] | pal;
-			if ( src[11] ) dst[ 7] = src[11] | pal;
-			if ( src[10] ) dst[ 6] = src[10] | pal;
-			if ( src[ 9] ) dst[ 5] = src[ 9] | pal;
-			if ( src[ 8] ) dst[ 4] = src[ 8] | pal;
-			if ( src[15] ) dst[ 3] = src[15] | pal;
-			if ( src[14] ) dst[ 2] = src[14] | pal;
-			if ( src[13] ) dst[ 1] = src[13] | pal;
-			if ( src[12] ) dst[ 0] = src[12] | pal;
-		} else {
-			if ( src[ 3] ) dst[ 0] = src[ 3] | pal;
-			if ( src[ 2] ) dst[ 1] = src[ 2] | pal;
-			if ( src[ 1] ) dst[ 2] = src[ 1] | pal;
-			if ( src[ 0] ) dst[ 3] = src[ 0] | pal;
-			if ( src[ 7] ) dst[ 4] = src[ 7] | pal;
-			if ( src[ 6] ) dst[ 5] = src[ 6] | pal;
-			if ( src[ 5] ) dst[ 6] = src[ 5] | pal;
-			if ( src[ 4] ) dst[ 7] = src[ 4] | pal;
-			if ( src[11] ) dst[ 8] = src[11] | pal;
-			if ( src[10] ) dst[ 9] = src[10] | pal;
-			if ( src[ 9] ) dst[10] = src[ 9] | pal;
-			if ( src[ 8] ) dst[11] = src[ 8] | pal;
-			if ( src[15] ) dst[12] = src[15] | pal;
-			if ( src[14] ) dst[13] = src[14] | pal;
-			if ( src[13] ) dst[14] = src[13] | pal;
-			if ( src[12] ) dst[15] = src[12] | pal;
-		}
-	}
-
-#endif
+	const UINT32 *p = (const UINT32 *)source;
+	return (p[0] | p[1] | p[2] | p[3]) == 0;
 }
 
-enum
+static void cps3_draw_sprite(UINT32 tileno, INT32 columns, INT32 rows, UINT32 pal, INT32 bpp6, INT32 blend, INT32 flipx, INT32 flipy, INT32 sx, INT32 sy, INT32 width, INT32 height)
 {
-	CPS3_TRANSPARENCY_PEN_INDEX,
-	CPS3_TRANSPARENCY_PEN_INDEX_BLEND
-};
+	INT32 first = 0, last = 224;
+	if (!screen_zoomed) {
+		if (sy > 0) first = sy;
+		if (sy + height < 224) last = sy + height;
+	}
 
-static void cps3_drawgfxzoom_2(UINT32 code, UINT32 pal, INT32 flipx, INT32 flipy, INT32 sx, INT32 sy, INT32 scalex, INT32 scaley, INT32 alpha, INT32 transparency)
+	INT32 column_x[8], column_size[8], column_scale[8];
+	for (INT32 i = 0, x = sx; i < columns; i++) {
+		column_x[i] = x;
+		column_size[i] = cps3_column_width(i, columns, width, column_scale[i]);
+		x += column_size[i];
+	}
+
+	pal <<= bpp6 ? 6 : 8;
+	UINT32 mask = bpp6 ? 0x3f : 0xff;
+	INT32 mirror = flipx ? 15 : 0;
+
+	for (INT32 line = first; line < last; line++) {
+		INT32 y = line_sprites[line] - sy;
+		if (y < 0 || y >= height) continue;
+
+		INT32 visible = LINE_TILES - line_tiles[line];
+		line_tiles[line] += columns;
+		if (visible > columns) visible = columns;
+
+		if (height != rows * 16) y = (rows * 8 * (y * 2 + 1)) / height;
+		if (flipy) y = rows * 16 - 1 - y;
+
+		UINT8 *base = (UINT8 *)RamCRam + ((y & 15) << 4);
+
+		for (INT32 i = 0; i < visible; i++) {
+			INT32 size = column_size[i];
+			if (column_x[i] > cps3_gfx_max_x || column_x[i] + size <= 0) continue;
+
+			INT32 column = flipx ? columns - 1 - i : i;
+			UINT8 *source = base + (((tileno + (y >> 4) + column * rows) & 0x7fff) << 8);
+			if (cps3_blank_line(source)) continue;
+
+			UINT32 *dest = RamScreen + line * 1024 + column_x[i];
+
+			// blending replaces the upper bits of the color index, and doesn't show over the backdrop
+#define DRAW_PIXELS(count, pixel)																					\
+			if (!blend) {																							\
+				for (INT32 x = 0; x < count; x++) {																	\
+					UINT32 c = source[CRAM_PIXEL((pixel) ^ mirror)] & mask;											\
+					if (c) dest[x] = pal | c;																		\
+				}																									\
+			} else if (bpp6) {																						\
+				for (INT32 x = 0; x < count; x++) {																	\
+					UINT32 c = source[CRAM_PIXEL((pixel) ^ mirror)] & 0xf;											\
+					if (c && dest[x]) dest[x] = (dest[x] & 0x1fff) | (c << 13);										\
+				}																									\
+			} else {																								\
+				for (INT32 x = 0; x < count; x++) {																	\
+					UINT32 c = source[CRAM_PIXEL((pixel) ^ mirror)];												\
+					if (c && dest[x]) dest[x] = (dest[x] & 0x7fff) | ((c & 1) << 15) | ((pal & 0x100) << 8);		\
+				}																									\
+			}
+
+			if (size == 16) {
+				DRAW_PIXELS(16, x)
+			} else {
+				INT32 scale = column_scale[i];
+				DRAW_PIXELS(size, (x * 16 + 8) / scale)
+			}
+#undef DRAW_PIXELS
+		}
+	}
+}
+
+static void cps3_draw_tilemap_line(INT32 line, UINT32 *regs)
 {
-	if (!scalex || !scaley) return;
+	UINT32 control = regs[1];
+	if (~control & 0x8000) return;
 
-	UINT8 * source_base = (UINT8 *) RamCRam + code * 256;
-	
-	INT32 sprite_screen_height = (scaley * 16 + 0x8000) >> 16;
-	INT32 sprite_screen_width  = (scalex * 16 + 0x8000) >> 16;
-	if (sprite_screen_width && sprite_screen_height) {
-		// compute sprite increment per screen pixel
-		INT32 dx = (16 << 16) / sprite_screen_width;
-		INT32 dy = (16 << 16) / sprite_screen_height;
+	INT32 columns = ((control >> 16) & 0x3ff) + 1;
+	INT32 visible = LINE_TILES - line_tiles[line];
+	line_tiles[line] += columns + 1;
 
-		INT32 ex = sx + sprite_screen_width;
-		INT32 ey = sy + sprite_screen_height;
+	INT32 scrollx = regs[0] >> 16;
+	INT32 y = (line_tilemaps[line] + 4 + (regs[0] & 0xffff)) & 0x3ff;
+	UINT32 table = 0;
 
-		INT32 x_index_base;
-		INT32 y_index;
+	if (control & 0x6000) table = RamSpr[((regs[2] & 0x7f000000) >> 14) + ((y + 16) & 0x3ff)];
+	if (control & 0x4000) { // test case: sfiii Ryu's stage 2nd round floor
+		INT32 linescroll = (table >> 16) & 0x3ff;
+		scrollx += (control & 0x1000) ? -linescroll : linescroll;
+	}
 
-		if( flipx )	{
-			x_index_base = (sprite_screen_width - 1) * dx;
-			dx = -dx;
-		} else
-			x_index_base = 0;
+	INT32 zoomed = control & 0x2000;
+	if (!zoomed) {
+		// the registers can ask for less columns than there is on screen
+		if (visible > (cps3_gfx_max_x / 16) + 2) visible = (cps3_gfx_max_x / 16) + 2;
+	} else if (visible > columns) visible = columns;
 
-		if( flipy )	{
-			y_index = (sprite_screen_height - 1) * dy;
-			dy = -dy;
-		} else 
-			y_index = 0;
+	UINT32 *map = RamSpr + ((regs[2] & 0x007f0000) >> 6) + (((y >> 4) + 1) & 63) * 64;
+	UINT32 *dest = RamScreen + line * 1024;
+	INT32 x = -(scrollx & 15);
 
-		{
-			if( sx < 0)
-			{ /* clip left */
-				INT32 pixels = 0-sx;
-				sx += pixels;
-				x_index_base += pixels*dx;
+	for (INT32 i = 0; i < visible && x <= cps3_gfx_max_x; i++) {
+		UINT32 dat = map[(i + (scrollx >> 4)) & 63];
+		INT32 bpp6 = dat & 0x0200;
+		INT32 flipx = (dat & 0x1000) ? 15 : 0;
+		INT32 flipy = (dat & 0x0800) ? 15 : 0;
+		UINT32 pal = (dat & 0x1ff) << (bpp6 ? 6 : 8);
+		UINT8 mask = bpp6 ? 0x3f : 0xff;
+		UINT8 *source = (UINT8 *)RamCRam + ((dat >> 17) << 8) + (((y & 15) ^ flipy) << 4);
+
+		if (!zoomed) {
+			if (!cps3_blank_line(source)) for (INT32 j = 0; j < 16; j++) {
+				UINT8 c = source[CRAM_PIXEL(j ^ flipx)] & mask;
+				if (c) dest[x + j] = pal | c;
 			}
-			if( sy < 0 )
-			{ /* clip top */
-				INT32 pixels = 0-sy;
-				sy += pixels;
-				y_index += pixels*dy;
-			}
-			if( ex > cps3_gfx_max_x+1 )
-			{ /* clip right */
-				INT32 pixels = ex-cps3_gfx_max_x-1;
-				ex -= pixels;
-			}
-			if( ey > cps3_gfx_max_y+1 )
-			{ /* clip bottom */
-				INT32 pixels = ey-cps3_gfx_max_y-1;
-				ey -= pixels;
+			x += 16;
+		} else {
+			INT32 scale;
+			INT32 size = cps3_column_width(i, columns, (table & 0xffff) + 1, scale);
+			for (INT32 j = 0; j < size; j++, x++) {
+				if (x < 0 || x > cps3_gfx_max_x) continue;
+				UINT8 c = source[CRAM_PIXEL(((j * 16 + 8) / scale) ^ flipx)] & mask;
+				if (c) dest[x] = pal | c;
 			}
 		}
+	}
+}
 
-		if( ex > sx ) {
-			switch( transparency ) {
-			case CPS3_TRANSPARENCY_PEN_INDEX:
-				for( INT32 y=sy; y<ey; y++ ) {
-					UINT8 * source = source_base + (y_index>>16) * 16;
-					UINT32 * dest = RamScreen + y * 512 * 2;
-					INT32 x_index = x_index_base;
-					for(INT32 x=sx; x<ex; x++ ) {
-#if BE_GFX_CRAM
-						UINT8 c = source[ (x_index>>16) ];
-#else
-						UINT8 c = source[ (x_index>>16) ^ 3 ];
-#endif
-						if( c )	dest[x] = pal<<alpha | c;
-						x_index += dx;
-					}
-					y_index += dy;
+static void cps3_draw_list()
+{
+	static const INT32 tile_count[4] = { 8, 1, 2, 4 };
+
+	UINT32 *list = (cps3_fake_dip & 1 ? RamSpr : SprList);
+	INT32 records = 0;
+
+	for (INT32 i = 0; i < 0x2000 / 4; i += 4) {
+		if (list[i] & 0x80000000) break;
+
+		UINT32 header = list[i + 2];
+		UINT32 gscroll = RamVRegBuf[(list[i] >> 28) & 7];
+		INT32 length = (list[i] >> 16) & 0x1ff;
+		UINT32 *record = list + ((list[i] & 0x7ff0) << 2);
+
+		for (; length > 0; length--, record += 4) {
+			if (record + 4 > list + 0x80000 / 4 || ++records > LIST_RECORDS) return;
+
+			UINT32 tile = record[0];
+			UINT32 size = record[2];
+			INT32 columns = tile_count[size & 3];
+			INT32 rows = tile_count[(size >> 2) & 3];
+			INT32 width = ((size >> 16) & 0x7f) + 1;
+			INT32 height = ((size >> 24) & 0x7f) + 1;
+
+			if ((size & 3) == 0) {
+				if ((size & 0x0c) == 0 || (~nBurnLayer & 1)) continue;
+
+				INT32 y = -(INT32)((record[1] & 0x3ff) + (gscroll & 0x3ff)) - 19;
+				for (INT32 line = 0; line < 224; line++) {
+					if (((line_sprites[line] - y) & 0x3ff) < height)
+						cps3_draw_tilemap_line(line, RamVReg + 8 + ((size >> 4) & 3) * 4);
 				}
-				break;
-			case CPS3_TRANSPARENCY_PEN_INDEX_BLEND:
-				for( INT32 y=sy; y<ey; y++ ) {
-					UINT8 * source = source_base + (y_index>>16) * 16;
-					UINT32 * dest = RamScreen + y * 512 * 2;
-					INT32 x_index = x_index_base;
-					for(INT32 x=sx; x<ex; x++ ) {
-#if BE_GFX_CRAM
-						UINT8 c = source[ (x_index>>16)];
-#else
-						UINT8 c = source[ (x_index>>16) ^ 3 ];
-#endif
-						if (c) {
-							if (alpha == 6)
-								dest[x] |= (c & 0xf) << 13;
-							else
-								dest[x] |= ((c & 1) << 15) | ((pal & 0x1) << 16);
-						}
-						x_index += dx;
-					}
-					y_index += dy;
-				}
-				break;
+				continue;
 			}
+
+			if (~nSpriteEnable & 1) continue;
+
+			INT32 x = ((list[i + 1] + record[1] + gscroll) >> 16) & 0x3ff;
+			INT32 y = -(INT32)((list[i + 1] & 0x3ff) + (record[1] & 0x3ff) + (gscroll & 0x3ff)) - 19;
+
+			// the position is either the one of the corner or the one of the center
+			if (size & 0x0100) x -= (width - 1) / 2;
+			if (size & 0x0200) y -= (height - 1) / 2;
+
+			x &= 0x3ff;
+			y &= 0x3ff;
+			if (x & 0x200) x -= 0x400;
+			if (y & 0x200) y -= 0x400;
+
+			if (rows == 1) height = ((height - 1) & 31) + 1;
+
+			cps3_draw_sprite((tile >> 17) & ~(columns * rows - 1), columns, rows,
+				((header & 0x20000000) ? (header >> 16) : tile) & 0x1ff,
+				((header & 0x40000000) ? (header >> 16) : tile) & 0x200,
+				(header & 0x04000000) | (tile & 0x0400),
+				((header >> 28) ^ (tile >> 12)) & 1, ((header >> 27) ^ (tile >> 11)) & 1,
+				x, y, width, height);
 		}
 	}
 }
 
-static void cps3_draw_tilemapsprite_line(INT32 drawline, UINT32 * regs )
+static void cps3_draw_text()
 {
-	INT32 scrolly =  ((regs[0]&0x0000ffff)>>0)+4;
-	INT32 line = drawline + scrolly;
-	line &= 0x3ff;
+	// bank select? (sfiii2 intro)
+	UINT32 *map = RamSS + ((ss_bank_base & 0x01000000) ? 0x0000 : 0x0800);
 
-	if (!(regs[1]&0x00008000)) return;
+	for (INT32 line = 0; line < 224; line++) {
+		// 'combo meter' in JoJo games uses rowscroll
+		INT32 scroll = (RamSS[((line - 1) & 0x1ff) + 0x4000 / 4] >> 16) & 0x1ff;
+		UINT16 *dest = (UINT16 *)pBurnDraw + line * cps3_gfx_width;
+		UINT32 blank = ~0;	// last tile found empty on this line, most of the layer uses the same one
 
-	{
-		UINT32 mapbase =  (regs[2]&0x007f0000)>>16;
-		UINT32 linebase=  (regs[2]&0x7f000000)>>24;
-		INT32 linescroll_enable = (regs[1]&0x00004000);
+		for (INT32 x = -(scroll & 7), column = scroll >> 3; x < cps3_gfx_width; x += 8, column++) {
+			UINT32 dat = map[(line / 8) * 64 + (column & 63)];
+			if ((dat & 0x01ff0040) == blank) continue;
 
-		INT32 scrollx;
-		INT32 tileline = (line/16)+1;
-		INT32 tilesubline = line % 16;
+			INT32 flipx = (dat & 0x0080) ? 7 : 0;
+			INT32 flipy = (dat & 0x0040) ? 7 : 0;
+			UINT32 *source = RamSS + (0x200 + ((dat >> 16) & 0x1ff)) * 16 + ((line & 7) ^ flipy) * 2;
 
-		mapbase = mapbase << 10;
-		linebase = linebase << 10;
+			// only the odd bytes exist, each one holds 2 pixels
+			UINT32 pixels = ((source[0] & 0x00ff0000) << 8) | ((source[0] & 0x000000ff) << 16) | ((source[1] & 0x00ff0000) >> 8) | (source[1] & 0x000000ff);
+			if (pixels == 0) {
+				blank = dat & 0x01ff0040;
+				continue;
+			}
 
-		if (!linescroll_enable)	{
-			scrollx =  (regs[0]&0xffff0000)>>16;
-		} else {
-			scrollx =  (regs[0]&0xffff0000)>>16;
-			scrollx+= (RamSpr[linebase+((line+16)&0x3ff)]>>16)&0x3ff; // test case: sfiii Ryu's stage 2nd round floor
-		}
+			UINT16 *color = Cps3CurPal + ((((dat & 0x3f) >> 1) + (ss_pal_base << 5)) << 4);
 
-		if (drawline>cps3_gfx_max_y+4) return;
-
-		for (INT32 x=0;x<(cps3_gfx_max_x/16)+2;x++) {
-
-			UINT32 dat;
-			INT32 tileno;
-			INT32 colour;
-			INT32 bpp;
-			INT32 xflip,yflip;
-
-			dat = RamSpr[mapbase+((tileline&63)*64)+((x+scrollx/16)&63)];
-			tileno = (dat & 0xfffe0000)>>17;
-			colour = (dat & 0x000001ff)>>0;
-			bpp =    (dat & 0x00000200)>>9;
-			yflip  = (dat & 0x00000800)>>11;
-			xflip  = (dat & 0x00001000)>>12;
-
-			if (!bpp) colour <<= 8;
-			else colour <<= 6;
-
-			cps3_drawgfxzoom_1(tileno,colour,xflip,yflip,(x*16)-scrollx%16,drawline-tilesubline, drawline);
+			for (INT32 i = 0; i < 8; i++) {
+				if (x + i < 0 || x + i >= cps3_gfx_width) continue;
+				INT32 c = (pixels >> (((i ^ flipx) ^ 6) << 2)) & 0xf;
+				if (c) dest[x + i] = color[c];
+			}
 		}
 	}
 }
 
 INT32 DrvCps3Draw()
 {
-	UINT32 fullscreenzoom = RamVReg[ 6 * 4 + 3 ] & 0xff;
+	UINT32 zoomx = RamVReg[ 6 * 4 + 3 ] & 0xff;
+	UINT32 zoomy = RamVReg[ 7 * 4 + 3 ] & 0xff;
 	UINT32 fullscreenzoomwidecheck = RamVReg[6 * 4 + 1];
 
 	BurnDrvGetVisibleSize(&cps3_gfx_width, &cps3_gfx_height);
@@ -1825,234 +1726,203 @@ INT32 DrvCps3Draw()
 		}
 	}
 	
-	if (fullscreenzoom > 0x80) fullscreenzoom = 0x80;
-	UINT32 fsz = (fullscreenzoom << (16 - 6));
-	
-	cps3_gfx_max_x = ((cps3_gfx_width * fsz)  >> 16) - 1;	// 384 ( 496 for SFIII2 Only)
-	cps3_gfx_max_y = ((cps3_gfx_height * fsz) >> 16) - 1;	// 224
+	if (zoomx > 0x80) zoomx = 0x80;
+	if (zoomy > 0x80) zoomy = 0x80;
+
+	cps3_gfx_max_x = ((cps3_gfx_width * zoomx) >> 6) - 1;	// 384 ( 496 for SFIII2 Only)
+	if (cps3_gfx_max_x < 0) cps3_gfx_max_x = 0;
+	screen_zoomed = (zoomy != 0x40);
+
+	// The lines are counted from the top of the back porch, not from the first visible one
+	for (INT32 line = 0; line < 224; line++) {
+		line_sprites[line] = (((line + 19) * zoomy) >> 6) - 19;
+		line_tilemaps[line] = (((line + 20) * zoomy) >> 6) - 20;
+		line_tiles[line] = 0;
+	}
 
 	if (nBurnLayer & 1)
 	{
-		UINT32 * pscr = RamScreen;
-		INT32 clrsz = (cps3_gfx_max_x + 1) * sizeof(INT32);
-		for(INT32 yy = 0; yy<=cps3_gfx_max_y; yy++, pscr += 512*2)
-			memset(pscr, 0, clrsz);
+		for (INT32 line = 0; line < 224; line++)
+			memset(RamScreen + line * 1024, 0, (cps3_gfx_max_x + 1) * sizeof(INT32));
 	}
 	else
 	{
 		Cps3CurPal[0x20000] = BurnHighCol(0xff, 0x00, 0xff, 0);
 
-		INT32 i;
-		for (i = 0; i < 1024 * 448; i++) {
+		for (INT32 i = 0; i < 1024 * 224; i++) {
 			RamScreen[i] = 0x20000;
 		}
 	}
 
-	UINT32 *SprSrc = (cps3_fake_dip & 1 ? RamSpr : SprList);
+	cps3_draw_list();
 
-	// Draw Sprites
-	{
-		for (INT32 i=0x00000/4;i<0x2000/4;i+=4) {
-
-			if (SprSrc[i+0]&0x80000000) break;
-
-			INT32 gscroll		= (SprSrc[i+0]&0x70000000)>>28;
-			INT32 length		= (SprSrc[i+0]&0x01ff0000)>>14; // how many entries in the sprite table
-			UINT32 start		= (SprSrc[i+0]&0x00007ff0)>>4;
-
-			INT32 xpos			= (SprSrc[i+1]&0x03ff0000)>>16;
-			INT32 ypos			= (SprSrc[i+1]&0x000003ff)>>0;
-
-			INT32 whichbpp		= (SprSrc[i+2]&0x40000000)>>30; // not 100% sure if this is right, jojo title / characters
-			INT32 whichpal		= (SprSrc[i+2]&0x20000000)>>29;
-			INT32 global_xflip	= (SprSrc[i+2]&0x10000000)>>28;
-			INT32 global_yflip	= (SprSrc[i+2]&0x08000000)>>27;
-			INT32 global_alpha	= (SprSrc[i+2]&0x04000000)>>26; // alpha / shadow? set on sfiii2 shadows, and big black image in jojo intro
-			INT32 global_bpp	= (SprSrc[i+2]&0x02000000)>>25;
-			INT32 global_pal	= (SprSrc[i+2]&0x01ff0000)>>16;
-
-			INT32 gscrollx		= (RamVRegBuf[gscroll]&0x03ff0000)>>16;
-			INT32 gscrolly		= (RamVRegBuf[gscroll]&0x000003ff)>>0;
-			
-			start = (start * 0x100) >> 2;
-		
-			for (INT32 j=0; j<length; j+=4) {
-				
-				UINT32 value1 = (SprSrc[start+j+0]);
-				UINT32 value2 = (SprSrc[start+j+1]);
-				UINT32 value3 = (SprSrc[start+j+2]);
-
-				INT32 tilestable[4] = { 8,1,2,4 };
-
-				UINT32 tileno = (value1&0xfffe0000)>>17;
-				INT32 flipx = (value1 & 0x00001000)>>12;
-				INT32 flipy = (value1 & 0x00000800)>>11;
-				INT32 alpha = (value1 & 0x00000400)>>10; //? this one is used for alpha effects on warzard
-				INT32 bpp =   (value1 & 0x00000200)>>9;
-				INT32 pal =   (value1 & 0x000001ff);
-
-				INT32 count;
-				INT32 xpos2 = (value2 & 0x03ff0000)>>16;
-				INT32 ypos2 = (value2 & 0x000003ff)>>0;
-
-				INT32 ysizedraw2 = ((value3 & 0x7f000000)>>24) + 1;
-				INT32 xsizedraw2 = ((value3 & 0x007f0000)>>16) + 1;
-				INT32 xx,yy;
-
-				INT32 ysize2 = ((value3 & 0x0000000c)>>2);
-				INT32 xsize2 = ((value3 & 0x00000003)>>0);
-				UINT32 xinc,yinc;
-
-				if (ysize2==0) continue;
-
-				if (xsize2==0)
-				{
-					if (nBurnLayer & 1)
-					{
-						INT32 tilemapnum = ((value3 & 0x00000030)>>4);
-						UINT32 * regs = RamVReg + 8 + tilemapnum * 4;
-
-						for (yy = 0; yy <= ysizedraw2; yy++)
-						{
-							INT32 cury_pos = ypos2 + gscrolly - yy;
-							cury_pos = ~cury_pos;
-							cury_pos -= 18;
-							cury_pos &= 0x3ff;
-
-							if (cury_pos >= 0 && cury_pos <= cps3_gfx_max_y+1)
-								cps3_draw_tilemapsprite_line(cury_pos, regs);
-						}
-					}
-				} else {
-					if (~nSpriteEnable & 1) continue;
-
-					ysize2 = tilestable[ysize2];
-					xsize2 = tilestable[xsize2];
-
-					xinc = ((xsizedraw2)<<16) / ((xsize2));
-					yinc = ((ysizedraw2)<<16) / ((ysize2));
-
-					UINT32 xscale = xinc / 16;
-					UINT32 yscale = yinc / 16;
-
-					/* Let's approximate to the nearest greater integer value
-					 to avoid holes in between tiles */
-					if (xscale & 0xffff)    xscale += (1<<16) / 16;
-					if (yscale & 0xffff)    yscale += (1<<16) / 16;
-
-					xsize2-=1;
-					ysize2-=1;
-
-					flipx ^= global_xflip;
-					flipy ^= global_yflip;
-
-					if (!flipx) xpos2 += (xsizedraw2 / 2);
-					else xpos2 -= (xsizedraw2 / 2);
-
-					ypos2 += (ysizedraw2 / 2);
-
-					if (!flipx) xpos2 -= ((xsize2 + 1) * xinc) >> 16;
-					else  xpos2 += (xsize2 * xinc) >> 16;
-
-					if (flipy) ypos2 -= (ysize2 * yinc) >> 16;
-
-					/* use the palette value from the main list or the sublists? */
-					INT32 actualpal = whichpal ? global_pal : pal;
-
-					/* use the bpp value from the main list or the sublists? */
-					INT32 color_granularity = ((whichbpp ? global_bpp : bpp) ? 6 : 8);
-
-					INT32 trans = (global_alpha || alpha) ? CPS3_TRANSPARENCY_PEN_INDEX_BLEND : CPS3_TRANSPARENCY_PEN_INDEX;
-
-					{
-						count = 0;
-						for (xx=0;xx<xsize2+1;xx++) {
-							INT32 current_xpos;
-
-							if (!flipx) current_xpos = (xpos + xpos2 + ((xx * xinc) >> 16));
-							else current_xpos = (xpos + xpos2 - ((xx * xinc) >> 16));
-
-							current_xpos += gscrollx;
-							current_xpos += 1;
-							current_xpos &=0x3ff;
-							if (current_xpos&0x200) current_xpos-=0x400;
-
-							for (yy=0;yy<ysize2+1;yy++) {
-								INT32 current_ypos;
-
-								if (flipy) current_ypos = (ypos + ypos2 + ((yy * yinc) >> 16));
-								else current_ypos = (ypos + ypos2 - ((yy * yinc) >> 16));
-
-								current_ypos += gscrolly;
-								current_ypos = 0x3ff-current_ypos;
-								current_ypos -= 17;
-								current_ypos &=0x3ff;
-
-								if (current_ypos&0x200) current_ypos-=0x400;
-
-								{
-									cps3_drawgfxzoom_2(tileno+count,actualpal,flipx,flipy,current_xpos,current_ypos,xscale,yscale, color_granularity, trans);
-									count++;
-								}
-							}
-						}
-					}
-				}
-			}
+	UINT16 *dest = (UINT16 *)pBurnDraw;
+	for (INT32 line = 0; line < 224; line++) {
+		UINT32 *source = RamScreen + line * 1024;
+		if (zoomx == 0x40) {
+			for (INT32 x = 0; x < cps3_gfx_width; x++) *dest++ = Cps3CurPal[source[x]];
+		} else {
+			for (INT32 x = 0; x < cps3_gfx_width; x++) *dest++ = Cps3CurPal[source[(x * zoomx) >> 6]];
 		}
 	}
-	
-	{
-		UINT32 srcx, srcy = 0;
-		UINT32 * srcbitmap;
-		UINT16 * dstbitmap = (UINT16 * )pBurnDraw;
 
-		for (INT32 rendery=0; rendery<224; rendery++) {
-			srcbitmap = RamScreen + (srcy >> 16) * 1024;
-			srcx=0;
-			for (INT32 renderx=0; renderx<cps3_gfx_width; renderx++, dstbitmap ++) {
-				*dstbitmap = Cps3CurPal[ srcbitmap[srcx>>16] ];
-				srcx += fsz;
-			}
-			srcy += fsz;
-		}
-	}
-	
-	if (nBurnLayer & 2)
-	{
-		// bank select? (sfiii2 intro)
-		INT32 bank = (ss_bank_base & 0x01000000) ? 0x0000 : 0x0800;
+	if (nBurnLayer & 2) cps3_draw_text();
 
-		INT32 prev_rowscroll = 0;
-
-		for (INT32 line = 0; line < 224; line++) {
-			INT32 y = line / 8;
-			INT32 count = (y * 64) + bank;
-			// 'combo meter' in JoJo games uses rowscroll
-			INT32 rowscroll = RamSS[((line - 1) & 0x1ff) + 0x4000 / 4] >> 16;
-			// if neither rowscroll nor count are varying from previous loop, skipping directly to next loop should be fine
-			if (rowscroll == prev_rowscroll && (y*8 != line)) continue;
-			prev_rowscroll = rowscroll;
-
-			for (INT32 x = 0; x < 64; x++, count++) {
-				UINT32 data = RamSS[count]; // +0x800 = 2nd bank, used on sfiii2 intro..
-				UINT32 tile = (data >> 16) & 0x1ff;
-				INT32 pal = (data & 0x003f) >> 1;
-				INT32 flipx = data & 0x0080;
-				INT32 flipy = data & 0x0040;
-				pal += ss_pal_base << 5;
-
-				if (tile == 0) continue; // ok?
-
-				tile+=0x200;
-
-				INT32 effx = (x*8)-rowscroll;
-				if (effx < -7 || effx > cps3_gfx_width) continue;
-				cps3_drawgfxzoom_0(tile,pal,flipx,flipy,effx,y*8);
-			}
-		}
-	}
 	return 0;
+}
+
+// the games wait for the interrupts in their task scheduler. when no game task can run, its turns are all identical
+// until the next event: whole turns are skipped, so that the interrupts come at the same point of the loop as when
+// every turn is run
+static const struct IdleLoop {
+	UINT32 code;				// identifies the scheduler, cps3_speedup_code_address
+	UINT32 turns;				// address of the pointer to its counter of turns
+	INT32 cycles;				// more than a turn with nothing to do
+	INT32 tasks, size, loader;	// the loader task is always ready
+	INT32 offset;				// first task, from cps3_speedup_ram_address
+	UINT32 states;				// bit mask, states of a waiting task
+} idle_loops[] = {
+	{ 0x06000884, 0x000914, 1200,  8, 0x0040,  5,    0, 0x23 },	// sfiii, sfiii2, sfiii3
+	{ 0x0600065c, 0x000630, 2000,  8, 0x1104,  3,    0, 0x09 },	// jojo, jojoba
+	{ 0x0600194e, 0x001914, 2000, 24, 0x0040, -1, 0xc0, 0x23 },	// redearth
+};
+
+#define IDLE_STEP	1024	// cycles between two checks
+
+static INT32 cps3_tasks_waiting(const IdleLoop *loop)
+{
+	UINT32 addr = (cps3_speedup_ram_address & 0x7ffff) - loop->offset;
+
+	for (INT32 i = 0; i < loop->tasks; i++, addr += loop->size) {
+		// big endian: the byte at addr is the top one of the longword, jojo has longwords
+		UINT32 state = *(UINT32 *)(RamMain + addr);
+		if (loop->size == 0x40) state >>= 24;
+		if (i != loop->loader && (state > 31 || (loop->states & (1 << state)) == 0)) return 0;
+	}
+
+	return 1;
+}
+
+// measures three turns, skips the next ones when they have the same length
+static void cps3_skip_turns(const IdleLoop *loop, INT32 end)
+{
+	UINT32 addr = *(UINT32 *)((cps3_isSpecial ? RomGame : RomGame_D) + loop->turns);
+	if ((addr & 0xfff80003) != 0x02000000) return;
+
+	UINT32 *counter = (UINT32 *)(RamMain + (addr & 0x7ffff));
+	UINT32 last = *counter;
+	INT32 status = dma_status;
+	INT32 start = Sh2TotalCycles();
+	INT32 length = 0;
+
+	for (INT32 turn = 0; turn < 4; ) {
+		Sh2Run(1);
+
+		INT32 now = Sh2TotalCycles();
+		if (now >= end || dma_status != status || now - start > loop->cycles) return;
+		if (*counter == last) continue;
+		if (*counter != last + 1) return;
+
+		if (turn >= 2 && now - start != length) return;
+		length = now - start;
+		start = now;
+		last++;
+		turn++;
+	}
+
+	if (cps3_tasks_waiting(loop)) *counter += Sh2SkipLoop(length, end);
+}
+
+static void cps3_run(INT32 cycles)
+{
+	const IdleLoop *loop = NULL;
+
+	for (UINT32 i = 0; i < sizeof(idle_loops) / sizeof(idle_loops[0]); i++) {
+		if (idle_loops[i].code == cps3_speedup_code_address) loop = &idle_loops[i];
+	}
+
+	if (loop == NULL) {
+		Sh2Run(cycles);
+		return;
+	}
+
+	INT32 end = Sh2TotalCycles() + cycles;
+	INT32 status = dma_status;
+
+	while (dma_status == status) {	// a dma was started: back to the frame loop
+		INT32 step = end - Sh2TotalCycles();
+		if (step <= 0) break;
+
+		INT32 max_step = IDLE_STEP;
+
+		if (step > loop->cycles * 6 && cps3_tasks_waiting(loop)) {
+			cps3_skip_turns(loop, end);
+			step = end - Sh2TotalCycles();
+			if (step <= 0 || dma_status != status) break;
+			max_step = loop->cycles * 2;
+		}
+
+		Sh2Run((step > max_step) ? max_step : step);
+	}
+}
+
+static void cps3_run_timing(INT32 nCyclesTotal)
+{
+	INT32 refresh = 0;
+
+	for (;;) {
+		INT32 now = Sh2TotalCycles();
+		INT32 next = nCyclesTotal;
+
+		for (INT32 i = 0; i < 2; i++) {
+			if (dma_end[i] == 0) continue;
+			if (now >= dma_end[i]) {
+				dma_end[i] = 0;
+				dma_status &= ~(i ? DMA_CHARACTER : DMA_PALETTE);
+				// overlapping transfers give a single interrupt
+				if ((dma_status & (DMA_CHARACTER | DMA_PALETTE)) == 0) Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			} else if (dma_end[i] < next) {
+				next = dma_end[i];
+			}
+		}
+
+		if (now >= nCyclesTotal) break;
+
+		if (refresh < REFRESH_PARTS) {
+			INT32 slot = (INT32)((double)nCyclesTotal * (refresh + 0.5) / REFRESH_PARTS);
+			if (now >= slot) {
+				Sh2Idle((INT32)(nCyclesTotal * REFRESH_RATE / REFRESH_PARTS));
+				refresh++;
+				continue;
+			}
+			if (slot < next) next = slot;
+		}
+
+		cps3_run(next - now);
+	}
+}
+
+static void cps3_run_fast(INT32 nCyclesTotal)
+{
+	INT32 nInterleave = 4;
+
+	for (INT32 i = 0; i < nInterleave; i++) {
+		do {
+			if (dma_timer > 0) {
+				Sh2Run(dma_timer);
+				dma_timer = -1;
+				dma_status = 0;
+				Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+			}
+			INT32 cycles = (INT32)((INT64)nCyclesTotal * (i + 1) / nInterleave) - Sh2TotalCycles();
+			if (cycles > 0) Sh2Run(cycles);
+		} while (dma_timer != -1);
+
+		if (cps_int10_cnt >= 2) {
+			cps_int10_cnt = 0;
+			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
+		} else cps_int10_cnt++;
+	}
 }
 
 INT32 cps3Frame()
@@ -2071,23 +1941,19 @@ INT32 cps3Frame()
 		}
 	}
 
+	if (sh7604_timing != ((cps3_fake_dip >> 1) & 1))
+		cps3_set_timings((cps3_fake_dip >> 1) & 1);
+
 	if (cps3_reset)
 		Cps3Reset();
 		
 	if (cps3_palette_change) {
 		for(INT32 i=0;i<0x0020000;i++) {
 #ifdef LSB_FIRST
-			INT32 data = RamPal[i ^ 1];
+			Cps3CurPal[i] = cps3_get_color(RamPal[i ^ 1]);
 #else
-			INT32 data = RamPal[i];
+			Cps3CurPal[i] = cps3_get_color(RamPal[i]);
 #endif
-			INT32 r = (data & 0x001F) << 3;	// Red
-			INT32 g = (data & 0x03E0) >> 2;	// Green
-			INT32 b = (data & 0x7C00) >> 7;	// Blue
-			r |= r >> 5;
-			g |= g >> 5;
-			b |= b >> 5;
-			Cps3CurPal[i] = BurnHighCol(r, g, b, 0);
 		}
 		cps3_palette_change = 0;
 	}
@@ -2124,40 +1990,20 @@ INT32 cps3Frame()
 
 	Sh2NewFrame();
 
-	INT32 nInterleave = 4;
-	INT32 nCyclesTotal[1] = { (INT32)((double)25000000 * 100 / nBurnFPS) };
-	INT32 nCyclesDone[1] = { nExtraCycles };
+	INT32 nCyclesTotal = (INT32)((double)CPS3_CPU_CLOCK * 100 / nBurnFPS);
 
 	Sh2Idle(nExtraCycles);
-	palette_dmas = 0;
 
-	for (INT32 i = 0; i < nInterleave; i++)
-	{
-		do {
-			if (dma_timer > 0)
-			{
-				nCyclesDone[0] += Sh2Run(dma_timer);
-				dma_timer = -1;
-				dma_status &= ~6;
-				Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
-			}
-			CPU_RUN_SYNCINT(0, Sh2); // (try to) finish line
-		} while (dma_timer != -1);
+	if (sh7604_timing) cps3_run_timing(nCyclesTotal);
+	else cps3_run_fast(nCyclesTotal);
 
-		if (cps_int10_cnt >= 2) {
-			cps_int10_cnt = 0;
-			Sh2SetIRQLine(10, CPU_IRQSTATUS_ACK);
-		} else cps_int10_cnt++;
-	}
 	Sh2SetIRQLine(12, CPU_IRQSTATUS_ACK);
 
-	nExtraCycles = Sh2TotalCycles() - nCyclesTotal[0];
+	nExtraCycles = Sh2TotalCycles() - nCyclesTotal;
 
-#if 0
-	if (palette_dmas || nExtraCycles) {
-		bprintf(0, _T("palette dmas / extra cyc:  %d   %d\n"), palette_dmas, nExtraCycles);
+	for (INT32 i = 0; i < 2; i++) {
+		if (dma_end[i]) dma_end[i] -= nCyclesTotal;
 	}
-#endif
 
 	cps3SndUpdate();
 
@@ -2251,6 +2097,10 @@ INT32 cps3Scan(INT32 nAction, INT32 *pnMin)
 	
 	if (nAction & ACB_DRIVER_DATA) {
 		
+		INT32 timing = sh7604_timing;
+		SCAN_VAR(timing);
+		if (nAction & ACB_WRITE) cps3_set_timings(timing);
+
 		Sh2Scan(nAction);
 		cps3SndScan(nAction);
 
@@ -2272,7 +2122,9 @@ INT32 cps3Scan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(spritelist_dma_prev);
 
 		SCAN_VAR(dma_status);
+		SCAN_VAR(dma_end);
 		SCAN_VAR(dma_timer);
+		SCAN_VAR(cps_int10_cnt);
 
 		SCAN_VAR(main_flash);
 		
@@ -2280,8 +2132,6 @@ INT32 cps3Scan(INT32 nAction, INT32 *pnMin)
 		SCAN_VAR(lastb);
 		SCAN_VAR(lastb2);
 		
-		SCAN_VAR(cps_int10_cnt);
-
 		SCAN_VAR(nExtraCycles);
 
 		clear_opposite.scan();

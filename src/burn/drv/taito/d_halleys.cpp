@@ -1239,8 +1239,16 @@ static INT32 DrvInit()
 			if (BurnLoadRom(DrvM6809ROM + 0x04000, k++, 1)) return 1;
 			if (BurnLoadRom(DrvM6809ROM + 0x08000, k++, 1)) return 1;
 			if (BurnLoadRom(DrvM6809ROM + 0x0c000, k++, 1)) return 1;
+			// fill in 2 missing bytes from "a26_03.50"
+			// without these, Ben dies from fantom deaths, especilly
+			// in level 2.
+			// the fantom deaths cause: game takes the height of the explosion
+			// and subtracts 7.  since its 0 (0-7), it wraps to 0xf9, and now
+			// the explosion hitbox is the size of the screen, and Ben dies
+			DrvM6809ROM[0xc000] = 0x22;
+			DrvM6809ROM[0xc001] = 0x30;
 		}
-		
+
 		if (BurnLoadRom(DrvZ80ROM   + 0x00000, k++, 1)) return 1;
 		if (is_halleys) {
 			if (BurnLoadRom(DrvZ80ROM   + 0x02000, k++, 1)) return 1;

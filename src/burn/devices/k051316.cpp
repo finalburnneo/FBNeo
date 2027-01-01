@@ -90,6 +90,7 @@ void K051316Exit()
 		BurnFree (K051316TileMap[i]);
 		K051316Callback[i] = NULL;
 	}
+	K051316SetRenderTarget(NULL, NULL, NULL);
 }
 
 void K051316SetOffset(INT32 chip, INT32 xoffs, INT32 yoffs)

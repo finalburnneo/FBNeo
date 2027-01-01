@@ -818,8 +818,11 @@ static void sys_write_sh2(UINT32 a, UINT16 d, INT32 upper, INT32 lower)
 			case 0x20: case 0x22: case 0x24: case 0x26:
 			case 0x28: case 0x2a: case 0x2c: case 0x2e: {
 				UINT16 *c = &st.comm[(a >> 1) & 7];
+				UINT16 prev = *c;
 				if (upper) *c = (*c & 0x00ff) | (d & 0xff00);
 				if (lower) *c = (*c & 0xff00) | (d & 0x00ff);
+				// the master, when behind, catches up before the slave goes on (sh2_run_cpus)
+				if (cpu == 1 && *c != prev && (st.sh2_on & 1) && st.sh2_cyc[0] < sh2_now()) Sh2StopRun();
 			}
 			return;
 
@@ -1104,30 +1107,40 @@ static void s32x_boot()
 // -----------------------------------------------------------------------------
 // timing
 
+static void sh2_run_one(INT32 i, INT32 target)
+{
+	if (!(st.sh2_on & (1 << i))) {
+		st.sh2_cyc[i] = target;
+		return;
+	}
+
+	Sh2Open(i);
+	if (irq_dirty[i]) { irq_dirty[i] = 0; sh2_irq_apply(i); }
+	if (map_dirty[i]) { map_dirty[i] = 0; sh2_map_fb(); }
+	if (rom_dirty[i]) { sh2_map_rom_banks(rom_dirty[i]); rom_dirty[i] = 0; }
+	run_cpu = i;
+	run_base = Sh2TotalCycles();
+	Sh2Run(target - st.sh2_cyc[i]);
+	st.sh2_cyc[i] += Sh2TotalCycles() - run_base;
+	run_cpu = -1;
+	Sh2Close();
+}
+
 static void sh2_run_cpus(INT32 target)
 {
 	// the slave runs first: when both poll the same comm register and the master
-	// clears it, the slave still gets to see it (fifa soccer 96)
-	for (INT32 i = 1; i >= 0; i--) {
-		INT32 cyc = target - st.sh2_cyc[i];
-		if (cyc <= 0) continue;
-
-		if (!(st.sh2_on & (1 << i))) {
-			st.sh2_cyc[i] = target;
-			continue;
-		}
-
-		Sh2Open(i);
-		if (irq_dirty[i]) { irq_dirty[i] = 0; sh2_irq_apply(i); }
-		if (map_dirty[i]) { map_dirty[i] = 0; sh2_map_fb(); }
-		if (rom_dirty[i]) { sh2_map_rom_banks(rom_dirty[i]); rom_dirty[i] = 0; }
-		run_cpu = i;
-		run_base = Sh2TotalCycles();
-		Sh2Run(cyc);
-		st.sh2_cyc[i] += Sh2TotalCycles() - run_base;
-		run_cpu = -1;
-		Sh2Close();
+	// clears it, the slave still gets to see it (fifa soccer 96).
+	// a comm register write from the slave ends its run and the master catches up: the master
+	// sees the values in order (brutal: the slave clears comm 0 and soon reuses it, the master
+	// has to see it cleared in between)
+	while (st.sh2_cyc[1] < target) {
+		INT32 start = st.sh2_cyc[1];
+		sh2_run_one(1, target);
+		if (st.sh2_cyc[1] == start) break; // no progress, don't spin
+		if (st.sh2_cyc[1] < target && st.sh2_cyc[0] < st.sh2_cyc[1]) sh2_run_one(0, st.sh2_cyc[1]);
 	}
+
+	if (st.sh2_cyc[0] < target) sh2_run_one(0, target);
 }
 
 static void sh2_run_to(INT32 target)

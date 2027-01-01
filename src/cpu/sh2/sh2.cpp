@@ -174,7 +174,34 @@ typedef struct
 	UINT32 regs[22];
 } SH2IDLE;
 
-typedef struct 
+// on-chip cache (Sh2SetCacheEmulation): 4 ways x 64 entries x 16 bytes
+#define SH2_CACHE_DATA_SIZE	0x10000		// one memory map page, only the first 4 kbytes are used
+
+typedef struct
+{
+	UINT32 tag[64][4];		// address array format: tag (bits 28-10) | V (bit 2)
+	UINT8 lru[64];
+	UINT8 *data;			// [way][entry][16], longwords stored like the rest of the memory
+
+	// last line hit by an instruction fetch: following fetches in it don't change the LRU,
+	// forgotten as soon as anything else touches its entry
+	UINT32 fetch_line;		// line address | 1, 0 = none
+	UINT8 *fetch_ptr;
+} SH2CACHE;
+
+// bus wait states (Sh2SetWaitStates): extra cpu cycles per 64 kbyte page
+typedef struct
+{
+	UINT8 read[SH2_PAGE_COUNT];		// first (or only) longword of a read
+	UINT8 burst[SH2_PAGE_COUNT];	// each following longword of a cache line fill
+	UINT8 write[SH2_PAGE_COUNT];	// bus occupation of a write (the cpu only waits when the write buffer is busy)
+	UINT8 rd_busy[SH2_PAGE_COUNT];	// bus occupation of a single read, when longer than its latency (sdram bursts)
+	UINT8 wr_rec[SH2_PAGE_COUNT];	// bus kept after a write before the next command (sdram write recovery)
+	UINT8 split[SH2_PAGE_COUNT];	// Sh2SetBusSplit: 1 longword reads, 2 longword writes take two 16-bit accesses
+	UINT8 wr_long[SH2_PAGE_COUNT];	// bus occupation of a longword write
+} SH2WAIT;
+
+typedef struct
 {
 	SH2	sh2;
 	unsigned char * MemMap[SH2_PAGE_COUNT * 3];
@@ -187,6 +214,7 @@ typedef struct
 	
 	unsigned char * opbase;
 	int suspend;
+	int cache_opmap;
 
 	// external dma requests (DREQ0/1)
 	int dreq[2];
@@ -194,11 +222,39 @@ typedef struct
 	UINT32 wdt_csr, wdt_cnt, wdt_base, wdt_next;
 	UINT32 wdt_ovf_unread;	// OVF set since WTCSR was last read: writing 0 doesn't clear it
 	UINT32 frt_unread;		// FTCSR flags set since FTCSR was last read: writing 0 doesn't clear them
+	UINT8 frt_temp;			// the 16-bit timer registers are accessed through TEMP (SH7604 manual 11.3)
 
 	// serial interface status / receive data (only with Sh2SetSciLink())
 	UINT8 sci_ssr, sci_rdr;
+	UINT32 sci_tx_end;		// end of the byte being shifted out (TEND = 0), nothing connected
 
+	// cache emulation (NULL when off): cache_on = CCR.CE, pc_mask keeps the cache-through bit of pc
+	SH2CACHE *cache;
+	INT32 cache_on;
+	UINT32 pc_mask;
+
+	// wait states (NULL when off): bus_free = cycle when the external bus is free again,
+	// fetch_long = longword of the last uncached instruction fetch (| 1, 0 = none)
+	SH2WAIT *wait;
+	UINT32 bus_free;
+	UINT32 fetch_long;
 	UINT16 last_op;			// last instruction run: an interrupt waits after some (sh2_irq_inhibit)
+	UINT32 last_rd_area;	// area + 1 of the last bus access when it was a read, 0 otherwise
+	UINT32 dma_next;	// cycle-steal dmac: when its next unit can take the bus
+	INT32 dma_last;		// last dmac channel served
+	INT32 dma_held;		// the last bus cycle was the dmac's
+	UINT32 div_end;		// when the division unit is done
+
+	// pipeline timing (Sh2SetPipelineTiming): register loaded by the previous instruction
+	// (1 << reg, bit 16 = PR, bit 17 = its memory access meets a fetch, 0 = none) and cycle when the multiplier is free again
+	INT32 pipeline;
+	UINT32 pipe_load;
+	UINT32 mult_free;
+
+	// what Sh2SetTimings() put aside
+	SH2CACHE *off_cache;
+	SH2WAIT *off_wait;
+	INT32 off_pipeline;
 
 	// external interrupt vector (ICR.VECMD = 1), autovector when NULL
 	int (*irq_vector_cb)(int line);
@@ -215,10 +271,23 @@ typedef struct
 } SH2EXT;
 
 static SH2EXT * pSh2Ext;
+static UINT32 *sh2_pipe_regs = NULL;	// registers named by an opcode (sources and destinations), bit 16 = PR
+static UINT32 *sh2_pipe_load = NULL;	// register loaded by a 5 stage load opcode, 0 = not such a load
+static UINT8 *sh2_pipe_mul = NULL;		// opcode using the multiplier
+static UINT8 *sh2_pipe_ma = NULL;		// 1: opcode with a memory access stage, 2: unconditional branch
 static INT32 sh2_in_exception = 0; // inside an external vector callback
+static INT32 sh2_slow_mem = 0; // cache, wait states or pipeline timing on the open cpu: fetches and cpu accesses take the slow path
+static INT32 (*sh2_bus_arbiter)(UINT32 a, UINT32 start, INT32 busy) = NULL;
+static INT32 sh2_bus_locked = 0;      // tas.b write
+
+#if defined(__GNUC__)
+#define SH2_UNLIKELY(x)	__builtin_expect(!!(x), 0)
+#else
+#define SH2_UNLIKELY(x)	(x)
+#endif
 static SH2EXT * Sh2Ext = NULL;
 static int nSh2Count = 0;
-static int sci_link = 0; // the serial interfaces of cpu 0 and 1 are wired together (32x)
+static int sci_link = 0; // 1: the serial interfaces of cpu 0 and 1 are wired together (32x), 2: nothing connected
 
 static INT32 core_idle(INT32 cycles)
 {
@@ -450,6 +519,10 @@ unsigned short __fastcall Sh2InnerReadWord(unsigned int a)
 	if (!DebugCPU_SH2Initted) bprintf(PRINT_ERROR, _T("Sh2InnerReadWord called without init\n"));
 #endif
 
+	// ccr is an 8-bit register: a word read returns it on both bytes, a word write takes the low byte
+	// (sgl's slave sort purges its cache with a word read-or-write, dragon force)
+	if ((a & 0x1fe) == 0x092) { UINT8 c = Sh2InnerReadByte(a & ~1); return c | (c << 8); }
+
 	return sh2_internal_r((a & 0x1fc)>>2, ~(0xffff << (((~a) & 2)*8))) >> (((~a) & 2)*8); 
 }
 
@@ -478,6 +551,8 @@ void __fastcall Sh2InnerWriteWord(unsigned int a, unsigned short d)
 	if (!DebugCPU_SH2Initted) bprintf(PRINT_ERROR, _T("Sh2InnerWriteWord called without init\n"));
 #endif
 
+	if ((a & 0x1fe) == 0x092) { Sh2InnerWriteByte(a & ~1, d & 0xff); return; }
+
 	sh2_internal_w((a & 0x1fc)>>2, d << (((~a) & 2)*8), ~(0xffff << (((~a) & 2)*8)));
 }
 
@@ -490,22 +565,71 @@ void __fastcall Sh2InnerWriteLong(unsigned int a, unsigned int d)
 	sh2_internal_w((a & 0x1fc)>>2, d, 0);
 }
 
+// 0x40000000-0xbfffffff: associative purge and address array when the cache is emulated
+static void sh2_cache_purge_line(UINT32 A);
+static UINT32 sh2_cache_aa_read(UINT32 A);
+static void sh2_cache_aa_write(UINT32 A, UINT32 V);
+
 unsigned char  __fastcall Sh2EmptyReadByte(unsigned int) { return 0xa5; }
 unsigned short __fastcall Sh2EmptyReadWord(unsigned int) { return 0xa5a5; }
-unsigned int   __fastcall Sh2EmptyReadLong(unsigned int) { return 0xa5a5a5a5; }
-void __fastcall Sh2EmptyWriteByte(unsigned int, unsigned char) { }
-void __fastcall Sh2EmptyWriteWord(unsigned int, unsigned short) { }
-void __fastcall Sh2EmptyWriteLong(unsigned int, unsigned int) { }
+
+unsigned int   __fastcall Sh2EmptyReadLong(unsigned int a)
+{
+	if (pSh2Ext->cache && (a >> 29) == 3) return sh2_cache_aa_read(a);
+	return 0xa5a5a5a5;
+}
+
+void __fastcall Sh2EmptyWriteByte(unsigned int a, unsigned char)
+{
+	if (pSh2Ext->cache && (a >> 29) == 2) sh2_cache_purge_line(a);
+}
+
+void __fastcall Sh2EmptyWriteWord(unsigned int a, unsigned short)
+{
+	if (pSh2Ext->cache && (a >> 29) == 2) sh2_cache_purge_line(a);
+}
+
+void __fastcall Sh2EmptyWriteLong(unsigned int a, unsigned int d)
+{
+	if (pSh2Ext->cache) {
+		if ((a >> 29) == 2) sh2_cache_purge_line(a);
+		if ((a >> 29) == 3) sh2_cache_aa_write(a, d);
+	}
+}
 
 void Sh2Exit()
 {
+	sh2_bus_arbiter = NULL;
 #if defined FBNEO_DEBUG
 	if (!DebugCPU_SH2Initted) bprintf(PRINT_ERROR, _T("Sh2Exit called without init\n"));
 #endif
 
 	has_sh2 = 0;
 
+	if (sh2_pipe_regs) {
+		free(sh2_pipe_regs);
+		free(sh2_pipe_load);
+		free(sh2_pipe_mul);
+		free(sh2_pipe_ma);
+		sh2_pipe_regs = NULL;
+		sh2_pipe_load = NULL;
+		sh2_pipe_mul = NULL;
+		sh2_pipe_ma = NULL;
+	}
+
 	if (Sh2Ext) {
+		for (int i = 0; i < nSh2Count; i++) {
+			if (Sh2Ext[i].cache) {
+				free(Sh2Ext[i].cache->data);
+				free(Sh2Ext[i].cache);
+			}
+			if (Sh2Ext[i].wait) free(Sh2Ext[i].wait);
+			if (Sh2Ext[i].off_wait) free(Sh2Ext[i].off_wait);
+			if (Sh2Ext[i].off_cache) {
+				free(Sh2Ext[i].off_cache->data);
+				free(Sh2Ext[i].off_cache);
+			}
+		}
 		free(Sh2Ext);
 		Sh2Ext = NULL;
 	}
@@ -520,6 +644,16 @@ void Sh2Exit()
 void Sh2CheatWriteByte(UINT32 a, UINT8 d)
 {
 	Sh2WriteByte(a,d);
+
+	// a line still in a cpu's cache would hide the new value
+	SH2EXT *cur = pSh2Ext;
+	for (int i = 0; i < nSh2Count; i++) {
+		pSh2Ext = Sh2Ext + i;
+		sh2 = &pSh2Ext->sh2;
+		if (pSh2Ext->cache) sh2_cache_purge_line(a);
+	}
+	pSh2Ext = cur;
+	sh2 = (cur) ? &cur->sh2 : NULL;
 }
 
 UINT8 Sh2CheatReadByte(UINT32 a)
@@ -552,6 +686,7 @@ int Sh2Init(int nCount)
 		sh2 = & (pSh2Ext->sh2);
 
 		sh2->sh2_eat_cycles = 1;
+		pSh2Ext->pc_mask = AM;
 
 		Sh2MapHandler(SH2_MAXHANDLER - 1, 0xE0000000, 0xFFFFFFFF, 0x07);
 		Sh2MapHandler(SH2_MAXHANDLER - 2, 0x40000000, 0xBFFFFFFF, 0x07);
@@ -585,11 +720,12 @@ void Sh2Open(const int i)
 
 	pSh2Ext = Sh2Ext + i;
 	sh2 = & (pSh2Ext->sh2);
+	sh2_slow_mem = pSh2Ext->cache_on || pSh2Ext->wait || pSh2Ext->pipeline;
 
 #if FAST_OP_FETCH
 	// readop_pr is shared by all cpus, rebuild it for the selected one
 	if (nSh2Count > 1) {
-		UINT32 fpc = (sh2->delay ? sh2->delay : sh2->pc) & AM;
+		UINT32 fpc = (sh2->delay ? sh2->delay : sh2->pc) & pSh2Ext->pc_mask;
 		readop_pr = pSh2Ext->MemMap[ (fpc >> SH2_SHIFT) + SH2_WADD * 2 ];
 		pSh2Ext->opbase = readop_pr - (fpc & ~SH2_PAGEM);
 	}
@@ -639,13 +775,23 @@ void Sh2Reset(unsigned int pc, unsigned r15)
 	sh2->r[15] = r15;
 	sh2->sr = I;
 	
-	change_pc(sh2->pc & AM);
+	change_pc(sh2->pc & pSh2Ext->pc_mask);
 
 	sh2->internal_irq_level = -1;
 
 	pSh2Ext->sci_ssr = 0x84; // TDRE, TEND
 	pSh2Ext->sci_rdr = 0;
+
+	pSh2Ext->cache_on = 0; // CCR is cleared, the cache contents are kept
+	pSh2Ext->bus_free = 0;
+	pSh2Ext->div_end = 0;
+	pSh2Ext->dma_last = 1;
+	pSh2Ext->dma_held = 0;
+	pSh2Ext->fetch_long = 0;
 	pSh2Ext->last_op = 0;
+	pSh2Ext->pipe_load = 0;
+	pSh2Ext->mult_free = 0;
+	sh2_slow_mem = pSh2Ext->wait || pSh2Ext->pipeline;
 }
 
 //----------------------------------------------------------------
@@ -715,7 +861,7 @@ static void sh2_idle_check(UINT32 last);
 #define SH2_IDLE_EXIT(d) \
 	if ((INT8)(d) < 0) pSh2Ext->idle[SH2_IDLE_SLOT(sh2->ppc)].gen = pSh2Ext->idle_gen - 1
 
-SH2_INLINE UINT8 RB(UINT32 A)
+SH2_INLINE UINT8 BUS_RB(UINT32 A)
 {
 /*	if (A >= 0xe0000000) return sh2_internal_r((A & 0x1fc)>>2, ~(0xff << (((~A) & 3)*8))) >> (((~A) & 3)*8);
 	if (A >= 0xc0000000) return program_read_byte_32be(A);
@@ -734,7 +880,7 @@ SH2_INLINE UINT8 RB(UINT32 A)
 	return pSh2Ext->ReadByte[(uintptr_t)pr](A);
 }
 
-SH2_INLINE UINT16 RW(UINT32 A)
+SH2_INLINE UINT16 BUS_RW(UINT32 A)
 {
 /*	if (A >= 0xe0000000) return sh2_internal_r((A & 0x1fc)>>2, ~(0xffff << (((~A) & 2)*8))) >> (((~A) & 2)*8);
 	if (A >= 0xc0000000) return program_read_word_32be(A);
@@ -769,7 +915,7 @@ SH2_INLINE UINT16 OPRW(UINT32 A)
 	return 0x0000;
 }
 
-SH2_INLINE UINT32 RL(UINT32 A)
+SH2_INLINE UINT32 BUS_RL(UINT32 A)
 {
 /*	if (A >= 0xe0000000) return sh2_internal_r((A & 0x1fc)>>2, 0);
 	if (A >= 0xc0000000) return program_read_dword_32be(A);
@@ -786,7 +932,7 @@ SH2_INLINE UINT32 RL(UINT32 A)
 	return pSh2Ext->ReadLong[(uintptr_t)pr](A);
 }
 
-SH2_INLINE void WB(UINT32 A, UINT8 V)
+SH2_INLINE void BUS_WB(UINT32 A, UINT8 V)
 {
 /*	if (A >= 0xe0000000) { sh2_internal_w((A & 0x1fc)>>2, V << (((~A) & 3)*8), ~(0xff << (((~A) & 3)*8))); return; }
 	if (A >= 0xc0000000) { program_write_byte_32be(A,V); return; }
@@ -805,7 +951,7 @@ SH2_INLINE void WB(UINT32 A, UINT8 V)
 	pSh2Ext->WriteByte[(uintptr_t)pr](A, V);
 }
 
-SH2_INLINE void WW(UINT32 A, UINT16 V)
+SH2_INLINE void BUS_WW(UINT32 A, UINT16 V)
 {
 /*	if (A >= 0xe0000000) { sh2_internal_w((A & 0x1fc)>>2, V << (((~A) & 2)*8), ~(0xffff << (((~A) & 2)*8))); return; }
 	if (A >= 0xc0000000) { program_write_word_32be(A,V); return; }
@@ -824,7 +970,7 @@ SH2_INLINE void WW(UINT32 A, UINT16 V)
 	pSh2Ext->WriteWord[(uintptr_t)pr](A, V);
 }
 
-SH2_INLINE void WL(UINT32 A, UINT32 V)
+SH2_INLINE void BUS_WL(UINT32 A, UINT32 V)
 {
 /*	if (A >= 0xe0000000) { sh2_internal_w((A & 0x1fc)>>2, V, 0); return; }
 	if (A >= 0xc0000000) { program_write_dword_32be(A,V); return; }
@@ -838,6 +984,471 @@ SH2_INLINE void WL(UINT32 A, UINT32 V)
 	}
 	pSh2Ext->WriteLong[(uintptr_t)pr](A, V);
 }
+
+// ------------------------------------------------------
+// bus wait states: only cpu accesses that reach the bus are charged (not cache hits, not the dmac).
+// the bsc has a one level write buffer (SH7604 hardware manual 7.11.2): the cpu goes on after a
+// write and only waits when it needs the bus while the previous access isn't over.
+
+SH2_INLINE void sh2_eat(INT32 c)
+{
+	sh2->sh2_icount -= c;
+	sh2->sh2_total_cycles += c;
+}
+
+// idle cycles between bus cycles (7.9): after a read, before an access to another area or a write,
+// as many as WCR.IWn of the area read and always one before a write, less those already elapsed
+static INT32 sh2_wait_idle(UINT32 A, INT32 is_write, UINT32 now)
+{
+	UINT32 last = pSh2Ext->last_rd_area;
+	if (last == 0) return 0;
+	UINT32 area = ((A >> 25) & 3) + 1;
+	if (!is_write && area == last) return 0;
+	INT32 iw = (sh2->m[0x7a] >> (8 + (last - 1) * 2)) & 3;
+	if (iw == 3) iw = 2;
+	if (is_write && iw == 0) iw = 1;
+	INT32 gap = (INT32)(now - pSh2Ext->bus_free);
+	return (gap <= 0) ? iw : (gap < iw) ? iw - gap : 0;
+}
+
+// the arbiter gets times in the Sh2TotalCycles() domain, which Sh2NewFrame() resets
+static INT32 sh2_arbitrate(UINT32 A, UINT32 start, INT32 busy)
+{
+	UINT32 ofs = sh2_GetTotalCycles() - (UINT32)sh2->sh2_total_cycles;
+	return sh2_bus_arbiter(A, start - ofs, busy);
+}
+
+// bus time of one dmac unit
+static INT32 sh2_dmac_cost(INT32 dma)
+{
+	SH2WAIT *w = pSh2Ext->wait;
+	UINT32 ts = (sh2->m[0x63+4*dma] >> 10) & 3;
+	UINT32 ps = (sh2->m[0x60+4*dma] & AM) >> SH2_SHIFT;
+	UINT32 pd = (sh2->m[0x61+4*dma] & AM) >> SH2_SHIFT;
+	INT32 idle = (sh2->m[0x7a] >> (8 + ((sh2->m[0x60+4*dma] >> 25) & 3) * 2)) & 3;   // between the read and the write (7.9)
+	idle = (idle == 0) ? 1 : (idle == 3) ? 2 : idle;
+
+	if (ts == 3) {
+		// 16-byte unit: the four longwords are read in one burst, like a cache fill (SH7604 manual 7.5.3)
+		INT32 rd16 = w->read[ps] + ((w->split[ps] & 1) ? 7 : 3) * w->burst[ps];
+		if (rd16 < w->rd_busy[ps]) rd16 = w->rd_busy[ps];
+		return rd16 + idle + 4 * (w->wr_long[pd] + w->wr_rec[pd]);
+	}
+
+	INT32 rd = (w->rd_busy[ps] > w->read[ps]) ? w->rd_busy[ps] : w->read[ps];
+	if (ts == 2 && (w->split[ps] & 1)) rd = w->read[ps] + w->burst[ps];
+	return rd + idle + ((ts == 2) ? w->wr_long[pd] : w->write[pd]) + w->wr_rec[pd];
+}
+
+// the channel served first: they alternate after each unit, even with the fixed priority in cycle-steal
+// mode (SH7604 hardware manual 9.3.3; ayakashi ninden's v-blank handler waits for channel 1 during the
+// long transfers of channel 0)
+SH2_INLINE INT32 sh2_dmac_first()
+{
+	if (!pSh2Ext->wait) return 0;
+	if (!(sh2->m[0x6c] & 8) && (sh2->m[0x63] & 0x10)) return 0;    // PR = 0, channel 0 in burst mode
+	return pSh2Ext->dma_last ^ 1;
+}
+
+static INT32 sh2_dmac_steal_channel()
+{
+	INT32 c = sh2_dmac_first();
+	for (INT32 n = 0; n < 2; n++, c ^= 1) {
+		if ((sh2->m[0x63+4*c] & 0x213) == 0x201) return c;
+	}
+	return -1;
+}
+
+// cycle-steal mode: the dmac gets the bus between two cpu bus cycles (SH7604 hardware manual 9.3.4),
+// so a cpu access first waits for one unit. the unit itself is done at the end of the instruction,
+// it is owed while dma_next is behind bus_free.
+static INT32 sh2_wait_dmac(INT32 stall, UINT32 now)
+{
+	if ((sh2->m[0x6c] & 7) != 1) return stall;
+	INT32 dma = sh2_dmac_steal_channel();
+	if (dma < 0 || (INT32)(pSh2Ext->bus_free - pSh2Ext->dma_next) > 0) return stall;
+	if ((INT32)(now + stall - pSh2Ext->dma_next) < 0) return stall;
+	if (pSh2Ext->dma_held && stall > 0) return stall;       // the bus is given back after the unit in progress
+
+	if (sh2_bus_arbiter) stall += sh2_arbitrate(sh2->m[0x61+4*dma] & AM, now + stall, 0);
+	return stall + sh2_dmac_cost(dma);
+}
+
+static void sh2_dmac_restart()
+{
+	pSh2Ext->dma_next = sh2_GetTotalCycles();
+	if ((INT32)(pSh2Ext->bus_free - pSh2Ext->dma_next) > 0) pSh2Ext->dma_next = pSh2Ext->bus_free;
+}
+
+static INT32 sh2_dmac_owed()
+{
+	return (INT32)(pSh2Ext->bus_free - pSh2Ext->dma_next) > 0;
+}
+
+// longs: longwords read (0: a byte or word)
+static void sh2_wait_read(UINT32 A, INT32 longs)
+{
+	SH2WAIT *w = pSh2Ext->wait;
+	UINT32 p = A >> SH2_SHIFT;
+	UINT32 now = sh2_GetTotalCycles();
+	INT32 stall = (INT32)(pSh2Ext->bus_free - now);
+	if (stall < 0) stall = 0;
+	INT32 owed = sh2_dmac_owed();
+	INT32 dma_stall = sh2_wait_dmac(stall, now) - stall;
+	stall += dma_stall ? dma_stall : sh2_wait_idle(A, 0, now);
+
+	INT32 units = (longs == 0) ? 1 : (w->split[p] & 1) ? longs * 2 : longs;
+	if (longs == 0) longs = 1;
+	INT32 lat = w->read[p] + (units - 1) * w->burst[p];
+	INT32 busy = (longs == 1 && w->rd_busy[p] > lat) ? w->rd_busy[p] : lat;
+	if (sh2_bus_arbiter) {
+		stall += sh2_arbitrate(A, now + stall, busy);
+		sh2_mem_touched++;  // the other cpu runs at each access: a polling loop is not idle
+	}
+
+	sh2_eat(stall + lat);
+	pSh2Ext->bus_free = now + stall + busy;
+	pSh2Ext->dma_held = 0;
+	pSh2Ext->last_rd_area = ((A >> 25) & 3) + 1;
+	if (!dma_stall && !owed && sh2_dmac_owed()) pSh2Ext->dma_next = pSh2Ext->bus_free;
+}
+
+static void sh2_wait_write(UINT32 A, INT32 is_long)
+{
+	SH2WAIT *w = pSh2Ext->wait;
+	UINT32 p = A >> SH2_SHIFT;
+	UINT32 now = sh2_GetTotalCycles();
+	INT32 stall = (INT32)(pSh2Ext->bus_free - now);
+	if (stall < 0) stall = 0;
+	INT32 owed = sh2_dmac_owed();
+	INT32 dma_stall = sh2_wait_dmac(stall, now) - stall;
+	stall += dma_stall;
+
+	// the write waits in the bus controller's buffer, not the cpu (7.11.2)
+	INT32 late = dma_stall ? 0 : sh2_wait_idle(A, 1, now);
+
+	INT32 busy = (is_long ? w->wr_long[p] : w->write[p]) + w->wr_rec[p];
+	if (sh2_bus_arbiter && !sh2_bus_locked) late += sh2_arbitrate(A, now + stall + late, busy);
+
+	sh2_eat(stall);
+	pSh2Ext->bus_free = now + stall + late + busy;
+	pSh2Ext->dma_held = 0;
+	pSh2Ext->last_rd_area = 0;
+	if (!dma_stall && !owed && sh2_dmac_owed()) pSh2Ext->dma_next = pSh2Ext->bus_free;
+}
+
+// ------------------------------------------------------
+// on-chip cache, SH7604 hardware manual section 8: 4 ways, 64 entries, 16 byte lines, write-through,
+// pseudo-LRU, no snoop. only cpu accesses go through it (not the dmac).
+
+#define SH2_CACHE_TAG(A)	((A) & 0x1ffffc00)
+#define SH2_CACHE_ENTRY(A)	(((A) >> 4) & 0x3f)
+#define SH2_CACHE_V			0x04
+#define SH2_CCR				((sh2->m[0x24] >> 8) & 0xff)
+
+static INT32 sh2_cache_find(SH2CACHE *c, UINT32 entry, UINT32 tag)
+{
+	UINT32 *t = c->tag[entry];
+	tag |= SH2_CACHE_V;
+	if (t[0] == tag) return 0;
+	if (t[1] == tag) return 1;
+	if (t[2] == tag) return 2;
+	if (t[3] == tag) return 3;
+	return -1;
+}
+
+// table 8.3
+static void sh2_cache_lru(SH2CACHE *c, UINT32 entry, INT32 way)
+{
+	static const UINT8 lru_and[4] = { 0x07, 0x19, 0x2a, 0x3f };
+	static const UINT8 lru_or[4]  = { 0x00, 0x20, 0x14, 0x0b };
+	c->lru[entry] = (c->lru[entry] & lru_and[way]) | lru_or[way];
+}
+
+// table 8.4; in two-way mode only ways 2 and 3 are replaced, chosen by bit 0
+static INT32 sh2_cache_victim(UINT32 lru, UINT32 twoway)
+{
+	if (twoway) return (lru & 0x01) ? 2 : 3;
+	if ((lru & 0x38) == 0x38) return 0;
+	if ((lru & 0x26) == 0x06) return 1;
+	if ((lru & 0x15) == 0x01) return 2;
+	return 3;
+}
+
+SH2_INLINE void sh2_cache_forget(SH2CACHE *c, UINT32 entry)
+{
+	if (SH2_CACHE_ENTRY(c->fetch_line) == entry) c->fetch_line = 0;
+}
+
+SH2_INLINE UINT8 *sh2_cache_ptr(SH2CACHE *c, UINT32 entry, INT32 way)
+{
+	return c->data + (way << 10) + (entry << 4);
+}
+
+// read access: the line holding A, filled on a miss unless CCR.ID/OD forbids it (NULL then)
+static UINT8 *sh2_cache_line(UINT32 A, INT32 fetch)
+{
+	SH2CACHE *c = pSh2Ext->cache;
+	UINT32 entry = SH2_CACHE_ENTRY(A);
+	INT32 way = sh2_cache_find(c, entry, SH2_CACHE_TAG(A));
+	sh2_cache_forget(c, entry);
+
+	if (way < 0) {
+		UINT32 ccr = SH2_CCR;
+		if (ccr & (fetch ? 0x02 : 0x04)) return NULL;
+
+		if (pSh2Ext->wait) sh2_wait_read(A, 4);
+
+		way = sh2_cache_victim(c->lru[entry], ccr & 0x08);
+		c->tag[entry][way] = SH2_CACHE_TAG(A) | SH2_CACHE_V;
+
+		// 4 longwords, the one holding A comes last
+		UINT32 *line = (UINT32 *)sh2_cache_ptr(c, entry, way);
+		for (INT32 i = 1; i <= 4; i++) {
+			UINT32 a = (A & ~0x0f) | ((A + i * 4) & 0x0c);
+			line[(a >> 2) & 3] = BUS_RL(a);
+		}
+	}
+
+	sh2_cache_lru(c, entry, way);
+	return sh2_cache_ptr(c, entry, way);
+}
+
+// write access: tag compare only, nothing is allocated
+static UINT8 *sh2_cache_hit(UINT32 A)
+{
+	SH2CACHE *c = pSh2Ext->cache;
+	UINT32 entry = SH2_CACHE_ENTRY(A);
+	INT32 way = sh2_cache_find(c, entry, SH2_CACHE_TAG(A));
+	if (way < 0) return NULL;
+	sh2_cache_forget(c, entry);
+
+	sh2_cache_lru(c, entry, way);
+	return sh2_cache_ptr(c, entry, way);
+}
+
+static void sh2_cache_purge_line(UINT32 A)
+{
+	SH2CACHE *c = pSh2Ext->cache;
+	UINT32 entry = SH2_CACHE_ENTRY(A);
+	UINT32 tag = SH2_CACHE_TAG(A) | SH2_CACHE_V;
+	sh2_cache_forget(c, entry);
+
+	for (INT32 w = 0; w < 4; w++) {
+		if (c->tag[entry][w] == tag) c->tag[entry][w] &= ~SH2_CACHE_V;
+	}
+}
+
+// address array, way selected by CCR.W1-W0: tag (28-10), LRU (9-4), V (2)
+static UINT32 sh2_cache_aa_read(UINT32 A)
+{
+	SH2CACHE *c = pSh2Ext->cache;
+	UINT32 entry = SH2_CACHE_ENTRY(A);
+	return c->tag[entry][SH2_CCR >> 6] | (c->lru[entry] << 4);
+}
+
+static void sh2_cache_aa_write(UINT32 A, UINT32 V)
+{
+	SH2CACHE *c = pSh2Ext->cache;
+	UINT32 entry = SH2_CACHE_ENTRY(A);
+	sh2_cache_forget(c, entry);
+	c->tag[entry][SH2_CCR >> 6] = SH2_CACHE_TAG(A) | (A & SH2_CACHE_V);
+	c->lru[entry] = (V >> 4) & 0x3f;
+}
+
+static void sh2_cache_ccr_write()
+{
+	pSh2Ext->cache->fetch_line = 0;
+
+	if (SH2_CCR & 0x10) { // CP: valid bits and LRU cleared
+		SH2CACHE *c = pSh2Ext->cache;
+		for (INT32 e = 0; e < 64; e++) {
+			for (INT32 w = 0; w < 4; w++) c->tag[e][w] &= ~SH2_CACHE_V;
+			c->lru[e] = 0;
+		}
+	}
+
+	sh2->m[0x24] &= ~(0x30 << 8); // CP and bit 5 always read 0
+	pSh2Ext->cache_on = SH2_CCR & 0x01;
+	sh2_slow_mem = pSh2Ext->cache_on || pSh2Ext->wait || pSh2Ext->pipeline;
+}
+
+#ifdef LSB_FIRST
+#define SH2_CACHE_B(l, A)	((l)[((A) & 15) ^ 3])
+#define SH2_CACHE_W(l, A)	(*(UINT16 *)((l) + (((A) & 14) ^ 2)))
+#else
+#define SH2_CACHE_B(l, A)	((l)[(A) & 15])
+#define SH2_CACHE_W(l, A)	(*(UINT16 *)((l) + ((A) & 14)))
+#endif
+#define SH2_CACHE_L(l, A)	(*(UINT32 *)((l) + ((A) & 12)))
+
+// instruction fetch outside the cache: one bus read per longword
+static UINT16 sh2_bus_fetch(UINT32 A)
+{
+	if (pSh2Ext->wait) {
+		UINT32 key = ((pSh2Ext->wait->split[A >> SH2_SHIFT] & 1) ? (A & ~1) : (A & ~3)) | 1;
+		if (key != pSh2Ext->fetch_long) {
+			pSh2Ext->fetch_long = key;
+			sh2_wait_read(A, (pSh2Ext->wait->split[A >> SH2_SHIFT] & 1) ? 0 : 1);
+		}
+	}
+
+	unsigned char *pr = pSh2Ext->MemMap[(A >> SH2_SHIFT) + SH2_WADD * 2];
+	if ((uintptr_t)pr >= SH2_MAXHANDLER) {
+#ifdef LSB_FIRST
+		return *((unsigned short *)(pr + ((A & SH2_PAGEM) ^ 2)));
+#else
+		return *((unsigned short *)(pr + (A & SH2_PAGEM)));
+#endif
+	}
+	return pSh2Ext->ReadWord[(uintptr_t)pr](A);
+}
+
+static void sh2_pipe_check_slow(UINT16 op);
+
+#define SH2_PIPE_PR		(1 << 16)
+#define SH2_PIPE_MA		(1 << 17)
+
+// nothing to check unless the previous opcode was a load or this one uses the multiplier
+SH2_INLINE void sh2_pipe_check(UINT16 op, UINT32 A)
+{
+	if (!pSh2Ext->pipe_load && !sh2_pipe_mul[op]) pSh2Ext->pipe_load = sh2_pipe_load[op];
+	else sh2_pipe_check_slow(op);
+
+	// code in the cache is fetched by longwords, one every other instruction: the third instruction from
+	// here meets this one's memory access when it starts a longword (SH-1/SH-2 programming manual 7.4;
+	// from a delay slot, it is the second one at the destination, figure 7.82)
+	if ((sh2_pipe_ma[op] & 1) && ((sh2->delay ? ~sh2->pc : A) & 2) && pSh2Ext->cache_on && A < 0x20000000) pSh2Ext->pipe_load |= SH2_PIPE_MA;
+}
+
+static UINT16 sh2_slow_fetch(UINT32 A);
+
+// the common case of sh2_slow_fetch: the line of the previous fetch
+SH2_INLINE UINT16 sh2_fetch_op(UINT32 A)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000 && ((A & ~0x0f) | 1) == pSh2Ext->cache->fetch_line) {
+		UINT16 op = SH2_CACHE_W(pSh2Ext->cache->fetch_ptr, A);
+		if (pSh2Ext->pipeline) sh2_pipe_check(op, A);
+		return op;
+	}
+	return sh2_slow_fetch(A);
+}
+
+// the opcodes of a cache line: not its contents when the board decrypts them (Sh2SetCacheOpcodeMap)
+SH2_INLINE UINT8 *sh2_cache_opcodes(UINT8 *l, UINT32 A)
+{
+	if (pSh2Ext->cache_opmap) {
+		unsigned char *pr = pSh2Ext->MemMap[(A >> SH2_SHIFT) + SH2_WADD * 2];
+		if ((uintptr_t)pr >= SH2_MAXHANDLER) return pr + (A & SH2_PAGEM & ~0x0f);
+	}
+	return l;
+}
+
+static UINT16 sh2_slow_fetch(UINT32 A)
+{
+	UINT16 op;
+
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		SH2CACHE *c = pSh2Ext->cache;
+		if (((A & ~0x0f) | 1) == c->fetch_line) {
+			op = SH2_CACHE_W(c->fetch_ptr, A);
+		} else {
+			UINT8 *l = sh2_cache_line(A, 1);
+			if (l) {
+				l = sh2_cache_opcodes(l, A);
+				c->fetch_line = (A & ~0x0f) | 1;
+				c->fetch_ptr = l;
+				op = SH2_CACHE_W(l, A);
+			} else {
+				op = sh2_bus_fetch(A);
+			}
+		}
+	} else {
+		op = sh2_bus_fetch(A);
+	}
+
+	if (pSh2Ext->pipeline) sh2_pipe_check(op, A);
+	return op;
+}
+
+// the 4 kbytes of the cache data array are repeated in the whole space A31-A29 = 110, and in the reserved
+// one 100 (known from hardware tests): whizz reads its cache there by mistake and hangs with anything else
+#define SH2_CACHE_ARRAY(A) \
+	if (((A) & 0xa0000000) == 0x80000000 && pSh2Ext->cache) A = 0xc0000000 | ((A) & 0xfff)
+
+// cpu accesses: the cache area (A31-A29 = 000) goes through the cache when CCR.CE is set
+static UINT8 sh2_slow_rb(UINT32 A)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_line(A, 0);
+		if (l) return SH2_CACHE_B(l, A);
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_read(A, 0);
+	return BUS_RB(A);
+}
+
+static UINT16 sh2_slow_rw(UINT32 A)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_line(A, 0);
+		if (l) return SH2_CACHE_W(l, A);
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_read(A, 0);
+	return BUS_RW(A);
+}
+
+static UINT32 sh2_slow_rl(UINT32 A)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_line(A, 0);
+		if (l) return SH2_CACHE_L(l, A);
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_read(A, 1);
+	return BUS_RL(A);
+}
+
+static void sh2_slow_wb(UINT32 A, UINT8 V)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_hit(A);
+		if (l) SH2_CACHE_B(l, A) = V;
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_write(A, 0);
+	BUS_WB(A, V);
+}
+
+static void sh2_slow_ww(UINT32 A, UINT16 V)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_hit(A);
+		if (l) SH2_CACHE_W(l, A) = V;
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_write(A, 0);
+	BUS_WW(A, V);
+}
+
+static void sh2_slow_wl(UINT32 A, UINT32 V)
+{
+	if (pSh2Ext->cache_on && A < 0x20000000) {
+		UINT8 *l = sh2_cache_hit(A);
+		if (l) SH2_CACHE_L(l, A) = V;
+	}
+	SH2_CACHE_ARRAY(A);
+	if (pSh2Ext->wait) sh2_wait_write(A, 1);
+	BUS_WL(A, V);
+}
+
+SH2_INLINE UINT8  RB(UINT32 A) { return SH2_UNLIKELY(sh2_slow_mem) ? sh2_slow_rb(A) : BUS_RB(A); }
+SH2_INLINE UINT16 RW(UINT32 A) { return SH2_UNLIKELY(sh2_slow_mem) ? sh2_slow_rw(A) : BUS_RW(A); }
+SH2_INLINE UINT32 RL(UINT32 A) { return SH2_UNLIKELY(sh2_slow_mem) ? sh2_slow_rl(A) : BUS_RL(A); }
+SH2_INLINE void WB(UINT32 A, UINT8 V)  { if (SH2_UNLIKELY(sh2_slow_mem)) sh2_slow_wb(A, V); else BUS_WB(A, V); }
+SH2_INLINE void WW(UINT32 A, UINT16 V) { if (SH2_UNLIKELY(sh2_slow_mem)) sh2_slow_ww(A, V); else BUS_WW(A, V); }
+SH2_INLINE void WL(UINT32 A, UINT32 V) { if (SH2_UNLIKELY(sh2_slow_mem)) sh2_slow_wl(A, V); else BUS_WL(A, V); }
 
 SH2_INLINE void sh2_exception(/*const char *message,*/ int irqline)
 {
@@ -861,6 +1472,13 @@ SH2_INLINE void sh2_exception(/*const char *message,*/ int irqline)
 			if((sh2->m[0x38] & 0x00010000) && pSh2Ext->irq_vector_cb)
 			{
 				// external vector (ICR.VECMD), the device may change its irq lines meanwhile
+				if (pSh2Ext->wait) {
+					// the vector number is read on the bus in 2 cycles (SH7604 manual figure 15.68)
+					INT32 stall = (INT32)(pSh2Ext->bus_free - sh2_GetTotalCycles());
+					if (stall < 0) stall = 0;
+					sh2_eat(stall + 2);
+					pSh2Ext->bus_free = sh2_GetTotalCycles();
+				}
 				sh2_in_exception = 1;
 				vector = pSh2Ext->irq_vector_cb(irqline) & 0x7f;
 				sh2_in_exception = 0;
@@ -905,7 +1523,14 @@ SH2_INLINE void sh2_exception(/*const char *message,*/ int irqline)
 
 	/* fetch PC */
 	sh2->pc = RL( sh2->vbr + vector * 4 );
-	change_pc(sh2->pc & AM);
+	change_pc(sh2->pc & pSh2Ext->pc_mask);
+
+	if (pSh2Ext->pipeline) {
+		// interrupt exception sequence, programming manual figure 7.95 (9 states, like TRAPA + 1)
+		sh2->sh2_icount -= 9;
+		sh2->sh2_total_cycles += 9;
+		pSh2Ext->pipe_load = 0;
+	}
 }
 
 #define CHECK_PENDING_IRQ(/*message*/)			\
@@ -1055,7 +1680,7 @@ SH2_INLINE void BF(UINT32 d)
 	{
 		INT32 disp = ((INT32)d << 24) >> 24;
 		sh2->pc = sh2->ea = sh2->pc + disp * 2 + 2;
-		change_pc(sh2->pc & AM);
+		change_pc(sh2->pc & pSh2Ext->pc_mask);
 		sh2->sh2_icount -= 2;
 		sh2->sh2_total_cycles += 2;
 		SH2_IDLE_CHECK(disp, 0);
@@ -1098,7 +1723,7 @@ SH2_INLINE void BRA(UINT32 d)
 #if BUSY_LOOP_HACKS
 	if (disp == -2)
 	{
-		UINT32 next_opcode = RW(sh2->ppc & AM);
+		UINT32 next_opcode = BUS_RW(sh2->ppc & AM);
 		/* BRA  $
          * NOP
          */
@@ -1166,7 +1791,7 @@ SH2_INLINE void BT(UINT32 d)
 	{
 		INT32 disp = ((INT32)d << 24) >> 24;
 		sh2->pc = sh2->ea = sh2->pc + disp * 2 + 2;
-		change_pc(sh2->pc & AM);
+		change_pc(sh2->pc & pSh2Ext->pc_mask);
 		sh2->sh2_icount -= 2;
 		sh2->sh2_total_cycles += 2;
 		SH2_IDLE_CHECK(disp, 0);
@@ -1549,7 +2174,7 @@ SH2_INLINE void DT(UINT32 n)
 		sh2->sr &= ~T;
 #if BUSY_LOOP_HACKS
 	{
-		UINT32 next_opcode = RW(sh2->ppc & AM);
+		UINT32 next_opcode = BUS_RW(sh2->ppc & AM);
 		/* DT   Rn
 		 * BF   $-2
 		 */
@@ -2496,15 +3121,17 @@ SH2_INLINE void TAS(UINT32 n)
 {
 	UINT32 temp;
 	sh2->ea = sh2->r[n];
-	/* Bus Lock enable */
-	temp = RB( sh2->ea );
+	// the bus stays locked from the read to the write: the other bus master can't come in between
+	if (pSh2Ext->wait) sh2_wait_read(sh2->ea, 0);
+	temp = BUS_RB( sh2->ea ); // never read from the cache
 	if (temp == 0)
 		sh2->sr |= T;
 	else
 		sh2->sr &= ~T;
 	temp |= 0x80;
-	/* Bus Lock disable */
+	sh2_bus_locked = 1;
 	WB( sh2->ea, temp );
+	sh2_bus_locked = 0;
 	sh2->sh2_icount -= 3;
 	sh2->sh2_total_cycles += 3;
 }
@@ -2522,7 +3149,7 @@ SH2_INLINE void TRAPA(UINT32 i)
 	WL( sh2->r[15], sh2->pc );
 
 	sh2->pc = RL( sh2->ea );
-	change_pc(sh2->pc & AM);
+	change_pc(sh2->pc & pSh2Ext->pc_mask);
 
 	sh2->sh2_icount -= 7;
 	sh2->sh2_total_cycles += 7;
@@ -3100,6 +3727,173 @@ static UINT8 sh2_opid(UINT16 opcode)
 // opcode -> instruction, the dispatch is a single switch in Sh2Run()
 static UINT8 sh2_optab[0x10000];
 
+// ------------------------------------------------------
+// pipeline timing, SH-1/SH-2 programming manual section 7: load-use stalls (7.5) and
+// multiplier contention (7.7.2), and IF/MA contention (7.4) for code in the cache, otherwise left to
+// the wait states.
+
+static UINT32 sh2_pipe_regs_of(UINT32 op)
+{
+	UINT32 rn = 1 << ((op >> 8) & 15), rm = 1 << ((op >> 4) & 15), r0 = 1, r15 = 1 << 15;
+	UINT32 lo = op & 15, sub = (op >> 8) & 15;
+
+	switch (op >> 12)
+	{
+		case 0x0:
+			if (lo == 0x4 || lo == 0x5 || lo == 0x6 || lo == 0xc || lo == 0xd || lo == 0xe) return rn | rm | r0;
+			if (lo == 0x7 || lo == 0xf) return rn | rm;
+			if (lo == 0x2 || lo == 0x3) return rn;
+			if (lo == 0xa) return rn | (((op & 0xf0) == 0x20) ? SH2_PIPE_PR : 0);
+			if ((op & 0xff) == 0x29) return rn;
+			if (op == 0x000b) return SH2_PIPE_PR;
+			if (op == 0x002b) return r15;
+			return 0;
+		case 0x1: case 0x2: case 0x3: case 0x5: case 0x6:
+			return rn | rm;
+		case 0x4:
+			if (lo == 0xf) return rn | rm;
+			if ((op & 0xff) == 0x22) return rn | SH2_PIPE_PR;
+			return rn;
+		case 0x7: case 0x9: case 0xd: case 0xe:
+			return rn;
+		case 0x8:
+			if (sub == 0x0 || sub == 0x1 || sub == 0x4 || sub == 0x5) return r0 | rm;
+			if (sub == 0x8) return r0;
+			return 0;
+		case 0xc:
+			return (sub == 0x3) ? r15 : r0;
+	}
+	return 0;
+}
+
+static UINT32 sh2_pipe_load_of(UINT32 op)
+{
+	UINT32 rn = 1 << ((op >> 8) & 15);
+
+	switch (sh2_optab[op])
+	{
+		case SH2OP_MOVBL0: case SH2OP_MOVWL0: case SH2OP_MOVLL0:
+		case SH2OP_MOVLL4: case SH2OP_MOVBL: case SH2OP_MOVWL: case SH2OP_MOVLL:
+		case SH2OP_MOVBP: case SH2OP_MOVWP: case SH2OP_MOVLP:
+		case SH2OP_MOVWI: case SH2OP_MOVLI:
+		case SH2OP_STSMACH: case SH2OP_STSMACL:
+			return rn;
+		case SH2OP_MOVBL4: case SH2OP_MOVWL4:
+		case SH2OP_MOVBLG: case SH2OP_MOVWLG: case SH2OP_MOVLLG:
+			return 1;
+		case SH2OP_LDSMPR:
+			return SH2_PIPE_PR;
+	}
+	return 0;
+}
+
+static INT32 sh2_pipe_mult(UINT32 id, INT32 *user);
+
+static UINT8 sh2_pipe_ma_of(UINT32 op)
+{
+	switch (sh2_opid(op))
+	{
+		case SH2OP_MOVBL: case SH2OP_MOVBL0: case SH2OP_MOVBL4: case SH2OP_MOVBLG: case SH2OP_MOVBP:
+		case SH2OP_MOVBM: case SH2OP_MOVBS: case SH2OP_MOVBS0: case SH2OP_MOVBS4: case SH2OP_MOVBSG:
+		case SH2OP_MOVWL: case SH2OP_MOVWL0: case SH2OP_MOVWL4: case SH2OP_MOVWLG: case SH2OP_MOVWP: case SH2OP_MOVWI:
+		case SH2OP_MOVWM: case SH2OP_MOVWS: case SH2OP_MOVWS0: case SH2OP_MOVWS4: case SH2OP_MOVWSG:
+		case SH2OP_MOVLL: case SH2OP_MOVLL0: case SH2OP_MOVLL4: case SH2OP_MOVLLG: case SH2OP_MOVLP: case SH2OP_MOVLI:
+		case SH2OP_MOVLM: case SH2OP_MOVLS: case SH2OP_MOVLS0: case SH2OP_MOVLS4: case SH2OP_MOVLSG:
+		case SH2OP_LDCMGBR: case SH2OP_LDCMSR: case SH2OP_LDCMVBR: case SH2OP_LDSMMACH: case SH2OP_LDSMMACL: case SH2OP_LDSMPR:
+		case SH2OP_STCMGBR: case SH2OP_STCMSR: case SH2OP_STCMVBR: case SH2OP_STSMMACH: case SH2OP_STSMMACL: case SH2OP_STSMPR:
+		case SH2OP_LDSMACH: case SH2OP_LDSMACL: case SH2OP_STSMACH: case SH2OP_STSMACL: case SH2OP_CLRMAC:
+		case SH2OP_MULL: case SH2OP_MULS: case SH2OP_MULU: case SH2OP_DMULS: case SH2OP_DMULU: case SH2OP_MAC_L: case SH2OP_MAC_W:
+		case SH2OP_TAS: case SH2OP_ANDM: case SH2OP_ORM: case SH2OP_XORM: case SH2OP_TSTM:
+			return 1;
+
+		case SH2OP_BRA: case SH2OP_BRAF: case SH2OP_BSR: case SH2OP_BSRF: case SH2OP_JMP: case SH2OP_JSR: case SH2OP_RTS:
+			return 2;
+	}
+	return 0;
+}
+
+static void sh2_pipe_build()
+{
+	if (sh2_pipe_regs) return;
+
+	sh2_pipe_regs = (UINT32 *)malloc(0x10000 * sizeof(UINT32));
+	sh2_pipe_load = (UINT32 *)malloc(0x10000 * sizeof(UINT32));
+	sh2_pipe_mul = (UINT8 *)malloc(0x10000);
+	sh2_pipe_ma = (UINT8 *)malloc(0x10000);
+
+	for (UINT32 op = 0; op < 0x10000; op++) {
+		sh2_pipe_regs[op] = sh2_pipe_regs_of(op);
+		sh2_pipe_load[op] = sh2_pipe_load_of(op);
+		sh2_pipe_ma[op] = sh2_pipe_ma_of(op);
+		INT32 user;
+		sh2_pipe_mult(sh2_opid(op), &user);
+		sh2_pipe_mul[op] = user;
+	}
+}
+
+// multiplier: cycles after the start of the instruction until it is free again; users wait for it
+static INT32 sh2_pipe_mult(UINT32 id, INT32 *user)
+{
+	*user = 1;
+	switch (id)
+	{
+		case SH2OP_MULS: case SH2OP_MULU: return 3;							// 1 to 3 states
+		case SH2OP_MULL: case SH2OP_DMULS: case SH2OP_DMULU: return 4;		// 2 to 4 states
+		case SH2OP_MAC_W: return 3;
+		case SH2OP_MAC_L: return 4;											// 3 to 4 states
+		case SH2OP_STSMACH: case SH2OP_STSMACL: case SH2OP_STSMMACH: case SH2OP_STSMMACL:
+		case SH2OP_LDSMACH: case SH2OP_LDSMACL: case SH2OP_LDSMMACH: case SH2OP_LDSMMACL:
+		case SH2OP_CLRMAC:
+			return 0;
+	}
+	*user = 0;
+	return 0;
+}
+
+// called with each opcode before it executes
+static void sh2_pipe_check_slow(UINT16 op)
+{
+	SH2EXT *e = pSh2Ext;
+	UINT32 load = sh2_pipe_load[op];
+	UINT32 prev = e->pipe_load & ~SH2_PIPE_MA;
+	// the split slot also covers a load-use stall; nothing is fetched there after an unconditional branch
+	INT32 stall = ((e->pipe_load & SH2_PIPE_MA) && !(sh2_pipe_ma[op] & 2)) ? 1 : 0;
+
+	// the previous instruction's load reaches its register too late for this one
+	if (prev && (sh2_pipe_regs[op] & prev)) {
+		UINT32 id = sh2_optab[op];
+		if (load != prev && id != SH2OP_MAC_W && id != SH2OP_MAC_L) stall = 1;
+	}
+	e->pipe_load = load;
+
+	INT32 user;
+	INT32 busy = sh2_pipe_mult(sh2_optab[op], &user);
+	if (user) {
+		UINT32 now = sh2_GetTotalCycles() + stall;
+		INT32 wait = (INT32)(e->mult_free - now);
+		if (wait > stall) stall = wait;
+		if (busy) e->mult_free = sh2_GetTotalCycles() + stall + busy;
+	}
+
+	if (stall) {
+		sh2->sh2_icount -= stall;
+		sh2->sh2_total_cycles += stall;
+	}
+}
+
+// load-use and multiplier stalls, interrupt acceptance cycles (off by default)
+void Sh2SetPipelineTiming(int i, int enable)
+{
+	if (enable) sh2_pipe_build();
+
+	Sh2Ext[i].pipeline = enable;
+	Sh2Ext[i].pipe_load = 0;
+	Sh2Ext[i].mult_free = 0;
+
+	if (pSh2Ext == Sh2Ext + i)
+		sh2_slow_mem = pSh2Ext->cache_on || pSh2Ext->wait || pSh2Ext->pipeline;
+}
+
 static void sh2_build_optab()
 {
 	for (INT32 i = 0; i < 0x10000; i++)
@@ -3115,16 +3909,13 @@ static void sh2_build_optab()
 static void sh2_timer_resync(void)
 {
 	int divider = div_tab[(sh2->m[5] >> 8) & 3];
-	UINT64 cur_time = sh2_GetTotalCycles();
-	UINT64 add = (cur_time - sh2->frc_base) >> divider;
+	UINT32 add = (sh2_GetTotalCycles() - sh2->frc_base) >> divider;
 
-	if (add > 0)
-	{
-		if(divider)
-			sh2->frc += add;
+	// the cycles short of a whole tick are kept for the next time: casper polls the FRC to pace its films
+	if(divider)
+		sh2->frc += add;
 
-		sh2->frc_base = cur_time;
-	}
+	sh2->frc_base += add << divider;
 }
 
 static void sh2_timer_activate(void)
@@ -3161,8 +3952,7 @@ static void sh2_timer_activate(void)
 		int divider = div_tab[(sh2->m[5] >> 8) & 3];
 		if(divider) {
 			max_delta <<= divider;
-			sh2->frc_base = sh2_GetTotalCycles();
-			
+
 			//timer_adjust(sh2->timer, ATTOTIME_IN_CYCLES(max_delta, sh2->cpu_number), sh2->cpu_number, attotime_zero);
 			//bprintf(0, _T("SH2 Timer Actived %d\n"), max_delta);
 			
@@ -3235,7 +4025,7 @@ static void sh2_recalc_irq(void)
 	}
 
 	// serial interface: receive full, transmit empty, transmit end
-	if (sci_link) {
+	if (sci_link == 1) {
 		UINT32 scr = (sh2->m[0] >> 8) & pSh2Ext->sci_ssr;
 		level = (sh2->m[0x18] >> 28) & 15;
 		if (level > irq && (scr & 0xc4)) {
@@ -3253,6 +4043,28 @@ static void sh2_recalc_irq(void)
 	sh2->internal_irq_vector = vector;
 	sh2->test_irq = 1;
 	pSh2Ext->slow = 1;
+}
+
+// nothing connected: the bytes leave at the speed set by SMR and BRR, no interrupt (nobody uses them)
+static void sh2_sci_load()
+{
+	UINT32 smr = sh2->m[0] >> 24, brr = (sh2->m[0] >> 16) & 0xff, bits = 8;
+	if (~smr & 0x80) bits = 1 + ((smr & 0x40) ? 7 : 8) + ((smr & 0x24) ? 1 : 0) + ((smr & 0x08) ? 2 : 1);
+
+	pSh2Ext->sci_tx_end = sh2_GetTotalCycles() + (((bits * (brr + 1)) << ((smr & 3) * 2)) * ((smr & 0x80) ? 4 : 32));
+	pSh2Ext->sci_ssr = (pSh2Ext->sci_ssr | 0x80) & ~0x04; // TDR is free as soon as the shift register has the byte
+}
+
+static void sh2_sci_update()
+{
+	if (pSh2Ext->sci_ssr & 0x04) return;                                      // TEND
+	if ((sh2->m[0] & 0x2200) != 0x2000) return;                               // TE, external clock
+	if ((INT32)(sh2_GetTotalCycles() - pSh2Ext->sci_tx_end) < 0) return;
+
+	if (pSh2Ext->sci_ssr & 0x80)
+		pSh2Ext->sci_ssr |= 0x04;
+	else
+		sh2_sci_load();
 }
 
 // transmit the byte in TDR to the other cpu, if its receiver is enabled
@@ -3291,6 +4103,7 @@ static void sh2_standby()
 	sh2->ocra = sh2->ocrb = 0xffff;
 	sh2->icr = 0;
 	pSh2Ext->frt_unread = 0;
+	pSh2Ext->frt_temp = 0;
 	sh2_timer_activate();
 
 	sh2->m[0x63] = 0;
@@ -3335,9 +4148,11 @@ static void sh2_timer_callback()
 //	int cpunum = param;
 	//	cpuintrf_push_context(cpunum);
 	//bprintf(0, _T(" - timer callback\n"));
-	sh2_timer_resync();
-
-	frc = sh2->frc;
+	// it can be served some ticks late: back to the time the event was due
+	UINT32 due = sh2->timer_base + sh2->timer_cycles;
+	frc = sh2->frc + ((INT32)(due - sh2->frc_base) >> div_tab[(sh2->m[5] >> 8) & 3]);
+	sh2->frc = frc;
+	sh2->frc_base = due;
 
 	if(frc == sh2->ocrb)
 		sh2_frt_flag(OCFB);
@@ -3376,16 +4191,15 @@ static void sh2_dmac_unit(int dma)
 
 	switch (ts)
 	{
-		case 0: WB(dst & AM, RB(src & AM)); break;
-		case 1: WW(dst & AM, RW(src & AM)); break;
-		case 2: WL(dst & AM, RL(src & AM)); break;
+		case 0: BUS_WB(dst & AM, BUS_RB(src & AM)); break;
+		case 1: BUS_WW(dst & AM, BUS_RW(src & AM)); break;
+		case 2: BUS_WL(dst & AM, BUS_RL(src & AM)); break;
 		case 3:
-			WL((dst +  0) & AM, RL((src +  0) & AM));
-			WL((dst +  4) & AM, RL((src +  4) & AM));
-			WL((dst +  8) & AM, RL((src +  8) & AM));
-			WL((dst + 12) & AM, RL((src + 12) & AM));
+			BUS_WL((dst +  0) & AM, BUS_RL((src +  0) & AM));
+			BUS_WL((dst +  4) & AM, BUS_RL((src +  4) & AM));
+			BUS_WL((dst +  8) & AM, BUS_RL((src +  8) & AM));
+			BUS_WL((dst + 12) & AM, BUS_RL((src + 12) & AM));
 			src += 16;
-			sh2->m[0x62+4*dma] = (sh2->m[0x62+4*dma] - 3) & 0xffffff;
 			break;
 	}
 
@@ -3398,11 +4212,58 @@ static void sh2_dmac_unit(int dma)
 
 	sh2->m[0x60+4*dma] = src;
 	sh2->m[0x61+4*dma] = dst;
-	sh2->m[0x62+4*dma] = (sh2->m[0x62+4*dma] - 1) & 0xffffff;
+	// 16-byte units count 4 longwords: a count that isn't a multiple of 4 ends with the last unit
+	UINT32 tcr = sh2->m[0x62+4*dma] & 0xffffff;
+	UINT32 dec = (ts == 3) ? 4 : 1;
+	sh2->m[0x62+4*dma] = (tcr > dec) ? tcr - dec : 0;
 
 	if (sh2->m[0x62+4*dma] == 0) {
 		sh2_dmac_callback(dma); // sets TE, raises the irq if enabled
 	}
+}
+
+// auto request in cycle-steal mode (SH7604 hardware manual 9.3.4): the dmac takes the bus back after
+// each cpu bus cycle, so its units follow each other at bus speed and a cpu access waits for the unit
+// in progress (the cpu accesses push dma_next, see sh2_wait_read/sh2_wait_write)
+static void sh2_dmac_steal()
+{
+	UINT32 now = sh2_GetTotalCycles();
+
+	for (INT32 n = 0; n < 8; n++) {
+		if ((INT32)(now - pSh2Ext->dma_next) < 0 && !sh2_dmac_owed()) break;
+		INT32 dma = sh2_dmac_steal_channel();
+		if (dma < 0 || (sh2->m[0x6c] & 7) != 1) break;
+		pSh2Ext->dma_last = dma;
+
+		// a cpu access has already waited for this unit
+		if (sh2_dmac_owed()) {
+			sh2_dmac_unit(dma);
+			pSh2Ext->dma_next = pSh2Ext->bus_free;
+			continue;
+		}
+
+		INT32 cost = sh2_dmac_cost(dma);
+		UINT32 start = pSh2Ext->dma_next;
+		if (sh2_bus_arbiter) start += sh2_arbitrate(sh2->m[0x61+4*dma] & AM, start, cost);
+
+		sh2_dmac_unit(dma);
+		pSh2Ext->dma_next = start + cost;
+		pSh2Ext->bus_free = start + cost;
+		pSh2Ext->dma_held = 1;
+	}
+}
+
+// auto request in burst mode keeps the bus until the end of the transfer (9.3.4)
+static void sh2_dmac_burst(int dma)
+{
+	INT32 cycles = 0;
+
+	while ((sh2->m[0x63+4*dma] & 3) == 1 && (sh2->m[0x6c] & 7) == 1) {
+		cycles += pSh2Ext->wait ? sh2_dmac_cost(dma) : (((sh2->m[0x63+4*dma] >> 10) & 3) == 3) ? 8 : 2;
+		sh2_dmac_unit(dma);
+	}
+
+	sh2_eat(cycles);
 }
 
 // overflow: the quotient is the maximum value if positive, the minimum if negative (SH7604 manual 10.3.3).
@@ -3415,7 +4276,20 @@ static void sh2_div_overflow(INT32 negative)
 	sh2_recalc_irq();
 }
 
-static void sh2_div64()
+// an operation takes 39 cycles, 6 when it overflows (10.3), and holds the accesses to the unit until its end (10.4.1)
+static void sh2_div_start(INT32 overflow)
+{
+	pSh2Ext->div_end = sh2_GetTotalCycles() + (overflow ? 6 : 39);
+}
+
+static void sh2_div_wait(UINT32 offset)
+{
+	if ((offset & ~7) != 0x40 || !pSh2Ext->wait) return;
+	INT32 left = (INT32)(pSh2Ext->div_end - sh2_GetTotalCycles());
+	if (left > 0 && left <= 39) sh2_eat(left);
+}
+
+static INT32 sh2_div64()
 {
 	INT32 divisor = (INT32)sh2->m[0x40];
 	INT64 dividend = (INT64)(((UINT64)sh2->m[0x44] << 32) | sh2->m[0x45]);
@@ -3424,20 +4298,23 @@ static void sh2_div64()
 	// the second case doesn't fit in 64 bits, the host cpu would fault
 	if (divisor == 0 || ((UINT64)dividend == ((UINT64)1 << 63) && divisor == -1)) {
 		sh2_div_overflow(neg);
-		return;
+		return 1;
 	}
 
 	INT64 q = dividend / divisor;
 	if (q != (INT32)q) {
 		sh2_div_overflow(neg);
-		return;
+		return 1;
 	}
 	sh2->m[0x44] = (UINT32)(dividend % divisor);
 	sh2->m[0x45] = (UINT32)q;
+	return 0;
 }
 
 static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 {
+	if (offset >= 0x48 && offset < 0x50) offset -= 8;   // the division unit is mirrored at ffffff20
+	sh2_div_wait(offset);
 	UINT32 old = sh2->m[offset];
 	pSh2Ext->slow = 1;
 	COMBINE_DATA(sh2->m+offset);
@@ -3450,17 +4327,22 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		// Serial interface
 	case 0x00: // SMR, BRR, SCR, TDR
 		if (sci_link && (~mem_mask & 0x0000ff00)) {
-			if ((old & 0x2000) && (~sh2->m[0] & 0x2000)) pSh2Ext->sci_ssr |= 0x80; // TE cleared: TDRE set
+			if ((old & 0x2000) && (~sh2->m[0] & 0x2000)) pSh2Ext->sci_ssr |= (sci_link == 2) ? 0x84 : 0x80; // TE cleared: TDRE set
 			sh2_recalc_irq();
 		}
 		break;
 
 	case 0x01: // SSR, RDR
 		if (sci_link && (~mem_mask & 0xff000000)) {
+			if (sci_link == 2) sh2_sci_update();
 			UINT8 ssr = pSh2Ext->sci_ssr;
 			UINT8 d = data >> 24;
 			pSh2Ext->sci_ssr = (ssr & 0x06) | (d & 0x01) | (ssr & d & 0xf8); // flags can only be cleared
-			if ((ssr & 0x80) && (~pSh2Ext->sci_ssr & 0x80)) sh2_sci_transmit();
+			if ((ssr & 0x80) && (~pSh2Ext->sci_ssr & 0x80)) {
+				if (sci_link == 1) sh2_sci_transmit();
+				else if (~sh2->m[0] & 0x2000) pSh2Ext->sci_ssr |= 0x80; // TDRE stays at 1 when TE = 0
+				else if (pSh2Ext->sci_ssr & 0x04) sh2_sci_load();
+			}
 			sh2_recalc_irq();
 		}
 		break;
@@ -3474,18 +4356,31 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		// between survives (daytona: the slave's input capture lands inside an ocfa handler's
 		// read-modify-write of FTCSR)
 		sh2->m[4] = (sh2->m[4] & ~(ICF|OCFA|OCFB|OVF)) | (old & (sh2->m[4] | pSh2Ext->frt_unread) & (ICF|OCFA|OCFB|OVF));
-		COMBINE_DATA(&sh2->frc);
+		if ((mem_mask & 0xff00) == 0) pSh2Ext->frt_temp = data >> 8;
+		if ((mem_mask & 0x00ff) == 0) sh2->frc = (pSh2Ext->frt_temp << 8) | (data & 0xff);
 		if((mem_mask & 0x00ffffff) != 0xffffff)
 			sh2_timer_activate();
 		sh2_recalc_irq();
 		break;
 	case 0x05: // OCRx, TCR, TOCR
 		//bprintf(0, _T("SH2: TCR write %08x @ %08x\n"), data, mem_mask);
-		sh2_timer_resync();
-		if(sh2->m[5] & 0x10)
-			sh2->ocrb = (sh2->ocrb & (mem_mask >> 16)) | ((data & ~mem_mask) >> 16);
-		else
-			sh2->ocra = (sh2->ocra & (mem_mask >> 16)) | ((data & ~mem_mask) >> 16);
+		{
+			// the time before the write is counted with the old clock
+			UINT32 now = sh2->m[5];
+			sh2->m[5] = old;
+			sh2_timer_resync();
+			sh2->m[5] = now;
+			int divider = div_tab[(now >> 8) & 3];
+			sh2->frc_base += ((sh2_GetTotalCycles() - sh2->frc_base) >> divider) << divider;
+		}
+		if ((mem_mask & 0xff000000) == 0) pSh2Ext->frt_temp = data >> 24;
+		if ((mem_mask & 0x00ff0000) == 0) {
+			UINT16 ocr = (pSh2Ext->frt_temp << 8) | ((data >> 16) & 0xff);
+			if(sh2->m[5] & 0x10)
+				sh2->ocrb = ocr;
+			else
+				sh2->ocra = ocr;
+		}
 		sh2_timer_activate();
 		break;
 
@@ -3525,6 +4420,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 
 		// Standby and cache
 	case 0x24: // SBYCR, CCR
+		if (pSh2Ext->cache && (~mem_mask & 0x0000ff00)) sh2_cache_ccr_write();
 		break;
 
 		// Interrupt vectors cont.
@@ -3536,14 +4432,17 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		// Division box
 	case 0x40: // DVSR
 		break;
-	case 0x41: // DVDNT: 32/32 division
+	case 0x41: // DVDNT: 32/32 division, the dividend also goes to DVDNTL
 		{
 			INT32 a = sh2->m[0x41];
 			INT32 b = sh2->m[0x40];
+			sh2->m[0x45] = a;
+			INT32 overflow = (a == (INT32)0x80000000 && b == -1); // the host cpu would fault
+			sh2_div_start(b == 0 || overflow);
 			if (b == 0) {
 				sh2_div_overflow(a < 0);
-			} else if (a == (INT32)0x80000000 && b == -1) {
-				sh2_div_overflow(0); // the host cpu would fault
+			} else if (overflow) {
+				sh2_div_overflow(0);
 			} else {
 				sh2->m[0x45] = a / b;
 				sh2->m[0x44] = a % b;
@@ -3561,7 +4460,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 	case 0x44: // DVDNTH
 		break;
 	case 0x45: // DVDNTL: 64/32 division
-		sh2_div64();
+		sh2_div_start(sh2_div64());
 		break;
 
 		// DMA controller
@@ -3573,6 +4472,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x63: // CHCR0
 		sh2->m[0x63] = (sh2->m[0x63] & ~2) | (old & sh2->m[0x63] & 2);
+		sh2_dmac_restart();
 		sh2_recalc_irq();
 		break;
 	case 0x64: // SAR1
@@ -3583,6 +4483,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x67: // CHCR1
 		sh2->m[0x67] = (sh2->m[0x67] & ~2) | (old & sh2->m[0x67] & 2);
+		sh2_dmac_restart();
 		sh2_recalc_irq();
 		break;
 	case 0x68: // VCRDMA0
@@ -3591,6 +4492,7 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 		break;
 	case 0x6c: // DMAOR
 		sh2->m[0x6c] = (sh2->m[0x6c] & ~6) | (old & sh2->m[0x6c] & 6);
+		sh2_dmac_restart();
 		break;
 
 		// Bus controller
@@ -3611,6 +4513,8 @@ static void sh2_internal_w(UINT32 offset, UINT32 data, UINT32 mem_mask)
 
 static UINT32 sh2_internal_r(UINT32 offset, UINT32 mask)
 {
+	if (offset >= 0x48 && offset < 0x50) offset -= 8;   // the division unit is mirrored at ffffff20
+	sh2_div_wait(offset);
 	pSh2Ext->slow = 1;
 	//  logerror("sh2_internal_r:  Read %08x (%x) @ %08x\n", 0xfffffe00+offset*4, offset, mem_mask);
 	//bprintf(0, _T("sh2_internal_r:  Read %08x (%x) @ %08x\n"), 0xfffffe00+offset*4, offset, mem_mask);
@@ -3618,20 +4522,23 @@ static UINT32 sh2_internal_r(UINT32 offset, UINT32 mask)
 	switch( offset )
 	{
 	case 0x01: // SSR, RDR
+		if (sci_link == 2) sh2_sci_update();
 		if (sci_link) return (pSh2Ext->sci_ssr << 24) | (pSh2Ext->sci_rdr << 16) | (sh2->m[1] & 0xffff);
 		break;
 
 	case 0x04: // TIER, FTCSR, FRC
 		sh2_timer_resync();
 		if ((mask & 0x00ff0000) == 0) pSh2Ext->frt_unread = 0;
-		return (sh2->m[4] & 0xffff0000) | sh2->frc;
+		if ((mask & 0x0000ff00) == 0) pSh2Ext->frt_temp = sh2->frc;
+		return (sh2->m[4] & 0xffff0000) | (sh2->frc & 0xff00) | pSh2Ext->frt_temp;
 	case 0x05: // OCRx, TCR, TOCR
 		if(sh2->m[5] & 0x10)
 			return (sh2->ocrb << 16) | (sh2->m[5] & 0xffff);
 		else
 			return (sh2->ocra << 16) | (sh2->m[5] & 0xffff);
 	case 0x06: // ICR
-		return sh2->icr << 16;
+		if ((mask & 0xff000000) == 0) pSh2Ext->frt_temp = sh2->icr;
+		return ((sh2->icr & 0xff00) | pSh2Ext->frt_temp) << 16;
 
 	case 0x38: // ICR, IPRA
 //		return (sh2->m[0x38] & 0x7fffffff) | (sh2->nmi_line_state == ASSERT_LINE ? 0 : 0x80000000);
@@ -3876,6 +4783,15 @@ int Sh2Run(int cycles)
 	pSh2Ext->idle_gen++;
 	pSh2Ext->slow = 1;
 
+	// past times are compared as signed differences: keep them from wrapping when the bus is
+	// left alone for 2^31 cycles (a slave running from its cache, rsgun)
+	{
+		UINT32 now = sh2_GetTotalCycles();
+		if ((INT32)(now - pSh2Ext->bus_free) > 0x40000000) pSh2Ext->bus_free = now;
+		if ((INT32)(now - pSh2Ext->dma_next) > 0x40000000) pSh2Ext->dma_next = now;
+		if ((INT32)(now - pSh2Ext->mult_free) > 0x40000000) pSh2Ext->mult_free = now;
+	}
+
 	for (;;)
 	{
 		if (pSh2Ext->slow && pSh2Ext->suspend) {
@@ -3894,12 +4810,18 @@ int Sh2Run(int cycles)
 
 			int in_slot = 0;
 			if (sh2->delay) {
-				opcode = cpu_readop16(sh2->delay & AM);
-				change_pc(sh2->pc & AM);
+				if (SH2_UNLIKELY(sh2_slow_mem))
+					opcode = sh2_fetch_op(sh2->delay & pSh2Ext->pc_mask);
+				else
+					opcode = cpu_readop16(sh2->delay & pSh2Ext->pc_mask);
+				change_pc(sh2->pc & pSh2Ext->pc_mask);
 				sh2->delay = 0;
 				in_slot = 1;
 			} else {
-				opcode = cpu_readop16(sh2->pc & AM);
+				if (SH2_UNLIKELY(sh2_slow_mem))
+					opcode = sh2_fetch_op(sh2->pc & pSh2Ext->pc_mask);
+				else
+					opcode = cpu_readop16(sh2->pc & pSh2Ext->pc_mask);
 				sh2->pc += 2;
 			}
 
@@ -3913,7 +4835,7 @@ int Sh2Run(int cycles)
 				sh2->r[15] -= 4;
 				WL(sh2->r[15], sh2->pc);
 				sh2->pc = RL(sh2->vbr + 6 * 4);
-				change_pc(sh2->pc & AM);
+				change_pc(sh2->pc & pSh2Ext->pc_mask);
 			}
 			else
 			switch (sh2_optab[opcode])
@@ -4082,11 +5004,20 @@ int Sh2Run(int cycles)
 
 		// dma: one unit per step (auto request) or per external request
 		if ((sh2->m[0x6c] & 7) == 1) {
-			for (INT32 c = 0; c < 2; c++) {
+			INT32 c = sh2_dmac_first();
+			for (INT32 n = 0; n < 2; n++, c ^= 1) {
 				UINT32 chcr = sh2->m[0x63+4*c];
 				if ((chcr & 3) == 1 && ((chcr & 0x200) || pSh2Ext->dreq[c] || pSh2Ext->dreq_pulse[c])) { // DE, !TE, AR or DREQ
 					pSh2Ext->dreq_pulse[c] = 0;
-					sh2_dmac_unit(c);
+					if ((chcr & 0x210) == 0x210) {
+						pSh2Ext->dma_last = c;
+						sh2_dmac_burst(c);  // auto request, burst mode: the cpu waits for the whole transfer
+					} else if ((chcr & 0x200) && pSh2Ext->wait) {
+						sh2_dmac_steal();
+					} else {
+						pSh2Ext->dma_last = c;
+						sh2_dmac_unit(c);
+					}
 					break;
 				}
 			}
@@ -4235,6 +5166,165 @@ void Sh2PulseFTI(int i)
 	sh2_frt_input(i, 0, 1);
 }
 
+// on-chip cache emulation for cpu i, off by default. the cache data array is mapped at
+// 0xc0000000 (2/4 kbytes of ram in two-way mode / when the cache is off), don't map it in the driver.
+void Sh2SetCacheEmulation(int i, int enable)
+{
+	SH2EXT *cur = pSh2Ext;
+	pSh2Ext = Sh2Ext + i;
+	sh2 = &pSh2Ext->sh2;
+
+	if (enable && pSh2Ext->cache == NULL) {
+		pSh2Ext->cache = (SH2CACHE *)malloc(sizeof(SH2CACHE));
+		memset(pSh2Ext->cache, 0, sizeof(SH2CACHE));
+		pSh2Ext->cache->data = (UINT8 *)malloc(SH2_CACHE_DATA_SIZE);
+		memset(pSh2Ext->cache->data, 0, SH2_CACHE_DATA_SIZE);
+		Sh2MapMemory(pSh2Ext->cache->data, 0xc0000000, 0xc0000000 + SH2_CACHE_DATA_SIZE - 1, MAP_RAM);
+		pSh2Ext->pc_mask = 0xffffffff;
+		pSh2Ext->cache_on = SH2_CCR & 0x01;
+	}
+
+	if (!enable && pSh2Ext->cache) {
+		Sh2MapHandler(0, 0xc0000000, 0xc0000000 + SH2_CACHE_DATA_SIZE - 1, MAP_RAM);
+		free(pSh2Ext->cache->data);
+		free(pSh2Ext->cache);
+		pSh2Ext->cache = NULL;
+		pSh2Ext->pc_mask = AM;
+		pSh2Ext->cache_on = 0;
+	}
+
+	pSh2Ext = cur;
+	sh2 = (cur) ? &cur->sh2 : NULL;
+	sh2_slow_mem = (cur) ? (cur->cache_on || cur->wait || cur->pipeline) : 0;
+}
+
+// turns the cache, the wait states and the pipeline timing that were set off, and on again
+void Sh2SetTimings(int i, int enable)
+{
+	SH2EXT *e = Sh2Ext + i;
+
+	if (enable) {
+		if (e->off_cache) {
+			UINT32 now = e->sh2.cycle_counts + e->sh2.sh2_cycles_to_run - e->sh2.sh2_icount;
+
+			// the memory was written without the cache
+			memset(e->off_cache->tag, 0, sizeof(e->off_cache->tag));
+			memset(e->off_cache->lru, 0, sizeof(e->off_cache->lru));
+			e->off_cache->fetch_line = 0;
+			e->cache = e->off_cache;
+			e->pc_mask = 0xffffffff;
+			e->cache_on = (e->sh2.m[0x24] >> 8) & 0x01;
+			e->bus_free = e->mult_free = e->dma_next = e->div_end = now;
+			e->pipe_load = e->fetch_long = e->last_rd_area = 0;
+		}
+		if (e->off_wait) e->wait = e->off_wait;
+		if (e->off_pipeline) e->pipeline = e->off_pipeline;
+		e->off_cache = NULL;
+		e->off_wait = NULL;
+		e->off_pipeline = 0;
+	} else {
+		if (e->cache) e->off_cache = e->cache;
+		if (e->wait) e->off_wait = e->wait;
+		if (e->pipeline) e->off_pipeline = e->pipeline;
+		e->cache = NULL;
+		e->wait = NULL;
+		e->pipeline = 0;
+		e->cache_on = 0;
+		e->pc_mask = AM;
+	}
+
+	if (pSh2Ext == e) {
+		sh2_slow_mem = e->cache_on || e->wait || e->pipeline;
+		change_pc(sh2->pc & e->pc_mask);
+	}
+}
+
+void Sh2SetCacheOpcodeMap(int i, int enable)
+{
+	Sh2Ext[i].cache_opmap = enable;
+}
+
+// extra cpu cycles for the cpu accesses that reach the bus in nStart-nEnd (64 kbyte pages, mirrored
+// like Sh2MapMemory below 0x08000000): read = a read or the first longword of a cache line fill,
+// burst = each following longword of the fill, write = bus occupation of a write (write buffer).
+// the first call turns the wait states on for cpu i.
+void Sh2SetWaitStates(int i, unsigned int nStart, unsigned int nEnd, int read, int burst, int write)
+{
+	SH2EXT *e = Sh2Ext + i;
+
+	if (e->wait == NULL) {
+		e->wait = (SH2WAIT *)malloc(sizeof(SH2WAIT));
+		memset(e->wait, 0, sizeof(SH2WAIT));
+		e->bus_free = 0;
+		e->fetch_long = 0;
+		e->last_rd_area = 0;
+		e->dma_next = 0;
+	}
+
+	for (unsigned long long a = (nStart & ~SH2_PAGEM); a <= nEnd; a += SH2_PAGE_SIZE) {
+		for (INT32 m = 0; m < ((nStart < 0x08000000) ? 8 : 1); m++) {
+			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
+			e->wait->read[p] = read;
+			e->wait->burst[p] = burst;
+			e->wait->write[p] = write;
+			e->wait->rd_busy[p] = 0;
+			e->wait->wr_rec[p] = 0;
+			e->wait->split[p] = 0;
+			e->wait->wr_long[p] = write;
+		}
+	}
+
+	if (pSh2Ext == e) sh2_slow_mem = 1;
+}
+
+void Sh2SetBusSplit(int i, unsigned int nStart, unsigned int nEnd, int split)
+{
+	SH2EXT *e = Sh2Ext + i;
+	if (e->wait == NULL) return;
+
+	for (unsigned long long a = (nStart & ~SH2_PAGEM); a <= nEnd; a += SH2_PAGE_SIZE) {
+		for (INT32 m = 0; m < ((nStart < 0x08000000) ? 8 : 1); m++) {
+			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
+			e->wait->split[p] = split;
+			e->wait->wr_long[p] = e->wait->write[p] * ((split & 2) ? 2 : 1);
+		}
+	}
+}
+
+// first = bus occupation of the first half of a longword write split in two 16-bit accesses, when it isn't
+// the one of a word write
+void Sh2SetSplitWrite(int i, unsigned int nStart, unsigned int nEnd, int first)
+{
+	SH2EXT *e = Sh2Ext + i;
+	if (e->wait == NULL) return;
+
+	for (unsigned long long a = (nStart & ~SH2_PAGEM); a <= nEnd; a += SH2_PAGE_SIZE) {
+		for (INT32 m = 0; m < ((nStart < 0x08000000) ? 8 : 1); m++) {
+			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
+			e->wait->wr_long[p] = e->wait->write[p] + first;
+		}
+	}
+}
+
+void Sh2SetBusOccupation(int i, unsigned int nStart, unsigned int nEnd, int read_busy, int write_recovery)
+{
+	SH2EXT *e = Sh2Ext + i;
+	if (e->wait == NULL) return;
+
+	for (unsigned long long a = (nStart & ~SH2_PAGEM); a <= nEnd; a += SH2_PAGE_SIZE) {
+		for (INT32 m = 0; m < ((nStart < 0x08000000) ? 8 : 1); m++) {
+			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
+			e->wait->rd_busy[p] = read_busy;
+			e->wait->wr_rec[p] = write_recovery;
+		}
+	}
+}
+
+void Sh2SetBusArbiter(int (*cb)(unsigned int a, unsigned int start, int busy))
+{
+	sh2_bus_arbiter = cb;
+}
+
 void Sh2SetSlaveMode(int i, int slave)
 {
 	Sh2Ext[i].is_slave = slave;
@@ -4323,6 +5413,38 @@ void Sh2Idle(int cycles)
 	pSh2Ext->slow = 1;
 }
 
+// the cpu is in a loop of that period, doing nothing until the next event: skips whole turns of it, up to end (in
+// Sh2TotalCycles()) or to the next timer event. returns how many
+int Sh2SkipLoop(int period, int end)
+{
+	SH2EXT *e = pSh2Ext;
+	UINT32 now = sh2_GetTotalCycles();
+	INT32 left = end - sh2->sh2_total_cycles;
+
+	if (sh2->test_irq || e->suspend || period <= 0) return 0;
+
+	if (e->wdt_csr & 0x20) {
+		INT32 d = (INT32)(e->wdt_next - now);
+		if (d < left) left = d;
+	}
+
+	if (sh2->timer_active) {
+		UINT32 el = now - sh2->timer_base;
+		INT32 d = (el >= sh2->timer_cycles) ? 0 : (INT32)(sh2->timer_cycles - el);
+		if (d < left) left = d;
+	}
+
+	INT32 turns = (left - 1) / period - 1;
+	if (turns <= 0) return 0;
+
+	Sh2Idle(turns * period);
+	e->bus_free += turns * period;
+	e->mult_free += turns * period;
+	e->dma_next += turns * period;
+
+	return turns;
+}
+
 void __fastcall Sh2WriteByte(unsigned int a, unsigned char d)
 {
 #if defined FBNEO_DEBUG
@@ -4344,6 +5466,7 @@ unsigned char __fastcall Sh2ReadByte(unsigned int a)
 
 void Sh2Reset()
 {
+	pSh2Ext->cache_on = 0; // the vectors are fetched from memory, not from what the cache holds
 	Sh2Reset(RL(0), RL(4));
 }
 
@@ -4379,13 +5502,55 @@ int Sh2Scan(int nAction)
 			SCAN_VAR (Sh2Ext[i].wdt_next);
 			SCAN_VAR (Sh2Ext[i].wdt_ovf_unread);
 			SCAN_VAR (Sh2Ext[i].frt_unread);
+			SCAN_VAR (Sh2Ext[i].frt_temp);
 			SCAN_VAR (Sh2Ext[i].last_op);
 			SCAN_VAR (Sh2Ext[i].sci_ssr);
 			SCAN_VAR (Sh2Ext[i].sci_rdr);
+			if (sci_link == 2) SCAN_VAR (Sh2Ext[i].sci_tx_end);
+
+			if (Sh2Ext[i].wait || Sh2Ext[i].off_wait) {
+				SCAN_VAR (Sh2Ext[i].bus_free);
+				SCAN_VAR (Sh2Ext[i].fetch_long);
+				SCAN_VAR (Sh2Ext[i].last_rd_area);
+				SCAN_VAR (Sh2Ext[i].dma_next);
+				SCAN_VAR (Sh2Ext[i].div_end);
+				SCAN_VAR (Sh2Ext[i].dma_last);
+				SCAN_VAR (Sh2Ext[i].dma_held);
+			}
+
+			if (Sh2Ext[i].pipeline || Sh2Ext[i].off_pipeline) {
+				SCAN_VAR (Sh2Ext[i].pipe_load);
+				SCAN_VAR (Sh2Ext[i].mult_free);
+			}
+
+			SH2CACHE *c = Sh2Ext[i].cache ? Sh2Ext[i].cache : Sh2Ext[i].off_cache;
+			if (c) {
+				SCAN_VAR (c->tag);
+				SCAN_VAR (c->lru);
+				SCAN_VAR (c->fetch_line);   // it decides whether the next fetch updates the LRU
+
+				memset(&ba, 0, sizeof(ba));
+				ba.Data	  = c->data;
+				ba.nLen	  = 0x1000;
+				static char szCache[] = "SH2 cache data";
+				ba.szName = szCache;
+				BurnAcb(&ba);
+
+				if ((nAction & ACB_WRITE) && Sh2Ext[i].cache) {
+					Sh2Ext[i].cache_on = (Sh2Ext[i].sh2.m[0x24] >> 8) & 0x01;
+					if (c->fetch_line) {
+						UINT32 entry = SH2_CACHE_ENTRY(c->fetch_line);
+						INT32 way = sh2_cache_find(c, entry, SH2_CACHE_TAG(c->fetch_line));
+						if (way >= 0) c->fetch_ptr = sh2_cache_opcodes(sh2_cache_ptr(c, entry, way), c->fetch_line & ~1);
+						else c->fetch_line = 0;
+					}
+					if (pSh2Ext == &Sh2Ext[i]) sh2_slow_mem = Sh2Ext[i].cache_on || Sh2Ext[i].wait || Sh2Ext[i].pipeline;
+				}
+			}
 
 #if FAST_OP_FETCH
 			if (nAction & ACB_WRITE) {
-				change_pc(sh2->pc & AM); // re-load the opbase
+				change_pc(sh2->pc & pSh2Ext->pc_mask); // re-load the opbase
 			}
 #endif
 		}

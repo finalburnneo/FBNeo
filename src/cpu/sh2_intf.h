@@ -53,6 +53,31 @@ void Sh2PulseDreq(int i, int channel);          // single transfer
 void Sh2SetFTI(int i, int state); // level, captures on the edge selected by TCR.IEDG
 void Sh2PulseFTI(int i);          // one capture
 
+// on-chip cache emulation for cpu i (off by default); maps the cache data array at 0xc0000000
+void Sh2SetCacheEmulation(int i, int enable);
+// with the cache emulation: opcodes always come from the MAP_FETCH memory, for the boards that decrypt them (cps3)
+void Sh2SetCacheOpcodeMap(int i, int enable);
+// turns all the timings set above and below off or on, at any time. the savestates keep the same size
+void Sh2SetTimings(int i, int enable);
+
+// bus wait states for cpu i, in cpu cycles per 64 kbyte page (off until the first call):
+// read = read or first longword of a cache fill, burst = following fill longwords, write = write buffer busy time
+void Sh2SetWaitStates(int i, unsigned int nStart, unsigned int nEnd, int read, int burst, int write);
+// after Sh2SetWaitStates: bus occupation of a single read when longer than its latency (0 = same),
+// and bus cycles kept after a write before the next access (synchronous dram precharge)
+void Sh2SetBusOccupation(int i, unsigned int nStart, unsigned int nEnd, int read_busy, int write_recovery);
+// after Sh2SetWaitStates: a 16-bit bus, the wait states counting per 16-bit access: split bit 0, a longword
+// read takes two (and a cache line eight), bit 1, a longword write takes two
+void Sh2SetBusSplit(int i, unsigned int nStart, unsigned int nEnd, int split);
+void Sh2SetSplitWrite(int i, unsigned int nStart, unsigned int nEnd, int first);
+
+// called before each cpu access that reaches the bus (wait states on), with its address, the cycle it starts at
+// (Sh2TotalCycles time of the running cpu) and the cycles it keeps the bus; returns extra wait cycles
+void Sh2SetBusArbiter(int (*cb)(unsigned int a, unsigned int start, int busy));
+
+// pipeline timing for cpu i (off by default): load-use and multiplier stalls, interrupt acceptance cycles
+void Sh2SetPipelineTiming(int i, int enable);
+
 // slave mode (MD5 pin), read back in BCR1.MASTER
 void Sh2SetSlaveMode(int i, int slave);
 
@@ -60,10 +85,12 @@ void Sh2SetSlaveMode(int i, int slave);
 // that level. Sh2SetIRQLine can be called from it (taken into account after the exception starts)
 void Sh2SetIRQVectorCallback(int i, int (*cb)(int line));
 
-// wires the serial interfaces of cpu 0 and 1 together (32x)
+// 1: wires the serial interfaces of cpu 0 and 1 together (32x), 2: they work with nothing connected,
+// 0: plain registers
 void Sh2SetSciLink(int link);
 
 void Sh2BurnUntilInt(int);
+int Sh2SkipLoop(int period, int end); // whole turns of an idle loop
 
 INT32 Sh2TotalCycles();
 void Sh2NewFrame();

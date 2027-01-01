@@ -48874,7 +48874,7 @@ STD_ROM_FN(SpecHlipacs)
 struct BurnDriver BurnSpecHlipacs = {
 	"spec_hlipacs", "spec_hlipaen", "spec_spectrum", NULL, "2026",
 	"Hlipa (Czech) (48K) (HB)\0", NULL, "Kasuha Software", "ZX Spectrum",
-	L"Hl\u00EDpa (Czech) (48K) (HB)", NULL, NULL, NULL,
+	L"Hl\u00EDpa (Czech) (48K) (HB)\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecHlipacsRomInfo, SpecHlipacsRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
@@ -48893,7 +48893,7 @@ STD_ROM_FN(SpecHlipaen)
 struct BurnDriver BurnSpecHlipaen = {
 	"spec_hlipaen", NULL, "spec_spectrum", NULL, "2026",
 	"Hlípa (English) (48K) (HB)\0", NULL, "Kasuha Software", "ZX Spectrum",
-	L"Hl\u00EDpa (English) (48K) (HB)", NULL, NULL, NULL,
+	L"Hl\u00EDpa (English) (48K) (HB)\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecHlipaenRomInfo, SpecHlipaenRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,

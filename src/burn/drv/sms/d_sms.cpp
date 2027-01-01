@@ -23441,7 +23441,7 @@ STD_ROM_FN(sms_laranjamec)
 struct BurnDriver BurnDrvsms_laranjamec = {
 	"sms_laranjamec", NULL, NULL, NULL, "2023",
 	"Laranja Mecanico (HB, Portuguese)\0", NULL, "Jaguarete Retro Games", "Sega Master System",
-	L"Laranja Mec\u00e2nico (HB, Portuguese)", NULL, L"Jaguaret\u00ea Retro Games", NULL,
+	L"Laranja Mec\u00e2nico (HB, Portuguese)\0", NULL, L"Jaguaret\u00ea Retro Games", NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SEGA_MASTER_SYSTEM, GBF_PLATFORM | GBF_SCRFIGHT, 0,
 	SMSGetZipName, sms_laranjamecRomInfo, sms_laranjamecRomName, NULL, NULL, NULL, NULL, SMSInputInfo, SMSFMDIPInfo,
 	SMSInit, SMSExit, SMSFrame, SMSDraw, SMSScan, &SMSPaletteRecalc, 0x1E00,

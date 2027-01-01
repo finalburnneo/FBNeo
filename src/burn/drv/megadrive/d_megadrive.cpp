@@ -7466,7 +7466,7 @@ STD_ROM_FN(md_dokidoki)
 struct BurnDriver BurnDrvmd_dokidoki = {
 	"md_dokidoki", NULL, NULL, NULL, "1991",
 	"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, SegaNet)\0", NULL, "Sega", "Genesis / Mega Drive",
-	L"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, SegaNet)\0\u30a4\u30ab\u30b9\u305c! \u604b\u306e\u3069\u304d\u3069\u304d\u30da\u30f3\u30ae\u30f3\u30e9\u30f3\u30c9MD|0", NULL, NULL, NULL,
+	L"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, SegaNet)\0\u30a4\u30ab\u30b9\u305c! \u604b\u306e\u3069\u304d\u3069\u304d\u30da\u30f3\u30ae\u30f3\u30e9\u30f3\u30c9MD\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
 	MegadriveGetZipName, md_dokidokiRomInfo, md_dokidokiRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,
@@ -7484,7 +7484,7 @@ STD_ROM_FN(md_dokidokignk)
 struct BurnDriver BurnDrvmd_dokidokignk = {
 	"md_dokidokignk", "md_dokidoki", NULL, NULL, "1991",
 	"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, Game no Kandume)\0", "Mega CD Rip", "Sega", "Genesis / Mega Drive",
-	L"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, Game no Kandume)\0\u30a4\u30ab\u30b9\u305c! \u604b\u306e\u3069\u304d\u3069\u304d\u30da\u30f3\u30ae\u30f3\u30e9\u30f3\u30c9MD|0", NULL, NULL, NULL,
+	L"Ikazuse! Koi no Doki Doki Penguin Land MD (Japan, Game no Kandume)\0\u30a4\u30ab\u30b9\u305c! \u604b\u306e\u3069\u304d\u3069\u304d\u30da\u30f3\u30ae\u30f3\u30e9\u30f3\u30c9MD\0", NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SEGA_MEGADRIVE, GBF_ACTION, 0,
 	MegadriveGetZipName, md_dokidokignkRomInfo, md_dokidokignkRomName, NULL, NULL, NULL, NULL, MegadriveInputInfo, MegadriveDIPInfo,
 	MegadriveInit, MegadriveExit, MegadriveFrame, MegadriveDraw, MegadriveScan,

@@ -1,6 +1,7 @@
 // Menu handling
 
 #include "burner.h"
+#include "burn_soundtrack.h"
 #define TBCDRF_USECDCOLORS      0x00800000 // adding constant so NM_CUSTOMDRAW doesnt get ignored
 #define MFT_STRING          MF_STRING       
 #define MFT_SEPARATOR       MF_SEPARATOR    
@@ -19,6 +20,7 @@ HWND hMenubar = NULL;			  			// Handle to the Toolbar control comprising the men
 static HMENU hBlitterMenu[8] = {NULL, };	// Handles to the blitter-specific sub-menus
 static HMENU hD3D11RecentMenu = NULL;		// "Recent shaders" sub-menu of the Direct3D 11 blitter
 static HMENU hArtworkMenu = NULL;			// "Video > Artwork" sub-menu
+static HMENU hSoundtrackMenu = NULL;		// "Audio > Soundtrack" sub-menu
 
 // Find the (sub) menu that contains the item nID
 static HMENU MenuFindItemParent(HMENU hParent, UINT nID)
@@ -641,9 +643,51 @@ int OnMenuSelect(HWND, HMENU, int nItem, HMENU, UINT nFlags)
 	return 0;
 }
 
+// Rebuild the "Soundtrack" sub-menu: the running game's soundtracks.
+// A game can have a music menu of its own, so read the selection when the menu opens.
+static void MenuUpdateSoundtrack()
+{
+	while (GetMenuItemCount(hSoundtrackMenu) > 0) {
+		DeleteMenu(hSoundtrackMenu, 0, MF_BYPOSITION);		// also destroys the sub-menu
+	}
+
+	int nCount = bDrvOkay ? BurnSoundtrackGetCount() : 0;
+	if (nCount == 0) {
+		AppendMenu(hSoundtrackMenu, MF_STRING | MF_GRAYED, MENU_SOUNDTRACK_NONE, bDrvOkay ? _T("(no soundtrack for this game)") : _T("(no soundtrack loaded)"));
+		return;
+	}
+
+	if (nCount > 64) nCount = 64;
+	for (int i = 0; i < nCount; i++) {
+		WCHAR* pszName = wstring_from_utf8(BurnSoundtrackGetName(i));
+		WCHAR szItem[128];
+		int n = 0;
+		for (int j = 0; pszName && pszName[j] && n < 126; j++) {
+			if (pszName[j] == L'&') szItem[n++] = L'&';		// not a shortcut
+			szItem[n++] = pszName[j];
+		}
+		szItem[n] = 0;
+		free(pszName);
+		AppendMenuW(hSoundtrackMenu, MF_STRING, MENU_SOUNDTRACK + i, szItem);
+		if (i == 0 && nCount > 1) AppendMenu(hSoundtrackMenu, MF_SEPARATOR, 0, NULL);
+	}
+	CheckMenuRadioItem(hSoundtrackMenu, MENU_SOUNDTRACK, MENU_SOUNDTRACK + nCount - 1, MENU_SOUNDTRACK + BurnSoundtrackGetSelected(), MF_BYCOMMAND);
+	AppendMenu(hSoundtrackMenu, MF_SEPARATOR, 0, NULL);
+
+	HMENU hVolume = CreatePopupMenu();
+	for (int i = 0; i < 4; i++) {
+		TCHAR szItem[16];
+		_stprintf(szItem, _T("%d%%"), 75 + 25 * i);
+		AppendMenu(hVolume, MF_STRING, MENU_SOUNDTRACK_VOLUME + i, szItem);
+	}
+	CheckMenuRadioItem(hVolume, MENU_SOUNDTRACK_VOLUME, MENU_SOUNDTRACK_VOLUME + 3, MENU_SOUNDTRACK_VOLUME + (BurnSoundtrackGetVolume() - 75) / 25, MF_BYCOMMAND);
+	AppendMenu(hSoundtrackMenu, MF_POPUP, (UINT_PTR)hVolume, _T("Pack &volume"));
+}
+
 int OnInitMenuPopup(HWND, HMENU hNewMenuPopup, UINT, BOOL bWindowsMenu)
 {
 	if (!bWindowsMenu) {
+		if (hSoundtrackMenu && hNewMenuPopup == hSoundtrackMenu) MenuUpdateSoundtrack();
 		if (!nRecursions) {
 			bMenuDisplayed = true;
 			SendMessage(hMenubar, TB_PRESSBUTTON, nLastMenu + MENU_MENU_0, MAKELONG(1, 0));
@@ -833,6 +877,7 @@ int MenuCreate()
 		hBlitterMenu[4] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_5));	// DirectX 9 Alt
 		hBlitterMenu[5] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_BLITTER_6));	// Direct3D 11
 		hD3D11RecentMenu = MenuFindItemParent(hBlitterMenu[5], MENU_D3D11_SHADER_MRU);
+		hSoundtrackMenu = MenuFindItemParent(hMenu, MENU_SOUNDTRACK_NONE);	// NULL with an older translated menu
 		hArtworkMenu = MenuFindItemParent(hMenu, MENU_ARTWORK_NONE);		// NULL with an older translated menu
 
 		hAudioPluginMenu[0] = FBALoadMenu(hAppInst, MAKEINTRESOURCE(IDR_MENU_AUD_PLUGIN_1));
@@ -954,6 +999,7 @@ void MenuDestroy()
 				hBlitterMenu[i] = 0;
 			}
 		}
+		hSoundtrackMenu = NULL;
 		hD3D11RecentMenu = NULL;
 
 		for (int i = 0; i < 2; i++) {

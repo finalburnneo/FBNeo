@@ -203,7 +203,7 @@ static INT32 DrvReset()
 
 	CpsRasterReset();
 
-	BurnOstReset();
+	CpsOstReset();
 
 	if (Cps == 2) {
 		// CPS-2 uses Object Banks
@@ -325,7 +325,7 @@ INT32 CpsRunExit()
 	if (Cps == 2 || PangEEP || Cps1Qs == 1 || CpsBootlegEEPROM) EEPROMExit();
 
 	// Sound exit
-	BurnOstExit();
+	CpsOstExit();
 	if (((Cps == 2) && !Cps2DisableQSnd) || Cps1Qs == 1) QsndExit();
 	if (Cps != 2 && Cps1Qs == 0 && !Cps1DisablePSnd) PsndExit();
 
@@ -445,8 +445,7 @@ INT32 Cps1Frame()
 		}
 	}
 
-	BurnOstFrame();
-	BurnOstRender(pBurnSoundOut, nBurnSoundLen);
+	CpsOstFrame();
 
 	if (CpsRunFrameEndCallbackFunction) {
 		CpsRunFrameEndCallbackFunction();
@@ -515,8 +514,7 @@ INT32 Cps2Frame()
 
 	if (!Cps2DisableQSnd) QsndEndFrame();
 
-	BurnOstFrame();
-	BurnOstRender(pBurnSoundOut, nBurnSoundLen);
+	CpsOstFrame();
 
 	SekClose();
 

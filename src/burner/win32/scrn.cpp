@@ -1,5 +1,6 @@
 // Screen Window
 #include "burner.h"
+#include "burn_soundtrack.h"
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include "psxcdlist.h"
@@ -2466,6 +2467,17 @@ static void OnCommand(HWND /*hDlg*/, int id, HWND /*hwndCtl*/, UINT codeNotify)
 
 		// PGM2 per-slot card operations (IDs 10040..10055)
 		default:
+			if (id >= MENU_SOUNDTRACK && id < MENU_SOUNDTRACK + 64) {
+				if (bDrvOkay && !BurnSoundtrackSelect(id - MENU_SOUNDTRACK)) {
+					VidSNewShortMsg(_T("Soundtrack changes at the next reset"));
+				}
+				break;
+			}
+			if (id >= MENU_SOUNDTRACK_VOLUME && id < MENU_SOUNDTRACK_VOLUME + 4) {
+				if (bDrvOkay) BurnSoundtrackSetVolume(75 + 25 * (id - MENU_SOUNDTRACK_VOLUME));
+				break;
+			}
+
 			// Artwork views / parts (the artwork's size can change: re-initialise like a window size change)
 			if (id >= MENU_ARTWORK_VIEW && id < MENU_ARTWORK_VIEW + 32) {
 				if (bDrvOkay && BurnArtworkSetView(id - MENU_ARTWORK_VIEW)) {

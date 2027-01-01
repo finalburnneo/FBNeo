@@ -11,6 +11,7 @@
 #include "eeprom.h"
 #include "timer.h"
 #include "samples.h"
+#include "burn_cpsplus.h"
 
 // Maximum number of beam-synchronized interrupts to check
 #define MAX_RASTER 224
@@ -329,7 +330,11 @@ void __fastcall CpsWriteWord(UINT32 a, UINT16 d);
 
 typedef void (*CpsRWSoundCommandCallback)(UINT16);
 extern CpsRWSoundCommandCallback CpsRWSoundCommandCallbackFunction;
-void CpsOstInit();						// OST packs, see burn/snd/burn_ost.h
+void CpsOstInit();						// soundtrack packs, see burn/snd/burn_soundtrack.h
+void CpsOstExit();
+void CpsOstReset();
+void CpsOstFrame();
+void CpsOstScan(INT32 nAction);
 INT32 CpsOstQsndMailbox(UINT8 nTrigger);	// returns 0 if the command is to be dropped
 // Prepare inputs before port compilation; return the number of stock-port players.
 typedef INT32 (*CpsRwGetInpCallback)();

@@ -74,7 +74,7 @@
 #include "burn_ym2610.h"
 #include "bitswap.h"
 #include "neocdlist.h"
-#include "burn_ost.h"
+#include "burn_soundtrack.h"
 
 // #undef USE_SPEEDHACKS
 static INT32 NEO_RASTER_IRQ_TWEAK = 0; // spinmast prefers offset of 3 here.
@@ -1910,11 +1910,13 @@ static inline void SendSoundCommandZ80(const UINT8 nCommand)
 }
 
 // OST packs (burn/snd/burn_ost.cpp): "then=native" / "then=<code>", sent from BurnOstFrame()
-static void NeoOstSend(UINT32 nCode)
+static INT32 NeoOstSend(UINT32 nCode)
 {
-	if (ZetGetActive() == -1) return;
+	if (ZetGetActive() == -1) return 0;
 
 	SendSoundCommandZ80(nCode & 0xff);
+
+	return 1;
 }
 
 static inline void SendSoundCommand(UINT8 nCommand)
@@ -3972,6 +3974,7 @@ static INT32 neogeoReset()
 	ZetClose();
 
 	BurnOstReset();
+	BurnSoundtrackReset();
 
 #if defined EMULATE_WATCHDOG
 	nNeoWatchdog = 0;
@@ -4295,6 +4298,7 @@ static INT32 NeoInitCommon()
 	if (!IsNeoGeoCD()) {
 		// OST packs (support/ost/<set>.ost), every write to 0x320000 is a command
 		BurnOstInit(BurnDrvGetTextA(DRV_NAME), BurnDrvGetTextA(DRV_PARENT), OST_MAILBOX, NeoOstSend);
+		BurnSoundtrackInit();
 	}
 
 	if ((BurnDrvGetHardwareCode() & HARDWARE_PUBLIC_MASK) == HARDWARE_SNK_MVS) {
@@ -4561,6 +4565,7 @@ INT32 NeoExit()
 
 	NeoExitPalette();
 
+	BurnSoundtrackExit();
 	BurnOstExit();
 	BurnYM2610Exit();
 
@@ -5236,6 +5241,7 @@ INT32 NeoFrame()
 
 	nCycles68KSync = SekTotalCycles();
 	BurnTimerEndFrame(nCyclesTotal[1]);
+	BurnSoundtrackFrame();
 	BurnOstFrame();
 	if (pBurnSoundOut) {
 		BurnYM2610Update(pBurnSoundOut, nBurnSoundLen);

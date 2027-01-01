@@ -4,6 +4,7 @@
 #include "pcecdlist.h"
 #include "segacdlist.h"
 #include "psxcdlist.h"
+#include "burn_ost.h"
 
 int bDrvOkay = 0;						// 1 if the Driver has been initted okay, and it's okay to use the BurnDrv functions
 
@@ -247,6 +248,16 @@ int DrvInit(int nDrvNum, bool bRestore)
 
 	if (kNetGame) {
 		nBurnCPUSpeedAdjust = 0x0100;
+	}
+
+	bBurnOstEnable = !kNetGame;		// every player must hear, and send, the same
+	szCpsPlusPath[0] = 0;
+	if (!kNetGame) {
+		char* szPath = utf8_from_tstring(szAppOstPath);
+		if (szPath) {
+			snprintf(szCpsPlusPath, sizeof(szCpsPlusPath), "%ssoundtracks", szPath);
+			free(szPath);
+		}
 	}
 
 	nStatus = DoLibInit();			// Init the Burn library's driver

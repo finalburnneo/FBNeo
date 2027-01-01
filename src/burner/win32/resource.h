@@ -1212,6 +1212,10 @@
 #define MENU_ARTWORK_SCALE					12210	// 12210 - 12215: size mode (auto, 1x - 4x, fit max. height)
 #define MENU_ARTWORK_MAXH					12220	// 12220 - 12224: max. height
 
+#define MENU_SOUNDTRACK_NONE				12230
+#define MENU_SOUNDTRACK_VOLUME				12231	// 12231 - 12234: 75%, 100%, 125%, 150%
+#define MENU_SOUNDTRACK						12240	// 12240 - 12303: BurnSoundtrackSelect()
+
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED

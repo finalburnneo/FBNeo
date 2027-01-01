@@ -37,6 +37,7 @@ typedef struct tagIMAGE {
 
 #if defined (BUILD_WIN32)
  #include "burner_win32.h"
+ #include "burn_cpsplus.h"
 #elif defined (BUILD_MACOS)
  #include "burner_macos.h"
 #elif defined (BUILD_SDL) || defined (BUILD_SDL2)

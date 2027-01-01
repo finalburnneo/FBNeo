@@ -3688,6 +3688,7 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 					rect.top    = lptvcd->nmcd.rc.top;
 					rect.bottom = lptvcd->nmcd.rc.bottom;
 
+					const UINT32 nOldDrvSelect = nBurnDrvActive;
 					nBurnDrvActive = ((NODEINFO*)TvItem.lParam)->nBurnDrvNo;
 
 					{
@@ -3838,6 +3839,8 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT Msg, WPARAM wParam, LPARAM lP
 							DrawText(lptvcd->nmcd.hdc, szText, -1, &rect, DT_NOPREFIX | DT_SINGLELINE | DT_LEFT | DT_VCENTER);
 						}
 					}
+
+					nBurnDrvActive = nOldDrvSelect;
 
 					SetWindowLongPtr(hSelDlg, DWLP_MSGRESULT, CDRF_SKIPDEFAULT);
 					return 1;

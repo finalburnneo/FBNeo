@@ -106,11 +106,6 @@ static INT32 cps_int10_cnt = 0;
 #define PALDMA_CYCLES(n)	((INT32)(((n) * (2730.0 / 82.0) + 1365.0) * CPS3_CPU_CLOCK / 42954545.0))
 #define CHARDMA_CYCLES(n)	((INT32)(((n) * (17811.6 / 4096.0) + 600.0) * CPS3_CPU_CLOCK / 42954545.0))
 
-// the refresh of the work ram stops the cpu 6.56 cycles out of 400: taken in REFRESH_PARTS times per frame, away from
-// the vblank and from the sh-2 timer interrupts of sfiii3 (4 per frame), whose order must not change
-#define REFRESH_PARTS		4
-#define REFRESH_RATE		(6.56 / 400.0)
-
 static void cps3_dma_start(INT32 type, INT32 cycles)
 {
 	if (!sh7604_timing) {
@@ -1211,12 +1206,14 @@ static void cps3_sh2_timings()
 		{ 0x00000000, 0x0007ffff, 14, 14, 14, 3 },	// bios, 8-bit
 		{ 0x02000000, 0x03ffffff,  5,  4,  4, 3 },	// work ram
 		{ 0x04000000, 0x0407ffff, 10, 10, 10, 3 },	// sprite ram
-		{ 0x04080000, 0x040bffff,  9,  9,  7, 3 },	// palette ram
-		{ 0x040c0000, 0x040fffff,  5,  5,  5, 3 },	// video and sound registers
-		{ 0x04100000, 0x04ffffff, 20, 20, 20, 3 },	// character ram and graphics flash windows
-		{ 0x05000000, 0x0503ffff,  5,  5,  5, 3 },	// i/o
-		{ 0x05040000, 0x0505ffff, 19, 19, 17, 3 },	// score screen ram, 8-bit
-		{ 0x05060000, 0x05ffffff,  5,  5,  5, 3 },	// i/o
+		{ 0x04080000, 0x040bffff,  9,  7,  8, 3 },	// palette ram
+		{ 0x040c0000, 0x040dffff,  4,  4,  4, 3 },	// video registers
+		{ 0x040e0000, 0x040fffff,  9,  9,  7, 3 },	// sound registers
+		{ 0x04100000, 0x041fffff, 20, 19, 20, 3 },	// character ram window
+		{ 0x04200000, 0x04ffffff,  5,  5,  4, 3 },	// graphics flash window
+		{ 0x05000000, 0x0503ffff,  4,  4,  4, 3 },	// i/o
+		{ 0x05040000, 0x0505ffff, 17, 17, 18, 3 },	// score screen ram, 8-bit
+		{ 0x05060000, 0x05ffffff,  4,  4,  4, 3 },	// i/o
 		{ 0x06000000, 0x07ffffff,  5,  5,  5, 0 },	// program flash
 	};
 
@@ -1228,6 +1225,9 @@ static void cps3_sh2_timings()
 		Sh2SetWaitStates(0, area[i].start, area[i].end, area[i].read, area[i].burst, area[i].write);
 		Sh2SetBusSplit(0, area[i].start, area[i].end, area[i].split);
 	}
+
+	// measured on hardware (issue #3014), the refresh of the dram included
+	Sh2SetBusTurnaround(0, 0x02000000, 0x03ffffff, 36, 3);
 }
 
 INT32 cps3Init()
@@ -1868,8 +1868,6 @@ static void cps3_run(INT32 cycles)
 
 static void cps3_run_timing(INT32 nCyclesTotal)
 {
-	INT32 refresh = 0;
-
 	for (;;) {
 		INT32 now = Sh2TotalCycles();
 		INT32 next = nCyclesTotal;
@@ -1887,16 +1885,6 @@ static void cps3_run_timing(INT32 nCyclesTotal)
 		}
 
 		if (now >= nCyclesTotal) break;
-
-		if (refresh < REFRESH_PARTS) {
-			INT32 slot = (INT32)((double)nCyclesTotal * (refresh + 0.5) / REFRESH_PARTS);
-			if (now >= slot) {
-				Sh2Idle((INT32)(nCyclesTotal * REFRESH_RATE / REFRESH_PARTS));
-				refresh++;
-				continue;
-			}
-			if (slot < next) next = slot;
-		}
 
 		cps3_run(next - now);
 	}

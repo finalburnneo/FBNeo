@@ -199,6 +199,8 @@ typedef struct
 	UINT8 wr_rec[SH2_PAGE_COUNT];	// bus kept after a write before the next command (sdram write recovery)
 	UINT8 split[SH2_PAGE_COUNT];	// Sh2SetBusSplit: 1 longword reads, 2 longword writes take two 16-bit accesses
 	UINT8 wr_long[SH2_PAGE_COUNT];	// bus occupation of a longword write
+	UINT8 wr_read[SH2_PAGE_COUNT];	// bus kept after a write when a read comes next
+	UINT8 fill[SH2_PAGE_COUNT];		// whole cache line fill, 0 = from read and burst
 } SH2WAIT;
 
 typedef struct
@@ -239,7 +241,7 @@ typedef struct
 	UINT32 bus_free;
 	UINT32 fetch_long;
 	UINT16 last_op;			// last instruction run: an interrupt waits after some (sh2_irq_inhibit)
-	UINT32 last_rd_area;	// area + 1 of the last bus access when it was a read, 0 otherwise
+	UINT32 last_rd_area;	// area + 1 of the last bus access when it was a read, 8 + wr_read after a write, or 0
 	UINT32 dma_next;	// cycle-steal dmac: when its next unit can take the bus
 	INT32 dma_last;		// last dmac channel served
 	INT32 dma_held;		// the last bus cycle was the dmac's
@@ -1002,6 +1004,12 @@ static INT32 sh2_wait_idle(UINT32 A, INT32 is_write, UINT32 now)
 {
 	UINT32 last = pSh2Ext->last_rd_area;
 	if (last == 0) return 0;
+	if (last >= 8) {
+		INT32 wait = (INT32)(pSh2Ext->bus_free + (last - 8) - now);
+		INT32 late = (INT32)(pSh2Ext->bus_free - now);
+		if (is_write || wait <= 0) return 0;
+		return (late > 0) ? wait - late : wait;
+	}
 	UINT32 area = ((A >> 25) & 3) + 1;
 	if (!is_write && area == last) return 0;
 	INT32 iw = (sh2->m[0x7a] >> (8 + (last - 1) * 2)) & 3;
@@ -1099,7 +1107,7 @@ static void sh2_wait_read(UINT32 A, INT32 longs)
 
 	INT32 units = (longs == 0) ? 1 : (w->split[p] & 1) ? longs * 2 : longs;
 	if (longs == 0) longs = 1;
-	INT32 lat = w->read[p] + (units - 1) * w->burst[p];
+	INT32 lat = (longs == 4 && w->fill[p]) ? w->fill[p] : w->read[p] + (units - 1) * w->burst[p];
 	INT32 busy = (longs == 1 && w->rd_busy[p] > lat) ? w->rd_busy[p] : lat;
 	if (sh2_bus_arbiter) {
 		stall += sh2_arbitrate(A, now + stall, busy);
@@ -1133,7 +1141,7 @@ static void sh2_wait_write(UINT32 A, INT32 is_long)
 	sh2_eat(stall);
 	pSh2Ext->bus_free = now + stall + late + busy;
 	pSh2Ext->dma_held = 0;
-	pSh2Ext->last_rd_area = 0;
+	pSh2Ext->last_rd_area = w->wr_read[p] ? 8 + w->wr_read[p] : 0;
 	if (!dma_stall && !owed && sh2_dmac_owed()) pSh2Ext->dma_next = pSh2Ext->bus_free;
 }
 
@@ -5271,6 +5279,8 @@ void Sh2SetWaitStates(int i, unsigned int nStart, unsigned int nEnd, int read, i
 			e->wait->wr_rec[p] = 0;
 			e->wait->split[p] = 0;
 			e->wait->wr_long[p] = write;
+			e->wait->wr_read[p] = 0;
+			e->wait->fill[p] = 0;
 		}
 	}
 
@@ -5316,6 +5326,22 @@ void Sh2SetBusOccupation(int i, unsigned int nStart, unsigned int nEnd, int read
 			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
 			e->wait->rd_busy[p] = read_busy;
 			e->wait->wr_rec[p] = write_recovery;
+		}
+	}
+}
+
+// fill = whole cache line fill, when it isn't read + the burst accesses (0 = it is),
+// write_to_read = bus kept after a write when the next access is a read
+void Sh2SetBusTurnaround(int i, unsigned int nStart, unsigned int nEnd, int fill, int write_to_read)
+{
+	SH2EXT *e = Sh2Ext + i;
+	if (e->wait == NULL) return;
+
+	for (unsigned long long a = (nStart & ~SH2_PAGEM); a <= nEnd; a += SH2_PAGE_SIZE) {
+		for (INT32 m = 0; m < ((nStart < 0x08000000) ? 8 : 1); m++) {
+			UINT32 p = (UINT32)((a + m * 0x08000000) >> SH2_SHIFT);
+			e->wait->fill[p] = fill;
+			e->wait->wr_read[p] = write_to_read;
 		}
 	}
 }

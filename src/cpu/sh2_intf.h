@@ -70,6 +70,9 @@ void Sh2SetBusOccupation(int i, unsigned int nStart, unsigned int nEnd, int read
 // read takes two (and a cache line eight), bit 1, a longword write takes two
 void Sh2SetBusSplit(int i, unsigned int nStart, unsigned int nEnd, int split);
 void Sh2SetSplitWrite(int i, unsigned int nStart, unsigned int nEnd, int first);
+// after Sh2SetWaitStates: whole cache line fill when it isn't read + the burst accesses (0 = it is),
+// and bus cycles kept after a write when the next access is a read
+void Sh2SetBusTurnaround(int i, unsigned int nStart, unsigned int nEnd, int fill, int write_to_read);
 
 // called before each cpu access that reaches the bus (wait states on), with its address, the cycle it starts at
 // (Sh2TotalCycles time of the running cpu) and the cycles it keeps the bus; returns extra wait cycles

@@ -79,6 +79,12 @@ struct Stream {
 	INT32 samples_to_source(INT32 samples) {
 		return (INT32)(((UINT64)nSampleSize * samples) / (1 << 16)) + 1;
 	}
+	INT32 samples_needed(INT32 samples) {
+		// upsample() can reach one more sample, depending on where the previous frame stopped
+		if (nSampleRateFrom < nSampleRateTo) return (INT32)((nFractionalPosition + (UINT64)nSampleSize * samples) >> 16) + 1;
+
+		return samples_to_source(samples);
+	}
 	void render(INT16 *out_buffer, INT32 samples) {
 		// make sure buffers are full for this frame
 		UpdateStream(1);
@@ -89,7 +95,7 @@ struct Stream {
 			// make room for previous frame's "carry-over" sample (aka in_buffer[-1])
 			in_buffer[i]++;
 		}
-		out_buffer_size = samples_to_source(samples);
+		out_buffer_size = samples_needed(samples);
 
 		if (nSampleRateFrom == nSampleRateTo) {
 			// stream(s) running at same samplerate as host
@@ -265,7 +271,7 @@ struct Stream {
 
 			for (INT32 ch = 0; ch < nChannels; ch++) {
 				// linear-interpolate between last and current sourced-sample
-				INT32 sample = in_buffer[ch][source_pos - 1] + (((in_buffer[ch][source_pos] - in_buffer[ch][source_pos - 1]) * ((nFractionalPosition >> 4) & 0x0fff)) >> 16);
+				INT32 sample = in_buffer[ch][source_pos - 1] + (((in_buffer[ch][source_pos] - in_buffer[ch][source_pos - 1]) * ((nFractionalPosition >> 4) & 0x0fff)) >> 12);
 
 				if (ch & 1) sample_r += sample; else sample_l += sample;
 			}
@@ -393,7 +399,7 @@ struct Stream {
 		if (!pBurnSoundOut) return;
 		if (end == 0 && buffered == 0) return;
 
-		INT32 framelen = samples_to_source(nBurnSoundLen);
+		INT32 framelen = samples_needed(nBurnSoundLen);
 		INT32 position = (end) ? framelen : SyncInternal(framelen);
 
 		if (position > framelen) position = framelen;

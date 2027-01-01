@@ -11170,7 +11170,7 @@ struct BurnDriver BurnSpecExtreme = {
 	"spec_extreme", NULL, "spec_spectrum", NULL, "1991",
 	"Extreme (48K)\0", NULL, "Digital Integration", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecExtremeRomInfo, SpecExtremeRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -11702,7 +11702,7 @@ struct BurnDriver BurnSpecFireforget = {
 	"spec_fireforget", NULL, "spec_spec128", NULL, "1988",
 	"Fire and Forget (48K-128K)\0", NULL, "Titus", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_RACING | GBF_SHOOT, 0,
 	SpectrumGetZipName, SpecFireforgetRomInfo, SpecFireforgetRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -13774,7 +13774,7 @@ struct BurnDriver BurnSpecGridrunner = {
 	"spec_gridrunner", NULL, "spec_spectrum", NULL, "1983",
 	"Gridrunner (16K)\0", NULL, "Salamander Software", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecGridrunnerRomInfo, SpecGridrunnerRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecCursorKeysDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -15484,7 +15484,7 @@ struct BurnDriver BurnSpecIcetemple = {
 	"spec_icetemple", NULL, "spec_spectrum", NULL, "1986",
 	"Ice Temple, The (48K)\0", NULL, "Bubble Bus Software", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT | GBF_ADV, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecIcetempleRomInfo, SpecIcetempleRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -16396,7 +16396,7 @@ struct BurnDriver BurnSpecJaws = {
 	"spec_jaws", NULL, "spec_spec128", NULL, "1989",
 	"Jaws (128K)\0", NULL, "Screen 7", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecJawsRomInfo, SpecJawsRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -16928,7 +16928,7 @@ struct BurnDriver BurnSpecKami16k = {
 	"spec_kami16k", NULL, "spec_spectrum", NULL, "1983",
 	"Kamikaze (French) (16K)\0", "L-Shift: left - Z: right - Space: fire", "Eyrolles", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_VERSHOOT, 0,
 	SpectrumGetZipName, SpecKami16kRomInfo, SpecKami16kRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -17667,9 +17667,9 @@ STD_ROM_FN(Speckraal)
 
 struct BurnDriver BurnSpeckraal = {
 	"spec_kraal", NULL, "spec_spectrum", NULL, "1990",
-	"Kraal (48K)\0", "Select '1 Keyboard' to use controller", "Hewson Consultants", "ZX Spectrum",
+	"Kraal (48K)\0", "Set '1 Keyboard' to use controller", "Hewson Consultants", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpeckraalRomInfo, SpeckraalRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecQAOPSpaceDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -24819,7 +24819,7 @@ struct BurnDriver BurnSpecrenegade128 = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
-// Renegade II ~ Target Renegade (128K)
+// Renegade II ~ Target: Renegade (128K)
 
 static struct BurnRomInfo Specrenegad2RomDesc[] = {
 	{ "Renegade II - Target Renegade 128K (1988)(Imagine Software).z80", 108880, 0x25d57e2c, BRF_ESS | BRF_PRG },
@@ -24830,7 +24830,7 @@ STD_ROM_FN(Specrenegad2)
 
 struct BurnDriver BurnSpecrenegad2 = {
 	"spec_renegad2", NULL, "spec_spec128", NULL, "1988",
-	"Renegade II ~ Target Renegade (128K)\0", NULL, "Imagine Software", "ZX Spectrum",
+	"Renegade II ~ Target: Renegade (128K)\0", NULL, "Imagine Software", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING, 2, HARDWARE_SPECTRUM, GBF_SCRFIGHT, 0,
 	SpectrumGetZipName, Specrenegad2RomInfo, Specrenegad2RomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
@@ -26627,7 +26627,7 @@ struct BurnDriver BurnSpecShadowotu = {
 // Shadow Skimmer (48K)
 
 static struct BurnRomInfo SpecShadowskimmerRomDesc[] = {
-	{ "Shadow Skimmer 48K (1987)(The Edge).z80", 41483, 0xc7d0a073, BRF_ESS | BRF_PRG },
+	{ "Shadow Skimmer 48K (1987)(The Edge).tzx", 51164, 0x7685d1af, BRF_ESS | BRF_PRG },
 };
 
 STDROMPICKEXT(SpecShadowskimmer, SpecShadowskimmer, Spectrum)
@@ -26637,7 +26637,7 @@ struct BurnDriver BurnSpecShadowskimmer = {
 	"spec_shadowskimmer", NULL, "spec_spectrum", NULL, "1987",
 	"Shadow Skimmer (48K)\0", NULL, "The Edge", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecShadowskimmerRomInfo, SpecShadowskimmerRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -30551,7 +30551,7 @@ struct BurnDriver BurnSpecTechcop128 = {
 	"spec_techcop128", NULL, "spec_spec128", NULL, "1988",
 	"Techno-Cop (128K)\0", NULL, "Gremlin Graphics", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SCRFIGHT | GBF_SHOOT, 0,
+	BDF_GAME_WORKING, 1, HARDWARE_SPECTRUM, GBF_SHOOT | GBF_SCRFIGHT, 0,
 	SpectrumGetZipName, SpecTechcop128RomInfo, SpecTechcop128RomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -30570,7 +30570,7 @@ struct BurnDriver BurnSpecTechcop48 = {
 	"spec_techcop48", "spec_techcop128", "spec_spectrum", NULL, "1988",
 	"Techno-Cop (48K)\0", NULL, "Gremlin Graphics", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SPECTRUM, GBF_SCRFIGHT | GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_CLONE, 1, HARDWARE_SPECTRUM, GBF_SHOOT | GBF_SCRFIGHT, 0,
 	SpectrumGetZipName, SpecTechcop48RomInfo, SpecTechcop48RomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -34763,6 +34763,25 @@ struct BurnDriver BurnSpecAerial = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
+// Aether Sub (English/Spanish) (128K) (HB)
+
+static struct BurnRomInfo SpecAethersubRomDesc[] = {
+	{ "Aether Sub 128K (2026)(Quatro Games).tap", 102737, 0xf4e2bfa7, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecAethersub, SpecAethersub, Spec128)
+STD_ROM_FN(SpecAethersub)
+
+struct BurnDriver BurnSpecAethersub = {
+	"spec_aethersub", NULL, "spec_spec128", NULL, "2026",
+	"Aether Sub (English/Spanish) (128K) (HB)\0", NULL, "Quatro Games", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_ACTION, 0,
+	SpectrumGetZipName, SpecAethersubRomInfo, SpecAethersubRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecQAOPMDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
 // Agatha Adventure (128K) (HB)
 
 static struct BurnRomInfo SpecAgathadvRomDesc[] = {
@@ -35707,7 +35726,7 @@ struct BurnDriver BurnSpecAntiair = {
 	"spec_antiair", NULL, "spec_spectrum", NULL, "2024",
 	"AntiAir (48K) (HB)\0", "AY Sound supported", "Inufuto", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
-	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_VERSHOOT, 0,
 	SpectrumGetZipName, SpecAntiairRomInfo, SpecAntiairRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
@@ -35729,6 +35748,25 @@ struct BurnDriver BurnSpecAntyjones = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecAntyjonesRomInfo, SpecAntyjonesRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecIntf2DIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Apex Drift (English/Spanish) (128K) (HB)
+
+static struct BurnRomInfo SpecApexdriftRomDesc[] = {
+	{ "Apex Drift 128K (2026)(Quatro Games).tzx", 60665, 0x15ab610d, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecApexdrift, SpecApexdrift, Spec128)
+STD_ROM_FN(SpecApexdrift)
+
+struct BurnDriver BurnSpecApexdrift = {
+	"spec_apexdrift", NULL, "spec_spec128", NULL, "2026",
+	"Apex Drift (English/Spanish) (128K) (HB)\0", "NB: the 'beeper sound' is buggy", "Quatro Games", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_RACING, 0,
+	SpectrumGetZipName, SpecApexdriftRomInfo, SpecApexdriftRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -45936,6 +45974,44 @@ struct BurnDriver BurnSpecFinalexam = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
+// Fireflies & Co. (English) (128K) (HB)
+
+static struct BurnRomInfo SpecFireflienRomDesc[] = {
+	{ "Fireflies & Co. EN 128K (2027)(Alf & Claude).tap", 66396, 0x64608789, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecFireflien, SpecFireflien, Spec128)
+STD_ROM_FN(SpecFireflien)
+
+struct BurnDriver BurnSpecFireflien = {
+	"spec_fireflien", NULL, "spec_spec128", NULL, "2027",
+	"Fireflies & Co. (English) (128K) (HB)\0", NULL, "Alf & Claude", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 2, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecFireflienRomInfo, SpecFireflienRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Fireflies & Co. (Spanish) (128K) (HB)
+
+static struct BurnRomInfo SpecFirefliesRomDesc[] = {
+	{ "Fireflies & Co. ES 128K (2027)(Alf & Claude).tap", 66525, 0x0bcc7ddd, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecFireflies, SpecFireflies, Spec128)
+STD_ROM_FN(SpecFireflies)
+
+struct BurnDriver BurnSpecFireflies = {
+	"spec_fireflies", "spec_fireflien", "spec_spec128", NULL, "2027",
+	"Fireflies & Co. (Spanish) (128K) (HB)\0", NULL, "Alf & Claude", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 2, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecFirefliesRomInfo, SpecFirefliesRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
 // Fireman (48K) (HB)
 
 static struct BurnRomInfo SpecFiremanRomDesc[] = {
@@ -46981,6 +47057,25 @@ struct BurnDriver BurnSpecGenesis = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
+// Geom ZX (48K) (HB)
+
+static struct BurnRomInfo SpecGeomzxRomDesc[] = {
+	{ "Geom ZX 48K-AY (2026)(Enoch72_7).tap", 41081, 0x93947d82, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecGeomzx, SpecGeomzx, Spectrum)
+STD_ROM_FN(SpecGeomzx)
+
+struct BurnDriver BurnSpecGeomzx = {
+	"spec_geomzx", NULL, "spec_spectrum", NULL, "2026",
+	"Geom ZX (48K) (HB)\0", "AY Sound supported", "Enoch72_7", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
+	SpectrumGetZipName, SpecGeomzxRomInfo, SpecGeomzxRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
 // Get Out of Mars (128K) (HB, v1.1)
 
 static struct BurnRomInfo SpecGetmarsRomDesc[] = {
@@ -47966,6 +48061,25 @@ struct BurnDriver BurnSpecGvolcano = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecGvolcanoRomInfo, SpecGvolcanoRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// GY ZX (48K) (HB, v1.1.0)
+
+static struct BurnRomInfo SpecGyzxRomDesc[] = {
+	{ "GY ZX 48K-AY v1.1.0 (2026)(Enoch72_7).tap", 41081, 0x2581ce4a, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecGyzx, SpecGyzx, Spectrum)
+STD_ROM_FN(SpecGyzx)
+
+struct BurnDriver BurnSpecGyzx = {
+	"spec_gyzx", NULL, "spec_spectrum", NULL, "2026",
+	"GY ZX (48K) (HB, v1.1.0)\0", "AY Sound supported", "Enoch72_7", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_SHOOT, 0,
+	SpectrumGetZipName, SpecGyzxRomInfo, SpecGyzxRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -50930,6 +51044,25 @@ struct BurnDriver BurnSpecKingsvalley = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecKingsvalleyRomInfo, SpecKingsvalleyRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecQAOPSpaceDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Kitten Kwest (48K) (HB)
+
+static struct BurnRomInfo SpecKitkwestRomDesc[] = {
+	{ "Kitten Kwest 48K (2026)(Second Boot Software).tap", 28959, 0x1faf31ef, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecKitkwest, SpecKitkwest, Spectrum)
+STD_ROM_FN(SpecKitkwest)
+
+struct BurnDriver BurnSpecKitkwest = {
+	"spec_kitkwest", NULL, "spec_spectrum", NULL, "2026",
+	"Kitten Kwest (48K) (HB)\0", NULL, "Second Boot Software", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecKitkwestRomInfo, SpecKitkwestRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -54749,6 +54882,25 @@ struct BurnDriver BurnSpecMieyen = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_ACTION | GBF_MAZE, 0,
 	SpectrumGetZipName, SpecMieyenRomInfo, SpecMieyenRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecQAOPSpaceDIPInfo,
 	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Mighty Bomb Jack (128K) (HB, v1.7)
+
+static struct BurnRomInfo SpecMbmbjackRomDesc[] = {
+	{ "Mighty Bomb Jack v1.7 128K (2026)(Kirby2000).tap", 38359, 0xbb8c3980, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecMbmbjack, SpecMbmbjack, Spec128)
+STD_ROM_FN(SpecMbmbjack)
+
+struct BurnDriver BurnSpecMbmbjack = {
+	"spec_mbmbjack", NULL, "spec_spec128", NULL, "2026",
+	"Mighty Bomb Jack (128K) (HB, v1.7)\0", NULL, "Kirby2000", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecMbmbjackRomInfo, SpecMbmbjackRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -58857,10 +59009,10 @@ struct BurnDriver BurnSpecpvsa = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
-// Pew Pew Arena (48K) (HB)
+// Pew Pew Arena (48K) (HB, v1.2)
 
 static struct BurnRomInfo SpecPewpewRomDesc[] = {
-	{ "Pew Pew Arena 48K (2026)(Oleksandr Kovalchuk).tap", 21860, 0x2f058f54, BRF_ESS | BRF_PRG },
+	{ "Pew Pew Arena v1.2 48K (2026)(Oleksandr Kovalchuk).tzx", 23302, 0x538cd297, BRF_ESS | BRF_PRG },
 };
 
 STDROMPICKEXT(SpecPewpew, SpecPewpew, Spectrum)
@@ -58868,7 +59020,7 @@ STD_ROM_FN(SpecPewpew)
 
 struct BurnDriver BurnSpecPewpew = {
 	"spec_pewpew", NULL, "spec_spectrum", NULL, "2026",
-	"Pew Pew Arena (48K) (HB)\0", NULL, "Oleksandr Kovalchuk", "ZX Spectrum",
+	"Pew Pew Arena (48K) (HB, v1.2)\0", NULL, "Oleksandr Kovalchuk", "ZX Spectrum",
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 4, HARDWARE_SPECTRUM, GBF_MULTISHOOT, 0,
 	SpectrumGetZipName, SpecPewpewRomInfo, SpecPewpewRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
@@ -59595,6 +59747,25 @@ struct BurnDriver BurnSpecPrism = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecPrismRomInfo, SpecPrismRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Prismatic: The Glazier's Trial (48K) (HB)
+
+static struct BurnRomInfo SpecPrismaticRomDesc[] = {
+	{ "Prismatic - The Glazier's Trial 48K (2026)(Frogotten Software).tap", 14180, 0x20e9de01, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecPrismatic, SpecPrismatic, Spectrum)
+STD_ROM_FN(SpecPrismatic)
+
+struct BurnDriver BurnSpecPrismatic = {
+	"spec_prismatic", NULL, "spec_spectrum", NULL, "2026",
+	"Prismatic: The Glazier's Trial (48K) (HB)\0", NULL, "Frogotten Software", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM | GBF_PUZZLE, 0,
+	SpectrumGetZipName, SpecPrismaticRomInfo, SpecPrismaticRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -61023,7 +61194,7 @@ struct BurnDriver BurnSpecRenegade128rc = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
-// Renegade II ~ Target Renegade Re-Imaginated (128K) (Hack)
+// Renegade II ~ Target: Renegade Re-Imaginated (128K) (Hack)
 
 static struct BurnRomInfo SpecRenegad2rcRomDesc[] = {
 	{ "Renegade II - Target Renegade Re-Imaginated 128K (2015)(Rafal Miazga).tap", 112085, 0x9929f978, BRF_ESS | BRF_PRG },
@@ -61034,7 +61205,7 @@ STD_ROM_FN(SpecRenegad2rc)
 
 struct BurnDriver BurnSpecRenegad2rc = {
 	"spec_renegad2rc", "spec_renegad2", "spec_spec128", NULL, "2015",
-	"Renegade II ~ Target Renegade Re-Imaginated (128K) (Hack)\0", NULL, "Rafal Miazga", "ZX Spectrum",
+	"Renegade II ~ Target: Renegade Re-Imaginated (128K) (Hack)\0", NULL, "Rafal Miazga", "ZX Spectrum",
 	NULL, NULL, L"Rafa\u0142 Miazga", NULL,
 	BDF_GAME_WORKING | BDF_CLONE | BDF_HACK, 2, HARDWARE_SPECTRUM, GBF_SCRFIGHT, 0,
 	SpectrumGetZipName, SpecRenegad2rcRomInfo, SpecRenegad2rcRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
@@ -62425,6 +62596,25 @@ struct BurnDriver BurnSpecSamboondc = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_ADV, 0,
 	SpectrumGetZipName, SpecSamboondcRomInfo, SpecSamboondcRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Samera and the City of Thinis (128K) (HB)
+
+static struct BurnRomInfo SpecSameraRomDesc[] = {
+	{ "Samera and the City of Thinis 128K (2026)(Heavy Spectrum).tzx", 121808, 0x7ecbdb86, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecSamera, SpecSamera, Spec128)
+STD_ROM_FN(SpecSamera)
+
+struct BurnDriver BurnSpecSamera = {
+	"spec_samera", NULL, "spec_spec128", NULL, "2026",
+	"Samera and the City of Thinis (128K) (HB)\0", NULL, "Heavy Spectrum", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_ACTION | GBF_ADV, 0,
+	SpectrumGetZipName, SpecSameraRomInfo, SpecSameraRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
@@ -65032,6 +65222,25 @@ struct BurnDriver BurnSpecSpeccysoccer25 = {
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
+// Spectroid (128K) (HB, v1.2.0)
+
+static struct BurnRomInfo SpecSpectroidRomDesc[] = {
+	{ "Spectroid v1.2.0 128K (2026)(Luis Tunes).tap", 121706, 0x370816ce, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecSpectroid, SpecSpectroid, Spec128)
+STD_ROM_FN(SpecSpectroid)
+
+struct BurnDriver BurnSpecSpectroid = {
+	"spec_spectroid", NULL, "spec_spec128", NULL, "2026",
+	"Spectroid (128K) (HB, v1.2.0)\0", NULL, "Luis Tunes", "ZX Spectrum",
+	NULL, NULL, L"Lu\u00eds Tunes", NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecSpectroidRomInfo, SpecSpectroidRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
 // Spekku-man (48K) (HB)
 
 static struct BurnRomInfo SpecSpekkumanRomDesc[] = {
@@ -65352,6 +65561,44 @@ struct BurnDriver BurnSpecStarball = {
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_BREAKOUT, 0,
 	SpectrumGetZipName, SpecStarballRomInfo, SpecStarballRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// StarBurner (English) (48K) (HB, v0.03 beta)
+
+static struct BurnRomInfo SpecStarburnenRomDesc[] = {
+	{ "StarBurner EN v0.03 beta 48K (2026)(Zikimad).tap", 25328, 0x3d72988a, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecStarburnen, SpecStarburnen, Spectrum)
+STD_ROM_FN(SpecStarburnen)
+
+struct BurnDriver BurnSpecStarburnen = {
+	"spec_starburnen", NULL, "spec_spectrum", NULL, "2026",
+	"StarBurner (English) (48K) (HB, v0.03 beta)\0", NULL, "Zikimad", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_RACING | GBF_SHOOT, 0,
+	SpectrumGetZipName, SpecStarburnenRomInfo, SpecStarburnenRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecIntf2DIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// StarBurner (Spanish) (48K) (HB, v0.03 beta)
+
+static struct BurnRomInfo SpecStarburnesRomDesc[] = {
+	{ "StarBurner ES v0.03 beta 48K (2026)(Zikimad).tap", 25328, 0x7f19750d, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecStarburnes, SpecStarburnes, Spectrum)
+STD_ROM_FN(SpecStarburnes)
+
+struct BurnDriver BurnSpecStarburnes = {
+	"spec_starburnes", "spec_starburnen", "spec_spectrum", NULL, "2026",
+	"StarBurner (Spanish) (48K) (HB, v0.03 beta)\0", NULL, "Zikimad", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_CLONE | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_RACING | GBF_SHOOT, 0,
+	SpectrumGetZipName, SpecStarburnesRomInfo, SpecStarburnesRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecIntf2DIPInfo,
+	SpecInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
 
@@ -65750,6 +65997,25 @@ struct BurnDriver BurnSpecStranded25 = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PUZZLE, 0,
 	SpectrumGetZipName, SpecStranded25RomInfo, SpecStranded25RomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Strider DX (128K) (HB, v1.1)
+
+static struct BurnRomInfo SpecStriderdxRomDesc[] = {
+	{ "Strider DX v1.1 128K (2027)(Guardi Rock).tzx", 109066, 0x0253a73a, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecStriderdx, SpecStriderdx, Spec128)
+STD_ROM_FN(SpecStriderdx)
+
+struct BurnDriver BurnSpecStriderdx = {
+	"spec_striderdx", NULL, "spec_spec128", NULL, "2027",
+	"Strider DX (128K) (HB, v1.1)\0", NULL, "Guardi Rock", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM | GBF_RUNGUN, 0,
+	SpectrumGetZipName, SpecStriderdxRomInfo, SpecStriderdxRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
@@ -67612,6 +67878,25 @@ struct BurnDriver BurnSpecTokimal = {
 	NULL, NULL, NULL, NULL,
 	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
 	SpectrumGetZipName, SpecTokimalRomInfo, SpecTokimalRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
+	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
+	&SpecRecalc, 0x10, 288, 224, 4, 3
+};
+
+// Toki ZX (128K) (HB, v1.2)
+
+static struct BurnRomInfo SpecTokizxRomDesc[] = {
+	{ "Toki ZX v1.2 128K (2026)(Kirby2000).tap", 377281, 0x003a4cf2, BRF_ESS | BRF_PRG },
+};
+
+STDROMPICKEXT(SpecTokizx, SpecTokizx, Spec128)
+STD_ROM_FN(SpecTokizx)
+
+struct BurnDriver BurnSpecTokizx = {
+	"spec_tokizx", NULL, "spec_spec128", NULL, "2026",
+	"Toki ZX (128K) (HB, v1.2)\0", NULL, "Kirby2000", "ZX Spectrum",
+	NULL, NULL, NULL, NULL,
+	BDF_GAME_WORKING | BDF_HOMEBREW, 1, HARDWARE_SPECTRUM, GBF_PLATFORM, 0,
+	SpectrumGetZipName, SpecTokizxRomInfo, SpecTokizxRomName, NULL, NULL, NULL, NULL, SpecInputInfo, SpecDIPInfo,
 	Spec128KInit, SpecExit, SpecFrame, SpecDraw, SpecScan,
 	&SpecRecalc, 0x10, 288, 224, 4, 3
 };
